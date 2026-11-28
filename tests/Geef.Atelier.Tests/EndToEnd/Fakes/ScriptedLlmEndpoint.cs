@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Crew.Models;
+using Geef.Atelier.Infrastructure.Llm;
 using Geef.Atelier.Infrastructure.Pipeline.Direct.FactCheck;
 using Geef.Atelier.Infrastructure.Research;
 
@@ -24,8 +25,10 @@ internal enum ReviewerVerdict
 /// (and OpenRouter's, which shares the format). It records every request and answers each role plausibly:
 /// the executor returns a draft, reviewers call <c>submit_review</c>, the grounding refiner keeps every
 /// source, the query extractor returns a search query, the research condenser (<c>pick_passages</c>) picks no passage unless scripted.
+/// The roles of the path with review rounds are recognised by the name of their tool or response schema, the style edit by its
+/// model on the <c>llm-style</c> client; their default answers are built from the request (see <see cref="ScriptedReviewDefaults"/>).
 /// </summary>
-internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
+internal sealed partial class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
 {
     public const string DefaultExecutorText =
         "E2E draft. This text was produced by the scripted executor of the end-to-end test.";
@@ -41,13 +44,11 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
     /// <summary>Text the search query extractor returns.</summary>
     public string QueryExtractorText { get; set; } = "e2e lighthouse history search";
 
-    private readonly System.Collections.Concurrent.ConcurrentQueue<(string? Text, int Status, string? Code)> _executorAnswers = new();
-
     /// <summary>Queues the text of the next executor answer; once the queue is empty <see cref="ExecutorText"/> is used.</summary>
-    public void EnqueueExecutorText(string text) => _executorAnswers.Enqueue((text, 200, null));
+    public void EnqueueExecutorText(string text) => Enqueue(ScriptedRole.Writer, ScriptedAnswer.Content(text));
 
     /// <summary>Queues an error answer for the next executor call: the cli-proxy error envelope with <paramref name="code"/>.</summary>
-    public void EnqueueExecutorError(int status, string code) => _executorAnswers.Enqueue((null, status, code));
+    public void EnqueueExecutorError(int status, string code) => Enqueue(ScriptedRole.Writer, ScriptedAnswer.Error(status, code));
 
     private readonly System.Collections.Concurrent.ConcurrentQueue<ExecutorHold> _executorHolds = new();
 
@@ -86,18 +87,14 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
     /// <summary>Fact-check answer once the queue is empty: no findings.</summary>
     public const string DefaultFactCheckJson = """{"findings":[]}""";
 
-    private readonly System.Collections.Concurrent.ConcurrentQueue<(string? Json, int Status, string? Code)> _factCheckAnswers = new();
-
     /// <summary>Queues the JSON content of the next <c>check_facts</c> answer.</summary>
-    public void EnqueueFactCheckJson(string json) => _factCheckAnswers.Enqueue((json, 200, null));
+    public void EnqueueFactCheckJson(string json) => Enqueue(ScriptedRole.FactCheck, ScriptedAnswer.Content(json));
 
     /// <summary>Queues an error answer (cli-proxy error envelope with <paramref name="code"/>, without <c>Retry-After</c>) for the next <c>check_facts</c> call.</summary>
-    public void EnqueueFactCheckError(int status, string code = "scripted") => _factCheckAnswers.Enqueue((null, status, code));
-
-    private const int HangStatus = -1;
+    public void EnqueueFactCheckError(int status, string code = "scripted") => Enqueue(ScriptedRole.FactCheck, ScriptedAnswer.Error(status, code));
 
     /// <summary>Queues a <c>check_facts</c> call that never answers: it waits until the caller gives up (its own time limit).</summary>
-    public void EnqueueFactCheckHang() => _factCheckAnswers.Enqueue((null, HangStatus, null));
+    public void EnqueueFactCheckHang() => Enqueue(ScriptedRole.FactCheck, ScriptedAnswer.Hang());
 
     /// <summary>The value of <c>x-cli-proxy-timeout-seconds</c> of every <c>check_facts</c> call, in order (<c>null</c> without the header).</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string?> FactCheckTimeoutHeaders { get; } = new();
@@ -134,33 +131,29 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
             return Json(ModelList(ModelMatrix.All.Select(c => c.Model)));
 
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
-        var call = Parse(recorder.NextIndex(), request.Method.Method, url, body);
-        recorder.Add(call);
+        var call = Record(request, url, body, HttpClientNames.Llm);
 
         if (IsClarifierBody(body))
             return await ClarifierAsync(call, cancellationToken);
 
-        switch (SchemaName(body))
+        if (call.SchemaName == FactCheckSchema.CheckName)
         {
-            case FactCheckSchema.CheckName:
-                FactCheckTimeoutHeaders.Enqueue(request.Headers.TryGetValues("x-cli-proxy-timeout-seconds", out var limits) ? limits.Single() : null);
-                var (factJson, factStatus, factCode) = _factCheckAnswers.TryDequeue(out var fact) ? fact : (DefaultFactCheckJson, 200, null);
-                if (factStatus == HangStatus)
-                {
-                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-                    throw new OperationCanceledException(cancellationToken);
-                }
-                return factCode is not null
-                    ? PlainError(factStatus, factCode)
-                    : Json(Envelope(call, new JsonObject { ["role"] = "assistant", ["content"] = factJson }, "stop"));
-            case DossierSchema.Name:
-                var (passagesJson, passagesStatus, passagesCode) = _passagesAnswers.TryDequeue(out var passages)
-                    ? passages
-                    : (PassagesResponder?.Invoke(call) ?? DefaultPassagesJson, 200, null);
-                return passagesCode is not null
-                    ? PlainError(passagesStatus, passagesCode)
-                    : Json(Envelope(call, new JsonObject { ["role"] = "assistant", ["content"] = passagesJson }, "stop"));
+            FactCheckTimeoutHeaders.Enqueue(call.Header(OpenAiCompatibleClient.TimeoutHeader));
+            return await RoleAsync(ScriptedRole.FactCheck, call, cancellationToken);
         }
+
+        if (call.SchemaName == DossierSchema.Name)
+        {
+            var (passagesJson, passagesStatus, passagesCode) = _passagesAnswers.TryDequeue(out var passages)
+                ? passages
+                : (PassagesResponder?.Invoke(call) ?? DefaultPassagesJson, 200, null);
+            return passagesCode is not null
+                ? PlainError(passagesStatus, passagesCode)
+                : Json(Envelope(call, new JsonObject { ["role"] = "assistant", ["content"] = passagesJson }, "stop"));
+        }
+
+        if (ReviewRoleOf(call.Role) is { } reviewRole)
+            return await RoleAsync(reviewRole, call, cancellationToken);
 
         if (call.Role == LlmRole.Executor && _executorHolds.TryDequeue(out var hold))
         {
@@ -170,12 +163,8 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
                 : Json(Envelope(call, new JsonObject { ["role"] = "assistant", ["content"] = heldText }, "stop", ExecutorPromptTokens));
         }
 
-        if (call.Role == LlmRole.Executor && _executorAnswers.TryDequeue(out var answer))
-        {
-            if (answer.Code is { } code)
-                return ErrorEnvelope(answer.Status, code);
-            return Json(Envelope(call, new JsonObject { ["role"] = "assistant", ["content"] = answer.Text }, "stop", ExecutorPromptTokens));
-        }
+        if (call.Role == LlmRole.Executor)
+            return await RoleAsync(ScriptedRole.Writer, call, cancellationToken);
 
         return Json(Respond(call));
     }
@@ -269,7 +258,6 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
         LlmRole.Reviewer => ToolCallResponse(call, "submit_review", ReviewArguments()),
         LlmRole.Refiner => ToolCallResponse(call, "submit_refinement", RefinementArguments(call)),
         LlmRole.QueryExtractor => TextResponse(call, QueryExtractorText),
-        LlmRole.Executor => Envelope(call, new JsonObject { ["role"] = "assistant", ["content"] = ExecutorText }, "stop", ExecutorPromptTokens),
         _ when call.ToolChoice is { } choice && choice.StartsWith("function:", StringComparison.Ordinal)
             => ToolCallResponse(call, choice["function:".Length..], new JsonObject()),
         _ => TextResponse(call, "E2E generic answer."),
@@ -320,6 +308,9 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
         Envelope(call, new JsonObject { ["role"] = "assistant", ["content"] = text }, "stop");
 
     private static JsonObject ToolCallResponse(RecordedLlmCall call, string toolName, JsonObject arguments) =>
+        ToolCallResponse(call, toolName, arguments.ToJsonString());
+
+    private static JsonObject ToolCallResponse(RecordedLlmCall call, string toolName, string arguments) =>
         Envelope(call, new JsonObject
         {
             ["role"] = "assistant",
@@ -331,7 +322,7 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
                 ["function"] = new JsonObject
                 {
                     ["name"] = toolName,
-                    ["arguments"] = arguments.ToJsonString(),
+                    ["arguments"] = arguments,
                 },
             }),
         }, "tool_calls");
@@ -360,7 +351,7 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
         Content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json"),
     };
 
-    internal static RecordedLlmCall Parse(int index, string method, string url, string body)
+    internal static RecordedLlmCall Parse(int index, string method, string url, string body, string clientName = HttpClientNames.Llm)
     {
         string? model = null;
         var messages = new List<RecordedMessage>();
@@ -425,15 +416,24 @@ internal sealed class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
         }
 
         var system = messages.FirstOrDefault(x => x.Role == "system")?.Content ?? string.Empty;
-        var callRole = Classify(toolNames, system, documentMode);
+        var schemaName = SchemaName(body);
+        var callRole = clientName == HttpClientNames.LlmStyle
+            ? (model == ModelMatrix.StyleEditorModel ? LlmRole.StyleEditor : LlmRole.Other)
+            : Classify(schemaName, toolNames, system, documentMode);
 
         return new RecordedLlmCall(
             index, method, url, model, callRole, messages, documentMode, document, contextDocument,
-            toolNames, toolChoice, hasSynthesizeSchema, body);
+            toolNames, toolChoice, hasSynthesizeSchema, body)
+        {
+            ClientName = clientName,
+            SchemaName = schemaName,
+        };
     }
 
-    private static LlmRole Classify(IReadOnlyList<string> toolNames, string systemPrompt, bool documentMode)
+    private static LlmRole Classify(string? schemaName, IReadOnlyList<string> toolNames, string systemPrompt, bool documentMode)
     {
+        if (ClassifyReviewRole(schemaName, toolNames) is { } reviewRole)
+            return reviewRole;
         if (toolNames.Contains("submit_review"))
             return LlmRole.Reviewer;
         if (toolNames.Contains("submit_refinement"))

@@ -7,13 +7,15 @@ namespace Geef.Atelier.Application.Crew;
 public static class CrewSnapshotBuilder
 {
     /// <summary>
-    /// The snapshot of <paramref name="template"/> with the writer and check profiles it names, looked up in
-    /// <paramref name="executors"/> and <paramref name="reviewers"/>. Throws <see cref="InvalidOperationException"/> when a profile is missing.
+    /// The snapshot of <paramref name="template"/> with the writer, check and role profiles it names, looked up in
+    /// <paramref name="executors"/>, <paramref name="reviewers"/> and <paramref name="roles"/>. A template without roles gets none
+    /// (<see cref="CrewSnapshot.Roles"/> is <c>null</c>). Throws <see cref="InvalidOperationException"/> when a profile is missing.
     /// </summary>
     public static CrewSnapshot Build(
         CrewTemplate template,
         IReadOnlyDictionary<string, ExecutorProfile> executors,
-        IReadOnlyDictionary<string, ReviewerProfile> reviewers)
+        IReadOnlyDictionary<string, ReviewerProfile> reviewers,
+        IReadOnlyDictionary<string, RoleProfile>? roles = null)
     {
         var executor = executors.TryGetValue(template.ExecutorProfileName, out var e)
             ? e
@@ -24,6 +26,11 @@ public static class CrewSnapshotBuilder
                 ? r
                 : throw new InvalidOperationException($"Reviewer profile '{name}' referenced by template '{template.Name}' not found."))
             .ToList();
+        var further = template.RoleProfileNames?
+            .Select(name => roles is not null && roles.TryGetValue(name, out var role)
+                ? role
+                : throw new InvalidOperationException($"Role profile '{name}' referenced by template '{template.Name}' not found."))
+            .ToList();
 
         return new CrewSnapshot(
             SchemaVersion: CrewSnapshot.CurrentSchemaVersion,
@@ -32,6 +39,7 @@ public static class CrewSnapshotBuilder
             Reviewers: checks,
             EvaluationStrategy: template.EvaluationStrategy,
             ConvergenceOverride: template.ConvergenceOverride,
-            CrewDomain: template.Domain ?? Core.Domain.Crew.Models.ModelDomain.General);
+            CrewDomain: template.Domain ?? Core.Domain.Crew.Models.ModelDomain.General,
+            Roles: further);
     }
 }

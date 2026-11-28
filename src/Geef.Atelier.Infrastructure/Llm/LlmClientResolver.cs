@@ -17,16 +17,21 @@ internal sealed class LlmClientResolver(
 {
     private readonly IEnvReferencePolicy _envPolicy = envReferencePolicy ?? EnvReferencePolicy.Default;
 
-    // One OpenAiCompatibleClient per provider, shared and thread-safe.
+    // One client per provider and named HttpClient, shared and thread-safe.
     private readonly ConcurrentDictionary<string, ILlmClient> _clients = new(StringComparer.OrdinalIgnoreCase);
 
     // Provider lookup cache: avoids re-entering a scope on every call.
     // Lazy<T> with ExecutionAndPublication ensures the factory runs exactly once per provider.
     private readonly ConcurrentDictionary<string, Lazy<Provider?>> _providerCache = new(StringComparer.OrdinalIgnoreCase);
 
-    public (ILlmClient Client, string Model, int MaxTokens) ForProfile(string provider, string model, int? maxTokens)
+    public (ILlmClient Client, string Model, int MaxTokens) ForProfile(string provider, string model, int? maxTokens) =>
+        ForProfile(provider, model, maxTokens, HttpClientNames.Llm);
+
+    /// <inheritdoc/>
+    public (ILlmClient Client, string Model, int MaxTokens) ForProfile(string provider, string model, int? maxTokens, string httpClientName)
     {
-        var client = ResolveClient(provider);
+        ArgumentException.ThrowIfNullOrWhiteSpace(httpClientName);
+        var client = ResolveClient(provider, httpClientName);
         var normalised = ModelNameNormalizer.Normalize(provider, model);
         return (client, normalised, maxTokens ?? options.Value.DefaultMaxTokens);
     }
@@ -57,12 +62,12 @@ internal sealed class LlmClientResolver(
 
     // ── Private helpers ───────────────────────────────────────────────────────────────
 
-    private ILlmClient ResolveClient(string providerName)
+    private ILlmClient ResolveClient(string providerName, string httpClientName)
     {
-        return _clients.GetOrAdd(providerName, name =>
+        return _clients.GetOrAdd($"{httpClientName}\n{providerName}", _ =>
         {
-            var (endpoint, apiKey) = ResolveProviderConnection(name);
-            var http = factory.CreateClient(HttpClientNames.Llm);
+            var (endpoint, apiKey) = ResolveProviderConnection(providerName);
+            var http = factory.CreateClient(httpClientName);
 
             // OpenAI's pro/reasoning models (e.g. gpt-5.5-pro) are only served on the Responses API,
             // not /v1/chat/completions. Route any provider that targets api.openai.com accordingly.

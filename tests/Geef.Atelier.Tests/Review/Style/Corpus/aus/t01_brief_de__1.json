@@ -1,0 +1,6 @@
+{
+ "input": "korpus/t01_brief_de.md",
+ "finish": "stop",
+ "text": "Einordnung: Geschäftlicher Brief einer Hausverwaltung | Zielgruppe: Mieterin | Ton: sachlich und höflich | Eingriff: stark, zahlreiche Floskeln ohne Informationsgehalt\n---\nSehr geehrte Frau Sommer,\n\nIhr Mietvertrag für die Wohnung in der Lindenstraße 14 läuft zum 31. August 2027 aus. Bitte beantragen Sie eine Verlängerung bis zum 30. April 2027 schriftlich. Die Kaltmiete würde dann von 740 Euro auf 775 Euro steigen. Die Nebenkostenvorauszahlung bliebe unverändert bei 190 Euro.\n\nBei Rückfragen melden Sie sich gern bei uns.\n\nMit freundlichen Grüßen\nHausverwaltung Kranich",
+ "edited": "Sehr geehrte Frau Sommer,\n\nIhr Mietvertrag für die Wohnung in der Lindenstraße 14 läuft zum 31. August 2027 aus. Bitte beantragen Sie eine Verlängerung bis zum 30. April 2027 schriftlich. Die Kaltmiete würde dann von 740 Euro auf 775 Euro steigen. Die Nebenkostenvorauszahlung bliebe unverändert bei 190 Euro.\n\nBei Rückfragen melden Sie sich gern bei uns.\n\nMit freundlichen Grüßen\nHausverwaltung Kranich"
+}

@@ -37,7 +37,8 @@ internal sealed record ModelChoiceContext(
 /// The single model-choice rule of the matrix (D-066/12, architecture §9.2), as a pure function over precomputed facts.
 /// Hard rules are never relaxed: H1 the provider is not unusable; H2 a paid candidate only for reviewer slots, within the
 /// per-crew cap and only in a core domain or from <see cref="ModelMatrix.PaidOutsideCoreDomainsMinRoleCount"/> same-slot
-/// reviewers on. Soft rules order the permitted candidates (smaller is better): (1) missing from the live catalog,
+/// reviewers on. The one exception to H2 is <see cref="ModelSlot.StyleEditor"/>, whose only model is paid: it is always permitted
+/// and does not count against the cap. Soft rules order the permitted candidates (smaller is better): (1) missing from the live catalog,
 /// (2) the executor's model, (3) outside the reviewer ring, (4) times already used in the slot, (5) the executor's vendor
 /// family, (6) matrix position. The ring is formed per choice from the candidates the hard rules permit at that moment
 /// (so a capped paid candidate never occupies a ring place), minus soft rules 1 and 2, other vendor family first, the
@@ -49,7 +50,7 @@ internal static class ModelChooser
     /// <summary>True when the hard rules H1 and H2 allow <paramref name="candidate"/>.</summary>
     public static bool IsPermitted(ModelCandidate candidate, ModelChoiceContext context, CandidateAvailability availability) =>
         availability != CandidateAvailability.Unusable
-        && (!candidate.IsPaid || (PaidAllowedForRole(context.Slot, context.Domain, context.RoleCount) && context.PaidUsed < ModelMatrix.MaxPaidReviewersPerCrew));
+        && (!candidate.IsPaid || PaidAllowedForRole(context.Slot, context.Domain, context.RoleCount, context.PaidUsed));
 
     /// <summary>Chooses the model for one actor.</summary>
     public static ModelAssignment Choose(
@@ -103,8 +104,11 @@ internal static class ModelChooser
         return new ModelAssignment(chosen, isFallback, warnings.Count == 0 ? null : string.Join("; ", warnings));
     }
 
-    private static bool PaidAllowedForRole(ModelSlot slot, ModelDomain domain, int roleCount) =>
-        slot.IsReviewerRole() && (domain.IsCoreDomain() || roleCount >= ModelMatrix.PaidOutsideCoreDomainsMinRoleCount);
+    private static bool PaidAllowedForRole(ModelSlot slot, ModelDomain domain, int roleCount, int paidUsed) =>
+        slot == ModelSlot.StyleEditor
+        || (slot.IsReviewerRole()
+            && paidUsed < ModelMatrix.MaxPaidReviewersPerCrew
+            && (domain.IsCoreDomain() || roleCount >= ModelMatrix.PaidOutsideCoreDomainsMinRoleCount));
 
     private static IEnumerable<ModelCandidate> FamilyOrdered(IEnumerable<ModelCandidate> candidates, ModelCandidate? executor)
     {

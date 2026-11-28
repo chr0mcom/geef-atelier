@@ -14,9 +14,14 @@ internal static class OrderRunExtensions
 {
     private static readonly JsonSerializerOptions SnapshotJsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    /// <summary>The crew snapshot of a new run of an order: the code-only direct template.</summary>
-    public static Task<ResolvedCrewSnapshot> ResolveOrderSnapshotAsync(this ICrewService crewService, CancellationToken ct) =>
-        crewService.ResolveCodeTemplateSnapshotAsync(SystemCrew.DirectTemplate, ct);
+    /// <summary>
+    /// The crew snapshot of a new run of an order of <paramref name="user"/>: the template with review rounds when
+    /// <paramref name="options"/> switch it on for that user, otherwise the direct template.
+    /// </summary>
+    public static Task<ResolvedCrewSnapshot> ResolveOrderSnapshotAsync(
+        this ICrewService crewService, ReviewOptions options, string? user, CancellationToken ct) =>
+        crewService.ResolveCodeTemplateSnapshotAsync(
+            options.ModeFor(user) == ReviewMode.On ? SystemCrew.ReviewedTemplate : SystemCrew.DirectTemplate, ct);
 
     /// <summary>The pending run version 1 of <paramref name="order"/>.</summary>
     public static RunEntity ToFirstRun(this ResolvedCrewSnapshot resolved, OrderEntity order, string briefing, DateTimeOffset now) => new()

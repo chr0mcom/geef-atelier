@@ -1,4 +1,5 @@
 using Geef.Atelier.Application.Crew;
+using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Intake;
 using Geef.Atelier.Core.Domain.Orders;
 using Geef.Atelier.Core.Domain.Sources;
@@ -8,6 +9,7 @@ using Geef.Atelier.Core.Persistence.Orders;
 using Geef.Atelier.Core.Persistence.Profiles;
 using Geef.Atelier.Core.Persistence.Sources;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Geef.Atelier.Application.Orders;
 
@@ -16,6 +18,7 @@ internal sealed class OrderRunStarter(
     ISourceRepository sources,
     IUserProfileRepository profiles,
     ICrewService crewService,
+    IOptions<ReviewOptions> reviewOptions,
     IOrderBriefComposer briefComposer,
     IRunWarningSink warningSink,
     IOrderNotifier notifier,
@@ -33,7 +36,7 @@ internal sealed class OrderRunStarter(
         var answers = request.Answers ?? [];
         var linked = await sources.ListForOrderAsync(order.Id, includeText: false, ct);
         var profile = string.IsNullOrWhiteSpace(order.CreatedByUser) ? null : await profiles.GetAsync(order.CreatedByUser, ct);
-        var resolved = await crewService.ResolveOrderSnapshotAsync(ct);
+        var resolved = await crewService.ResolveOrderSnapshotAsync(reviewOptions.Value, order.CreatedByUser, ct);
 
         var now = time.GetUtcNow();
         var briefing = briefComposer.Compose(new OrderBriefInput(order, request.Record, answers, profile,

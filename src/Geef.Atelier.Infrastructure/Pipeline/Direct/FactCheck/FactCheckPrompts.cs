@@ -29,7 +29,7 @@ internal static partial class FactCheckPrompts
 
     public const string WithoutFilesNote = "The files were too long to include. Do not report facts that may come from them; still report instructions that the text breaks.";
 
-    public const string NoneValue = "none";
+    public const string NoneValue = MaterialBlock.NoneValue;
 
     public const string AnswerLine = "Answer with the JSON object.";
 
@@ -45,8 +45,8 @@ internal static partial class FactCheckPrompts
     public static string User(FactMaterial m, string draft)
     {
         var prompt = new StringBuilder();
-        AppendMaterial(prompt, m);
-        AppendText(prompt, draft);
+        MaterialBlock.Append(prompt, m, Defuse);
+        MaterialBlock.AppendTagged(prompt, "text", draft, Defuse);
         if (m.Scope == FactCheckScope.WithoutFiles)
             prompt.Append(WithoutFilesNote).Append('\n');
         prompt.Append(AnswerLine);
@@ -55,52 +55,4 @@ internal static partial class FactCheckPrompts
 
     /// <summary>Defuses tag-like text of the prompt (<c>&lt;material</c>, <c>&lt;/text</c>, <c>&lt;source</c> …) by replacing its angle bracket, as <c>SourceBlockRenderer</c> does for files.</summary>
     public static string Defuse(string text) => TagStart().Replace(text, "‹$1$2");
-
-    private static void AppendMaterial(StringBuilder prompt, FactMaterial m)
-    {
-        prompt.Append("<material>\n");
-        prompt.Append("<request>").Append(Defuse(m.Request.Trim())).Append("</request>\n");
-        prompt.Append("<answers_by_person>").Append(Lines([.. m.PersonAnswers, .. (m.Changes ?? []).Select(c => c.Marked)])).Append("</answers_by_person>\n");
-        prompt.Append("<answers_by_assistant>").Append(Lines(m.AssistantAnswers)).Append("</answers_by_assistant>\n");
-        prompt.Append("<about_the_person>").Append(string.IsNullOrWhiteSpace(m.Profile) ? NoneValue : Defuse(m.Profile.Trim())).Append("</about_the_person>\n");
-        AppendFiles(prompt, m);
-        prompt.Append("</material>\n");
-    }
-
-    private static void AppendFiles(StringBuilder prompt, FactMaterial m)
-    {
-        if (m.Files.Count == 0 && (m.Scope == FactCheckScope.Full || string.IsNullOrWhiteSpace(m.FileMap)))
-        {
-            prompt.Append("<files>").Append(NoneValue).Append("</files>\n");
-            return;
-        }
-
-        prompt.Append("<files>\n");
-        foreach (var file in m.Files)
-        {
-            var open = $"<source id=\"{Attribute(file.Id)}\" name=\"{Attribute(file.FileName)}\"";
-            if (m.Scope == FactCheckScope.WithoutFiles)
-                prompt.Append(open).Append(" content=\"left out\" />\n");
-            else
-                prompt.Append(open).Append(">\n").Append(Defuse(Content(file.Text))).Append("\n</source>\n");
-        }
-        if (m.Scope == FactCheckScope.WithoutFiles && !string.IsNullOrWhiteSpace(m.FileMap))
-            prompt.Append("<file_map>\n").Append(Defuse(m.FileMap.Trim())).Append("\n</file_map>\n");
-        prompt.Append("</files>\n");
-    }
-
-    private static void AppendText(StringBuilder prompt, string draft) =>
-        prompt.Append("<text>\n").Append(Defuse(Content(draft))).Append("\n</text>\n");
-
-    private static string Lines(IReadOnlyList<string> lines)
-    {
-        var kept = lines.Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => Defuse(l.Trim())).ToList();
-        return kept.Count == 0 ? NoneValue : "\n" + string.Join('\n', kept) + "\n";
-    }
-
-    private static string Content(string text) =>
-        (text ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim('\n');
-
-    private static string Attribute(string value) =>
-        Defuse(value.Replace('"', '\'').Replace('\n', ' ').Replace('\r', ' '));
 }

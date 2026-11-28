@@ -1,5 +1,6 @@
 using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Crew.Models;
+using Geef.Atelier.Core.Domain.Crew.Profiles;
 using Microsoft.Extensions.Logging;
 
 namespace Geef.Atelier.Application.Crew.Models;
@@ -53,18 +54,31 @@ internal sealed class ModelAssignmentService(IModelCatalog modelCatalog, ILogger
             })
             .ToList();
 
+        List<RoleProfile>? roles = null;
+        if (snapshot.Roles is not null)
+        {
+            roles = new List<RoleProfile>(snapshot.Roles.Count);
+            foreach (var role in snapshot.Roles)
+            {
+                var assignment = await session.AssignSingleAsync(role.ModelSlot, crewDomain, executor: null);
+                ReportTo(role.ModelSlot == ModelSlot.StyleEditor ? null : warnings, role.Name, role.DisplayName, assignment);
+                roles.Add(role with { Provider = assignment.Candidate.Provider, Model = assignment.Candidate.Model });
+            }
+        }
+
         return snapshot with
         {
             Executor = executor,
             Reviewers = reviewers,
+            Roles = roles,
         };
     }
 
-    private void ReportTo(ICollection<ModelAssignmentWarning> warnings, string actorName, string? displayName, ModelAssignment assignment)
+    private void ReportTo(ICollection<ModelAssignmentWarning>? warnings, string actorName, string? displayName, ModelAssignment assignment)
     {
         if (assignment.Warning is null)
             return;
-        warnings.Add(new ModelAssignmentWarning(actorName, assignment.Warning, displayName));
+        warnings?.Add(new ModelAssignmentWarning(actorName, assignment.Warning, displayName));
         logger.LogWarning(
             "Model matrix: actor '{Actor}' assigned {Candidate} — {Warning}",
             actorName, assignment.Candidate, assignment.Warning);
@@ -96,7 +110,7 @@ internal sealed class ModelAssignmentService(IModelCatalog modelCatalog, ILogger
                 var sharesExecutor = await IsSameModelAsync(reviewers[i].Current, executor);
                 result[i] = new ModelAssignment(reviewers[i].Current, IsFallback: false,
                     Warning: sharesExecutor ? "manual reviewer binding shares the executor's model; model plurality is not met" : null);
-                if (reviewers[i].Current.IsPaid)
+                if (reviewers[i].Current is { IsPaid: true, Provider.Length: > 0 })
                     paidUsed++;
             }
 

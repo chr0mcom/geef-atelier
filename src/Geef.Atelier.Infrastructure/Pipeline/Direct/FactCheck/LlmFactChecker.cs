@@ -26,6 +26,13 @@ internal sealed class LlmFactChecker(ILlmClientResolver resolver, DirectOptions 
     /// </summary>
     public const string TimeoutCode = "timeout";
 
+    /// <summary>Part of the cli-proxy's <c>cli_timeout</c> message when the limit ran out while the call waited for a free CLI slot.</summary>
+    public const string QueueWaitMarker = "(waiting for a free slot)";
+
+    /// <summary>True when the cli-proxy ended the call while it was still waiting for a free CLI slot.</summary>
+    public static bool IsQueueTimeout(HttpRequestException exception) =>
+        exception.ErrorCode() == LlmApiError.CliTimeoutCode && exception.Message.Contains(QueueWaitMarker, StringComparison.Ordinal);
+
     /// <summary>Error code of an answer without JSON (a refusal).</summary>
     public const string NoJsonCode = "no_json";
 
@@ -67,10 +74,10 @@ internal sealed class LlmFactChecker(ILlmClientResolver resolver, DirectOptions 
     {
         var call = await CallAsync(CheckTool, FactCheckPrompts.System, FactCheckPrompts.User(material, draft), profile, iteration,
             FactCheckOutputParser.ParseCheckCounted, timeout, ct);
-        return new FactCheckCall(call.Value?.Findings, call.RawJson, call.DurationMs, call.Model, call.ErrorCode, call.Value?.Dropped ?? 0);
+        return new FactCheckCall(call.Value?.Findings, call.RawJson, call.DurationMs, call.Model, call.ErrorCode, call.Value?.Dropped ?? 0, call.Queued);
     }
 
-    private sealed record Outcome<T>(T? Value, string? RawJson, int DurationMs, string Model, string? ErrorCode) where T : class;
+    private sealed record Outcome<T>(T? Value, string? RawJson, int DurationMs, string Model, string? ErrorCode, bool Queued = false) where T : class;
 
     private async Task<Outcome<T>> CallAsync<T>(LlmTool tool, string system, string user, ReviewerProfile profile, int iteration,
         Func<string?, T?> parse, TimeSpan limit, CancellationToken ct) where T : class
@@ -120,7 +127,8 @@ internal sealed class LlmFactChecker(ILlmClientResolver resolver, DirectOptions 
         }
         catch (HttpRequestException ex) when (ex.ErrorCode() == LlmApiError.CliTimeoutCode || ex.StatusCode == System.Net.HttpStatusCode.GatewayTimeout)
         {
-            return Done<T>(tool, null, null, model, watch, TimeoutCode, $"the gateway ended the call at its limit of {ProxyTimeoutSeconds(limit)} s");
+            return Done<T>(tool, null, null, model, watch, TimeoutCode, $"the gateway ended the call at its limit of {ProxyTimeoutSeconds(limit)} s")
+                with { Queued = IsQueueTimeout(ex) };
         }
         catch (HttpRequestException ex)
         {

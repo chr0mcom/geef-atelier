@@ -2,7 +2,7 @@ using Geef.Atelier.Core.Domain.Crew;
 
 namespace Geef.Atelier.Tests.Domain.Crew;
 
-/// <summary>The only setup is the code-only template of the direct path (D-091, addendum to D-087).</summary>
+/// <summary>The setups are the code-only templates of the direct path and of the path with review rounds.</summary>
 public sealed class SystemCrewConstantsTests
 {
     [Fact]
@@ -13,9 +13,24 @@ public sealed class SystemCrewConstantsTests
     }
 
     [Fact]
-    public void TheOnlyTemplateIsTheDirectTemplate()
+    public void TheTemplatesAreTheDirectAndTheReviewedTemplate()
     {
-        Assert.Equal([SystemCrew.DirectTemplateName], SystemCrew.CodeOnlyTemplates.Keys.ToList());
+        Assert.Equal([SystemCrew.DirectTemplateName, SystemCrew.ReviewedTemplateName], SystemCrew.CodeOnlyTemplates.Keys.ToList());
+    }
+
+    [Fact]
+    public void TheReviewedTemplateHasItsChecksAndRolesInOrder()
+    {
+        var template = SystemCrew.ReviewedTemplate;
+
+        Assert.Equal(
+            ["deterministic-checks", "source-fact-check", "requirements-review", "reader-review", "style-guard", "fidelity-review"],
+            template.ReviewerProfileNames);
+        Assert.Equal(["strategy-advisor", "iteration-advisor", "style-editor"], template.RoleProfileNames);
+        Assert.Equal(SystemCrew.DirectWriterProfile.Name, template.ExecutorProfileName);
+        Assert.Equal(EvaluationStrategy.Staged, template.EvaluationStrategy);
+        Assert.Equal(new ConvergencePolicyOverride(7, false, false, 2), template.ConvergenceOverride);
+        Assert.Null(SystemCrew.DirectTemplate.RoleProfileNames);
     }
 
     [Fact]
@@ -25,6 +40,7 @@ public sealed class SystemCrewConstantsTests
         {
             Assert.True(SystemCrew.CodeOnlyExecutorProfiles.ContainsKey(template.ExecutorProfileName), template.Name);
             Assert.All(template.ReviewerProfileNames, name => Assert.True(SystemCrew.CodeOnlyReviewerProfiles.ContainsKey(name), $"{template.Name}/{name}"));
+            Assert.All(template.RoleProfileNames ?? [], name => Assert.True(SystemCrew.CodeOnlyRoleProfiles.ContainsKey(name), $"{template.Name}/{name}"));
         }
     }
 }

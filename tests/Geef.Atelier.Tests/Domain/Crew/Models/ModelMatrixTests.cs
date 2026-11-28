@@ -72,7 +72,12 @@ public sealed class ModelMatrixTests
     [InlineData(ModelSlot.DomainReviewer, ModelDomain.Legal, "openrouter", "google/gemini-4-neon")]
     [InlineData(ModelSlot.DomainReviewer, ModelDomain.Academic, "openrouter", "google/gemini-4-neon")]
     [InlineData(ModelSlot.DomainReviewer, ModelDomain.Marketing, "codex-cli", "gpt-astra-latest")]
-    [InlineData(ModelSlot.StrategicAdvisor, ModelDomain.General, "claude-cli", "claude-fable-latest")]
+    [InlineData(ModelSlot.StrategicAdvisor, ModelDomain.General, "claude-cli", "claude-opus-latest")]
+    [InlineData(ModelSlot.RequirementsReviewer, ModelDomain.General, "codex-cli", "gpt-sol-latest")]
+    [InlineData(ModelSlot.ReaderReviewer, ModelDomain.General, "claude-cli", "claude-sonnet-latest")]
+    [InlineData(ModelSlot.IterationAdvisor, ModelDomain.General, "claude-cli", "claude-opus-latest")]
+    [InlineData(ModelSlot.StyleEditor, ModelDomain.General, "openrouter", "moonshotai/kimi-k3.1-pro")]
+    [InlineData(ModelSlot.FidelityReviewer, ModelDomain.General, "claude-cli", "claude-sonnet-latest")]
     [InlineData(ModelSlot.CriticalAdvisor, ModelDomain.General, "claude-cli", "claude-fable-latest")]
     [InlineData(ModelSlot.DomainExpertAdvisor, ModelDomain.Academic, "codex-cli", "gpt-astra-latest")]
     [InlineData(ModelSlot.DomainExpertAdvisor, ModelDomain.Legal, "claude-cli", "claude-opus-latest")]
@@ -84,6 +89,52 @@ public sealed class ModelMatrixTests
     [InlineData(ModelSlot.Intake, ModelDomain.General, "claude-cli", "claude-sonnet-latest")]
     public void PrimariesMatchTheResearchedTable(ModelSlot slot, ModelDomain domain, string provider, string model) =>
         Assert.Equal(new ModelCandidate(provider, model), ModelMatrix.Primary(slot, domain));
+
+    [Theory]
+    [InlineData(ModelSlot.StrategicAdvisor, "claude-opus-latest", "gpt-astra-latest")]
+    [InlineData(ModelSlot.IterationAdvisor, "claude-opus-latest", "gpt-sol-latest")]
+    [InlineData(ModelSlot.RequirementsReviewer, "gpt-sol-latest", "claude-sonnet-latest")]
+    [InlineData(ModelSlot.ReaderReviewer, "claude-sonnet-latest", "gpt-sol-latest")]
+    [InlineData(ModelSlot.FidelityReviewer, "claude-sonnet-latest", "gpt-sol-latest")]
+    public void TheNewRolesHaveAFirstCandidateAndASubstituteOfTheOtherSubscription(ModelSlot slot, string first, string substitute)
+    {
+        foreach (var domain in Enum.GetValues<ModelDomain>())
+        {
+            var candidates = ModelMatrix.CandidatesFor(slot, domain);
+
+            Assert.Equal([first, substitute], candidates.Select(c => c.Model));
+            Assert.Equal(candidates[1], SlotFallback.For(slot, candidates[0].Provider, domain));
+            Assert.Equal(candidates[0], SlotFallback.For(slot, candidates[1].Provider, domain));
+        }
+    }
+
+    [Fact]
+    public void TheSubstituteIsAlwaysAnUnpaidModelOfAnotherProviderAndNeverOneForTheStyleEditor()
+    {
+        foreach (var slot in Enum.GetValues<ModelSlot>())
+        {
+            foreach (var domain in Enum.GetValues<ModelDomain>())
+            {
+                foreach (var failed in new[] { ModelMatrix.ClaudeCli, ModelMatrix.CodexCli, ModelMatrix.OpenRouter, "CODEX-CLI" })
+                {
+                    var substitute = SlotFallback.For(slot, failed, domain);
+                    if (slot == ModelSlot.StyleEditor)
+                    {
+                        Assert.Null(substitute);
+                        continue;
+                    }
+
+                    var expected = ModelMatrix.CandidatesFor(slot, domain)
+                        .Any(c => !c.IsPaid && !string.Equals(c.Provider, failed, StringComparison.OrdinalIgnoreCase));
+                    Assert.Equal(expected, substitute is not null);
+                    if (substitute is null)
+                        continue;
+                    Assert.False(substitute.IsPaid);
+                    Assert.NotEqual(failed, substitute.Provider, StringComparer.OrdinalIgnoreCase);
+                }
+            }
+        }
+    }
 
     [Fact]
     public void PaidCandidatesAreExactlyTheNonCliOnes()
