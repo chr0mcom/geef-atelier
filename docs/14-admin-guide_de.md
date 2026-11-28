@@ -135,8 +135,9 @@ springt dafür ein.
 
 ## Anbieter und Modelle
 
-Atelier schreibt mit einer Aufstellung, die nur im Code steht: dem Standardweg. Teams baust du nicht, und
-Rollenbeschreibungen bearbeitest du nicht; diese Editoren wurden in Stufe 8d entfernt (D-091).
+Atelier schreibt mit Aufstellungen, die nur im Code stehen: dem Weg mit Prüfrunden und, solange diese aus sind, dem einfacheren
+Direktweg. Teams baust du nicht, und Rollenbeschreibungen bearbeitest du nicht; diese Editoren wurden in Stufe 8d entfernt
+(D-091).
 
 - **Modelle** werden beim Start jedes Laufs nach Rolle aus der Modellmatrix und dem Live-Modellkatalog gewählt, nicht von Hand
   (D-066). Claude läuft über das CLI-Gateway als `claude-cli`, OpenAI als `codex-cli`.

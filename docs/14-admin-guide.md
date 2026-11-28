@@ -129,8 +129,8 @@ for it.
 
 ## Providers and models
 
-Atelier writes with one setup that exists only in code: the standard way. You do not build teams or edit role
-descriptions; those editors were removed in stage 8d (D-091).
+Atelier writes with setups that exist only in code: the way with review rounds and, while those are off, the simpler direct way.
+You do not build teams or edit role descriptions; those editors were removed in stage 8d (D-091).
 
 - **Models** are chosen by role from the model matrix and the live model catalog at the start of each run, not picked by hand
   (D-066). Claude runs through the CLI gateway as `claude-cli`, OpenAI as `codex-cli`.

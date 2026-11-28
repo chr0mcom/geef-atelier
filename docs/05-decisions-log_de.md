@@ -4174,8 +4174,8 @@ einem Protokoll je Lauf):
 8. **Grenzen:** `Review:MaxVersions = 4`, `Review:MaxModelCalls = 28` (vier davon bleiben für das Lektorat),
    `Review:RunTimeLimit = 55 min` (ein Test rechnet nach, dass kein Lauf mit den ausgelieferten Grenzen darüber kommt, unter den
    60 Minuten des Wächters). Eine Überarbeitung wird nur geplant, wenn sie noch vor die für das Lektorat freigehaltene Zeit passt;
-   eine vierte Fassung gibt es daher nur in schnellen Läufen. Aufrufe an das Gateway und an OpenRouter gehen durch ein Tor je
-   Dienst; das Zeitlimit einer Rolle beginnt erst nach dem Tor.
+   eine vierte Fassung gibt es daher nur in schnellen Läufen. Die Aufrufe der Berater, der Prüfungen und des Lektorats gehen durch
+   ein Tor je Dienst (der Schreiber nicht); das Zeitlimit einer solchen Rolle beginnt erst nach dem Tor.
 9. **Modelle** kommen aus der Modellmatrix (D-066). Die stärkeren Modelle urteilen in den Beraterrollen; jeder Ersatz kommt aus
    einem anderen Abo; Codex bekommt je Prüfrunde höchstens zwei Aufrufe, weil dieses Kontingent geteilt wird.
 

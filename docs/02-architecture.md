@@ -126,8 +126,8 @@ flowchart TB
 
 Facts the wiring relies on: the SDK's own choice of the best draft and its advisor advice channel are not used (both live in the
 ledger); the finalizer makes no model call, never throws and gives the same result twice; the style edit is a pass of the loop;
-an advisor catches every failure, its own time limit included, and puts a substitute into the ledger. Calls to the gateway and to
-OpenRouter pass `IModelCallGate` (`Review:MaxConcurrentCalls`), and a role's time limit starts after the gate. Each gateway role
+an advisor catches every failure, its own time limit included, and puts a substitute into the ledger. The calls of the advisors, the checks and the style edit pass
+`IModelCallGate` (`Review:MaxConcurrentCalls`; the writer does not), and such a role's time limit starts after the gate. Each gateway role
 asks for `x-cli-proxy-failover: same-model` and gets at most one second try with the other provider. Limits and stop rules:
 [D-093](05-decisions-log.md).
 

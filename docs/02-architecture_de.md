@@ -131,8 +131,8 @@ flowchart TB
 Darauf baut die Verdrahtung: Die Wahl der besten Fassung durch das SDK und sein Beraterrat-Kanal werden nicht genutzt (beides
 liegt im Protokoll); der Abschluss ruft kein Modell auf, wirft nie und liefert bei zweimaligem Aufruf dasselbe; das Lektorat ist
 ein Durchgang der Schleife; ein Berater fängt jeden Ausfall ab, auch den eigenen Zeitablauf, und legt einen Ersatz ins
-Protokoll. Aufrufe an das Gateway und an OpenRouter gehen durch `IModelCallGate` (`Review:MaxConcurrentCalls`), und das
-Zeitlimit einer Rolle beginnt nach dem Tor. Jede Gateway-Rolle verlangt `x-cli-proxy-failover: same-model` und bekommt höchstens
+Protokoll. Die Aufrufe der Berater, der Prüfungen und des Lektorats gehen durch
+`IModelCallGate` (`Review:MaxConcurrentCalls`; der Schreiber nicht), und das Zeitlimit einer solchen Rolle beginnt nach dem Tor. Jede Gateway-Rolle verlangt `x-cli-proxy-failover: same-model` und bekommt höchstens
 einen zweiten Versuch beim anderen Anbieter. Grenzen und Abbruchregeln: [D-093](05-decisions-log_de.md).
 
 ## Die Pipeline des Direktwegs

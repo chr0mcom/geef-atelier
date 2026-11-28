@@ -4014,8 +4014,8 @@ below answers one of these.
 8. **Limits:** `Review:MaxVersions = 4`, `Review:MaxModelCalls = 28` (four of them kept for the final style edit),
    `Review:RunTimeLimit = 55 min` (a test computes that no run with the shipped limits passes it, below the 60 minutes of the
    watch script). A revision is planned only when it still fits before the time kept for the style edit, so a fourth version is
-   reached only in fast runs. Calls to the gateway and to OpenRouter pass a gate per service, and a role's time limit starts after
-   the gate.
+   reached only in fast runs. The calls of the advisors, the checks and the style edit pass a gate per service (the writer does
+   not), and such a role's time limit starts after the gate.
 9. **Models** come from the model matrix (D-066). The stronger models judge in the advisor roles; every substitute is from another
    subscription; Codex gets at most two calls per check round, because that quota is shared.
 
