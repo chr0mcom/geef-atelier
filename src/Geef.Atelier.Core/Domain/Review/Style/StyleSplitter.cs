@@ -1,4 +1,5 @@
 using Geef.Atelier.Core.Configuration;
+using Geef.Atelier.Core.Domain.Writing;
 
 namespace Geef.Atelier.Core.Domain.Review.Style;
 
@@ -8,19 +9,185 @@ public static class StyleSplitter
     /// <summary>What stands between two pieces when they are joined again.</summary>
     public const string PieceSeparator = "\n\n";
 
+    private const long MaxAnchorCells = 4_000_000;
+
     /// <summary>
     /// The pieces of <paramref name="text"/>, one per call; joined with <see cref="PieceSeparator"/> they give the text again, apart
-    /// from blank lines at the cuts. A text up to <see cref="StylePassOptions.SplitAboveChars"/> is one piece.
+    /// from blank lines at the cuts. A text up to <see cref="StylePassOptions.SplitAboveChars"/> is one piece. A longer one is cut at
+    /// headings of the top level, a part that is still too long between paragraphs; code blocks and tables are never cut, so a piece
+    /// can be longer than the limit.
     /// </summary>
-    public static IReadOnlyList<string> Pieces(string text, StylePassOptions options) => throw new NotImplementedException();
+    public static IReadOnlyList<string> Pieces(string text, StylePassOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(options);
+        var limit = Math.Max(1, options.SplitAboveChars);
+        if (text.Length <= limit)
+            return [text];
+
+        var lines = MarkdownBlocks.Lines(text);
+        var level = TopLevel(lines);
+        var headingCuts = new List<int>();
+        var paragraphCuts = new List<int>();
+        var blank = false;
+        foreach (var line in lines)
+        {
+            var isBlank = !line.InCode && line.Text.Trim().Length == 0;
+            if (line.Start > 0 && level > 0 && line.HeadingLevel == level)
+                headingCuts.Add(line.Start);
+            if (blank && !isBlank && !(line.InCode && !IsFenceOpening(line)))
+                paragraphCuts.Add(line.Start);
+            blank = isBlank;
+        }
+
+        var parts = new List<(int Start, int End)>();
+        foreach (var (start, end) in Ranges(0, text.Length, headingCuts))
+        {
+            if (end - start <= limit)
+                parts.Add((start, end));
+            else
+                parts.AddRange(Ranges(start, end, paragraphCuts));
+        }
+
+        var pieces = new List<string>();
+        var from = parts[0].Start;
+        var to = parts[0].End;
+        foreach (var (start, end) in parts.Skip(1))
+        {
+            if (end - from <= limit)
+            {
+                to = end;
+                continue;
+            }
+            Add(pieces, text[from..to]);
+            (from, to) = (start, end);
+        }
+        Add(pieces, text[from..to]);
+        return pieces;
+    }
 
     /// <summary>
     /// The sections of the edited text. <paramref name="originalPieces"/> and <paramref name="editedPieces"/> have the same number of
-    /// entries, in order; every boundary between two pieces is also a boundary between two sections.
+    /// entries, in order; every boundary between two pieces is also a boundary between two sections. A section reaches from one
+    /// anchor to the next; anchors are the headings of the top level that stand word for word and in the same order in both texts.
     /// </summary>
-    public static IReadOnlyList<StyleSection> Sections(IReadOnlyList<string> originalPieces, IReadOnlyList<string> editedPieces) =>
-        throw new NotImplementedException();
+    public static IReadOnlyList<StyleSection> Sections(IReadOnlyList<string> originalPieces, IReadOnlyList<string> editedPieces)
+    {
+        ArgumentNullException.ThrowIfNull(originalPieces);
+        ArgumentNullException.ThrowIfNull(editedPieces);
+        if (originalPieces.Count != editedPieces.Count)
+            throw new ArgumentException("There must be one edited piece for every original piece.", nameof(editedPieces));
+
+        var level = TopLevel([.. originalPieces.SelectMany(MarkdownBlocks.Lines)]);
+        var sections = new List<StyleSection>();
+        for (var i = 0; i < originalPieces.Count; i++)
+        {
+            var original = originalPieces[i];
+            var edited = editedPieces[i];
+            var before = Anchors(original, level);
+            var after = Anchors(edited, level);
+            var common = Common(before, after);
+
+            var originalCuts = common.Select(c => before[c.Original].Start).ToList();
+            var editedCuts = common.Select(c => after[c.Edited].Start).ToList();
+            var originalParts = Split(original, originalCuts);
+            var editedParts = Split(edited, editedCuts);
+            for (var part = 0; part < originalParts.Count; part++)
+            {
+                if (originalParts[part].Length == 0 && editedParts[part].Length == 0)
+                    continue;
+                sections.Add(new StyleSection(sections.Count, originalParts[part], editedParts[part]));
+            }
+        }
+        var document = new List<StyleSection>(sections.Count);
+        document.AddRange(sections.Select(s => s with { Document = document }));
+        return document;
+    }
 
     /// <summary>Time limit of one call for a piece of <paramref name="chars"/> characters.</summary>
-    public static TimeSpan CallLimit(int chars, StylePassOptions options) => throw new NotImplementedException();
+    public static TimeSpan CallLimit(int chars, StylePassOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var wanted = options.BaseTimeout + TimeSpan.FromSeconds(options.TimeoutPer1000Chars.TotalSeconds * Math.Max(0, chars) / 1000d);
+        if (wanted > options.MaxTimeout)
+            wanted = options.MaxTimeout;
+        return wanted < options.BaseTimeout ? options.BaseTimeout : wanted;
+    }
+
+    private static bool IsFenceOpening(MarkdownLine line) => line.Text.TrimStart() is ['`', '`', '`', ..] or ['~', '~', '~', ..];
+
+    private static int TopLevel(IReadOnlyList<MarkdownLine> lines) =>
+        lines.Select(l => l.HeadingLevel).Where(l => l > 0).DefaultIfEmpty(0).Min();
+
+    private static IEnumerable<(int Start, int End)> Ranges(int start, int end, List<int> cuts)
+    {
+        var from = start;
+        foreach (var cut in cuts)
+        {
+            if (cut <= from || cut >= end)
+                continue;
+            yield return (from, cut);
+            from = cut;
+        }
+        yield return (from, end);
+    }
+
+    private static void Add(List<string> pieces, string piece)
+    {
+        var trimmed = TrimBlankLines(piece);
+        if (trimmed.Length > 0)
+            pieces.Add(trimmed);
+    }
+
+    private static string TrimBlankLines(string value)
+    {
+        var start = 0;
+        for (var i = 0; i < value.Length && char.IsWhiteSpace(value[i]); i++)
+        {
+            if (value[i] == '\n')
+                start = i + 1;
+        }
+        return value[start..].TrimEnd();
+    }
+
+    private static List<(int Start, string Key)> Anchors(string text, int level) =>
+        level == 0
+            ? []
+            : [.. MarkdownBlocks.Headings(text).Where(h => h.HeadingLevel == level).Select(h => (h.Start, QuoteVerifier.Normalize(h.Text).Trim()))];
+
+    private static List<(int Original, int Edited)> Common(List<(int Start, string Key)> original, List<(int Start, string Key)> edited)
+    {
+        var result = new List<(int, int)>();
+        if (original.Count == 0 || edited.Count == 0 || (long)original.Count * edited.Count > MaxAnchorCells)
+            return result;
+
+        var lengths = new int[original.Count + 1, edited.Count + 1];
+        for (var i = original.Count - 1; i >= 0; i--)
+        for (var j = edited.Count - 1; j >= 0; j--)
+            lengths[i, j] = original[i].Key == edited[j].Key ? lengths[i + 1, j + 1] + 1 : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
+
+        for (int i = 0, j = 0; i < original.Count && j < edited.Count;)
+        {
+            if (original[i].Key == edited[j].Key)
+                result.Add((i++, j++));
+            else if (lengths[i + 1, j] >= lengths[i, j + 1])
+                i++;
+            else
+                j++;
+        }
+        return result;
+    }
+
+    private static List<string> Split(string text, List<int> cuts)
+    {
+        var parts = new List<string>(cuts.Count + 1);
+        var from = 0;
+        foreach (var cut in cuts)
+        {
+            parts.Add(TrimBlankLines(text[from..cut]));
+            from = cut;
+        }
+        parts.Add(TrimBlankLines(text[from..]));
+        return parts;
+    }
 }

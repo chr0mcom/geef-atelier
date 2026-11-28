@@ -105,6 +105,27 @@ public static class QuoteVerifier
 
     private static bool IsWordPart(char c) => char.IsLetterOrDigit(c) || c == '\u00AD' || IsCombining(c);
 
+    /// <summary>
+    /// The range of <paramref name="haystack"/> that <paramref name="match"/> (from <see cref="Find"/> on the same text, or a range in
+    /// its normalized form) points to, without surrounding white space; <c>(0, 0)</c> when nothing was found.
+    /// </summary>
+    public static (int Start, int Length) SourceRange(string haystack, QuoteMatch match)
+    {
+        if (haystack is null || match is null || !match.IsFound || match.Length <= 0)
+            return (0, 0);
+        var prepared = Prepare(haystack);
+        if (match.Start < 0 || match.Start >= prepared.Map.Length)
+            return (0, 0);
+        var end = match.Start + match.Length;
+        var originalStart = prepared.Map[match.Start];
+        var originalEnd = end < prepared.Map.Length ? prepared.Map[end] : haystack.Length;
+        while (originalStart < originalEnd && char.IsWhiteSpace(haystack[originalStart]))
+            originalStart++;
+        while (originalEnd > originalStart && char.IsWhiteSpace(haystack[originalEnd - 1]))
+            originalEnd--;
+        return originalEnd <= originalStart ? (0, 0) : (originalStart, originalEnd - originalStart);
+    }
+
     /// <summary>The passage of the original <paramref name="haystack"/> that <paramref name="match"/> (from <see cref="Find"/> on the same text) points to; empty when nothing was found.</summary>
     public static string Excerpt(string haystack, QuoteMatch match)
     {
