@@ -17,11 +17,15 @@ public sealed record ProposedRubric(
     [property: JsonPropertyName("risks")] IReadOnlyList<string> Risks,
     [property: JsonPropertyName("advice")] IReadOnlyList<string> Advice);
 
-/// <summary>A criterion as the strategy advisor proposed it; <see cref="Kind"/> is <c>explicit</c> or <c>derived</c>.</summary>
+/// <summary>
+/// A criterion as the strategy advisor proposed it; <see cref="Kind"/> is <c>explicit</c> or <c>derived</c>, <see cref="Forbids"/>
+/// says that it only rules something out, so that no passage of a text can show that it is met.
+/// </summary>
 public sealed record ProposedCriterion(
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("requirement")] string Requirement,
-    [property: JsonPropertyName("quote")] string? Quote);
+    [property: JsonPropertyName("quote")] string? Quote,
+    [property: JsonPropertyName("forbids")] bool Forbids = false);
 
 /// <summary>A length the strategy advisor found; <see cref="Unit"/> is <c>minutes</c>, <c>pages</c>, <c>words</c> or <c>characters</c>.</summary>
 public sealed record ProposedLengthHint(
