@@ -76,7 +76,7 @@ public sealed class AcceptanceRuleSimulationTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_version_with_more_fact_points_or_a_newly_broken_criterion_is_never_taken()
+    public void A_version_that_weighs_more_or_newly_breaks_a_criterion_is_never_taken()
     {
         var random = new Random(Seed);
         for (var round = 0; round < Rounds / 10; round++)
@@ -84,9 +84,42 @@ public sealed class AcceptanceRuleSimulationTests(ITestOutputHelper output)
             var claims = random.Next(1, MostFactPoints + 1);
             var fixedClaims = random.Next(0, claims + 1);
 
-            Assert.Equal(RoundDecision.Repair, Facts(claims, fixedClaims, added: fixedClaims + 1 + random.Next(3), brokenCriterion: false));
+            var more = Facts(claims, fixedClaims, added: fixedClaims + 1 + random.Next(3), brokenCriterion: false);
+
+            Assert.Equal(fixedClaims > 0 ? RoundDecision.Repair : RoundDecision.Rejected, more);
             Assert.Equal(RoundDecision.Repair, Facts(claims, fixedClaims, added: 0, brokenCriterion: true));
         }
+    }
+
+    /// <summary>The mirror case: one missing requirement is added and the rewritten text gets a few new fact points.</summary>
+    [Fact]
+    public void A_fixed_requirement_is_taken_with_few_new_fact_points_and_never_with_many()
+    {
+        var random = new Random(Seed);
+        for (var round = 0; round < Rounds / 10; round++)
+        {
+            var added = random.Next(0, MostFactPoints + 1);
+
+            var decision = FixedRequirement(added);
+
+            Assert.Equal(added < AcceptanceRule.UnmetWeight, decision == RoundDecision.Accepted);
+        }
+    }
+
+    private static RoundDecision FixedRequirement(int added)
+    {
+        var fresh = Enumerable.Range(1, added).Select(i => $"Neue Angabe Nummer {i} kennt das Material nicht.").ToList();
+        const string before = "Der Gruß steht am Anfang.";
+        var after = string.Join("\n\n", fresh.Prepend("Wir treffen uns um 10 Uhr.").Prepend(before));
+        var missing = ReviewRuleTestData.Finding("F1", FindingSource.Requirements, null, FindingDisposition.Blocking, FindingImpact.High,
+            "C1", missing: "Uhrzeit");
+        var found = fresh.Select((s, i) => ReviewRuleTestData.Finding($"F{50 + i}", FindingSource.Facts, s, impact: FindingImpact.High,
+            checkPoint: true)).ToList();
+
+        return AcceptanceRule.Decide(new RecheckInput(before, after, NoChecks(), NoChecks(), [missing],
+            new Dictionary<string, FindingStatus> { ["F1"] = FindingStatus.Resolved }, found, ReviewRuleTestData.AllAnswered, false,
+            [new CriterionVerdict("C1", "met", null)], null, ReviewRuleTestData.AllAnswered,
+            [new CriterionVerdict("C1", "violated", null)], new HashSet<string> { "C1" })).Decision;
     }
 
     private static RoundDecision Facts(int claims, int fixedClaims, int added, bool brokenCriterion)

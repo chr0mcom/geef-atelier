@@ -29,7 +29,7 @@ public sealed class AcceptanceRuleTests
 
         Assert.Equal(RoundDecision.Accepted, result.Decision);
         Assert.Equal(FindingStatus.Resolved, result.Status["F1"]);
-        Assert.Contains("1 earlier point(s) were confirmed as fixed.", result.Reasons);
+        Assert.Contains("1 earlier point was fixed, or the passage it was about is gone.", result.Reasons);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class AcceptanceRuleTests
 
         Assert.Single(result.AgainstNew);
         Assert.Equal(RoundDecision.Rejected, result.Decision);
-        Assert.Contains("The changed passages have 1 new serious problem(s).", result.Reasons);
+        Assert.Contains("The rewritten passages have 1 new serious problem.", result.Reasons);
     }
 
     [Theory]
@@ -99,11 +99,16 @@ public sealed class AcceptanceRuleTests
     [InlineData(FactFindingMetadata.UnsupportedCode)]
     [InlineData(FactFindingMetadata.InstructionCode)]
     [InlineData(FactFindingMetadata.SupersededCode)]
-    public void A_new_fact_finding_in_a_changed_passage_is_hard_worse_also_as_a_hint(string code)
+    public void A_new_fact_point_weighs_less_than_a_fixed_requirement_and_counts_when_nothing_is_fixed(string code)
     {
         var fact = New("am 3. Mai um 10 Uhr", FindingSource.Facts, code: code) with { CheckPoint = true };
 
-        Assert.Equal(RoundDecision.Repair, AcceptanceRule.Decide(Recheck(Base, Revised, [Open], Fixed, [fact])).Decision);
+        var fixedRequirement = AcceptanceRule.Decide(Recheck(Base, Revised, [Open], Fixed, [fact]));
+        var nothingFixed = AcceptanceRule.Decide(Recheck(Base, Revised, [Open], found: [fact]));
+
+        Assert.Equal(RoundDecision.Accepted, fixedRequirement.Decision);
+        Assert.Equal([fact], fixedRequirement.AgainstNew);
+        Assert.Equal(RoundDecision.Rejected, nothingFixed.Decision);
     }
 
     [Fact]
@@ -348,6 +353,9 @@ public sealed class AcceptanceRuleTests
         Assert.Equal(FindingStatus.Unknown, result.Status["F1"]);
     }
 
+    private static string Score(int best, int revised) =>
+        $"Score of open problems (lower is better): {best} for the best draft so far, {revised} for the new one. A point you asked for that is not met, or a failed automatic check, counts 3; another problem that has to be fixed counts 2; a passage the fact check flagged counts 1.";
+
     private static ReviewFinding Fact(string id, string excerpt, FindingImpact impact = FindingImpact.High) =>
         Finding(id, FindingSource.Facts, excerpt, impact: impact, checkPoint: true);
 
@@ -370,26 +378,131 @@ public sealed class AcceptanceRuleTests
 
         Assert.Equal(RoundDecision.Accepted, result.Decision);
         Assert.Single(result.AgainstNew);
-        Assert.Contains("Open points that count: 8 before, 2 now.", result.Reasons);
+        Assert.Contains(Score(8, 2), result.Reasons);
     }
 
     [Theory]
     [InlineData(false, RoundDecision.Repair)]
     [InlineData(true, RoundDecision.Rejected)]
-    public void More_fact_points_than_the_best_version_are_not_accepted_whatever_else_is_fixed(bool repairUsed, RoundDecision expected)
+    public void Many_new_fabrications_are_not_accepted_for_one_fixed_requirement(bool repairUsed, RoundDecision expected)
     {
-        var (before, after, earlier) = ManyClaims(2, 1);
-        var requirement = Finding("F9", FindingSource.Requirements, "Behauptung Nummer 2 steht ohne Beleg im Text.",
+        var requirement = Finding("F9", FindingSource.Requirements, "Ihr Termin ist verschoben.",
             FindingDisposition.Blocking, FindingImpact.High, "C1");
-        var added = "Neu: Der Rasen wird täglich gemessen.\n\nNeu: Alle Mitglieder helfen mit.";
-        var found = new[] { Fact("F20", "Der Rasen wird täglich gemessen."), Fact("F21", "Alle Mitglieder helfen mit.") };
+        string[] invented =
+        [
+            "Der Rasen wird täglich gemessen.", "Alle Mitglieder helfen mit.", "Die Stadt hat uns ausgezeichnet.",
+            "Der Verein ist der älteste im Land.", "Jede Woche kommen hundert Gäste.",
+        ];
+        var found = invented.Select((s, i) => Fact($"F{20 + i}", s)).ToArray();
 
-        var result = AcceptanceRule.Decide(Recheck(before, after + "\n\n" + added, [.. earlier, requirement],
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised + "\n\n" + string.Join("\n\n", invented), [requirement],
             new Dictionary<string, FindingStatus> { ["F9"] = FindingStatus.Resolved }, found, repairUsed: repairUsed));
 
         Assert.Equal(expected, result.Decision);
-        Assert.Equal(["F20", "F21"], result.Regressions!.Select(f => f.Id));
-        Assert.Equal(2, RevisionPlanRules.ForRepair(result, false).Changes.Count);
+        Assert.Equal(found.Select(f => f.Id), result.Regressions!.Select(f => f.Id));
+        Assert.Equal(5, RevisionPlanRules.ForRepair(result, false).Changes.Count);
+        Assert.Contains(Score(3, 5), result.Reasons);
+    }
+
+    [Theory]
+    [InlineData(1, RoundDecision.Accepted)]
+    [InlineData(2, RoundDecision.Accepted)]
+    [InlineData(3, RoundDecision.Rejected)]
+    [InlineData(4, RoundDecision.Repair)]
+    public void A_fixed_requirement_weighs_as_much_as_three_fact_points(int invented, RoundDecision expected)
+    {
+        var sentences = Enumerable.Range(1, invented).Select(i => $"Neue Angabe Nummer {i} kennt das Material nicht.").ToList();
+        var found = sentences.Select((s, i) => Fact($"F{20 + i}", s, FindingImpact.Medium)).ToList();
+
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised + "\n\n" + string.Join("\n\n", sentences), [Open], Fixed, found));
+
+        Assert.Equal(expected, result.Decision);
+    }
+
+    /// <summary>The mirror case of the rule: a first version with clean facts that misses one thing the person asked for.</summary>
+    [Fact]
+    public void A_version_that_adds_the_one_missing_requirement_and_one_fact_point_is_accepted()
+    {
+        var missing = Finding("F1", FindingSource.Requirements, null, FindingDisposition.Blocking, FindingImpact.High, "C1", missing: "Datum");
+        var added = Fact("F20", "Die Teilnahme ist für alle ein Gewinn.");
+
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised + "\n\nDie Teilnahme ist für alle ein Gewinn.", [missing], Fixed,
+            [added], verdicts: [new CriterionVerdict("C1", "met", null)]) with
+        {
+            BaseVerdicts = [new CriterionVerdict("C1", "violated", null)],
+            AskedCriteria = new HashSet<string> { "C1" },
+        });
+
+        Assert.Equal(RoundDecision.Accepted, result.Decision);
+        Assert.Equal([added], result.AgainstNew);
+        Assert.Contains(Score(3, 1), result.Reasons);
+    }
+
+    [Theory]
+    [InlineData(FindingSource.Facts)]
+    [InlineData(FindingSource.Requirements)]
+    public void A_version_a_check_of_the_best_one_did_not_read_never_replaces_it(FindingSource missing)
+    {
+        var length = new DerivedLength(new LengthConstraint(LengthUnit.Words, 1, 25, "kurz"), "as stated, with 5 % tolerance", "kurz");
+        var tooLong = Base + " " + Words(40);
+        var input = Recheck(tooLong, Revised, [Open], Fixed, answered: AllAnswered.Where(s => s != missing).ToHashSet(),
+            beforeChecks: FindingAcceptance.Checks(tooLong, OrderConstraints.None, false, length),
+            afterChecks: FindingAcceptance.Checks(Revised, OrderConstraints.None, false, length));
+
+        var result = AcceptanceRule.Decide(input);
+
+        Assert.Equal(RoundDecision.Unconfirmed, result.Decision);
+        Assert.Contains(result.Reasons, r => r.Contains("could not be compared fairly", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_violation_that_cites_nothing_findable_still_breaks_a_criterion_the_best_version_met()
+    {
+        var unproven = Finding("F9", FindingSource.Requirements, null, FindingDisposition.Unverified, FindingImpact.Medium, "C4",
+            problem: "Der Ort fehlt jetzt.") with { Id = ReviewFinding.UnassignedId };
+
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised, [Open], Fixed, [unproven],
+            verdicts: [new CriterionVerdict("C4", "not_judged", null, UnprovenViolation: true)]) with
+        {
+            BaseVerdicts = [new CriterionVerdict("C4", "met", null)],
+            AskedCriteria = new HashSet<string> { "C1", "C4" },
+        });
+
+        Assert.Equal(RoundDecision.Repair, result.Decision);
+        var broken = Assert.Single(result.Regressions!);
+        Assert.Equal((FindingDisposition.Hint, "C4"), (broken.Disposition, broken.CriterionId));
+        Assert.Equal("Der Ort fehlt jetzt.", Assert.Single(RevisionPlanRules.ForRepair(result, false).Changes).Do);
+        Assert.Contains("The new draft no longer meets 1 point you asked for that the best draft so far met.", result.Reasons);
+    }
+
+    [Fact]
+    public void An_unproven_violation_keeps_an_earlier_finding_open_whatever_the_reviewer_says_about_it()
+    {
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised, [Open], Fixed,
+            verdicts: [new CriterionVerdict("C1", "not_judged", null, UnprovenViolation: true)]));
+
+        Assert.Equal(FindingStatus.StillThere, result.Status["F1"]);
+    }
+
+    [Theory]
+    [InlineData("Bitte nennen Sie die Nummer 0170 123456.", "Die Rufnummer fehlt.", true)]
+    [InlineData("Nennen Sie die Telefonnummer.", "Die Telefonnummer fehlt.", false)]
+    public void Something_missing_that_the_best_version_demonstrably_held_counts_against_the_new_one(string request, string missing,
+        bool againstNew)
+    {
+        const string before = "Ihr Termin ist verschoben.\n\nSie erreichen uns unter 0170 / 123456.";
+        const string after = "Ihr Termin ist am 3. Mai.\n\nWir freuen uns auf Sie.";
+        var gone = Finding("F9", FindingSource.Requirements, null, FindingDisposition.Blocking, FindingImpact.High, "C5", missing: missing);
+
+        var result = AcceptanceRule.Decide(Recheck(before, after, [Open], Fixed, [gone]) with
+        {
+            AskedCriteria = new HashSet<string> { "C1", "C5" },
+            CriterionQuotes = new Dictionary<string, string> { ["C5"] = request },
+        });
+
+        Assert.Equal(againstNew ? [gone] : [], result.AgainstNew);
+        Assert.Equal(againstNew ? [] : [gone], result.ForBoth);
+        Assert.Equal(againstNew ? RoundDecision.Repair : RoundDecision.Accepted, result.Decision);
     }
 
     [Fact]
@@ -404,7 +517,7 @@ public sealed class AcceptanceRuleTests
 
         Assert.Equal(RoundDecision.Accepted, result.Decision);
         Assert.Single(result.ForBoth);
-        Assert.Contains("Open points that count: 3 before, 2 now.", result.Reasons);
+        Assert.Contains(Score(3, 2), result.Reasons);
     }
 
     [Fact]
@@ -457,7 +570,6 @@ public sealed class AcceptanceRuleTests
 
         Assert.Equal(RoundDecision.Rejected, result.Decision);
         Assert.Empty(result.Regressions!);
-        Assert.Contains("Open points that count: 1 before, 1 now.", result.Reasons);
     }
 
     [Fact]
@@ -469,6 +581,41 @@ public sealed class AcceptanceRuleTests
 
         Assert.Equal(RoundDecision.Accepted, result.Decision);
         Assert.Equal([late], result.ForBoth);
+    }
+
+    private static (string Before, List<ReviewFinding> Earlier) Inventions(int count)
+    {
+        var sentences = Enumerable.Range(1, count)
+            .Select(i => $"Erfunden Nummer {i}: der Verein hat dafür schon viele große Preise von weit her bekommen und gefeiert.")
+            .ToList();
+        return (Paragraphs(6, 22) + "\n\n" + string.Join(" ", sentences),
+            [.. sentences.Select((s, i) => Finding($"F{i + 1}", FindingSource.Facts, s, checkPoint: true, sent: true))]);
+    }
+
+    [Theory]
+    [InlineData(true, RoundDecision.Accepted)]
+    [InlineData(false, RoundDecision.Rejected)]
+    public void Sentences_the_writer_was_asked_to_take_out_do_not_count_as_lost_text(bool asked, RoundDecision expected)
+    {
+        var (before, earlier) = Inventions(8);
+        if (!asked)
+            earlier = [.. earlier.Select(f => f with { SentToWriter = false })];
+
+        var result = AcceptanceRule.Decide(Recheck(before, Paragraphs(6, 22), earlier));
+
+        Assert.Equal(expected, result.Decision);
+        Assert.Equal(!asked, result.LostText);
+    }
+
+    [Fact]
+    public void Text_lost_beside_the_sentences_asked_out_still_counts()
+    {
+        var (before, earlier) = Inventions(8);
+
+        var result = AcceptanceRule.Decide(Recheck(before, Paragraphs(2, 22), earlier));
+
+        Assert.True(result.LostText);
+        Assert.Equal(RoundDecision.Rejected, result.Decision);
     }
 
     private static string Paragraphs(int count, int words) =>

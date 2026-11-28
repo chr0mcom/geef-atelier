@@ -40,9 +40,11 @@ public static class ReviewFindingCodes
 
 /// <summary>
 /// Verdict about one criterion on one version; <see cref="Verdict"/> is one of <see cref="CriterionVerdictValues"/>,
-/// <see cref="EvidenceExcerpt"/> the passage of the text that was found for it, if any.
+/// <see cref="EvidenceExcerpt"/> the passage of the text that was found for it, if any. <see cref="UnprovenViolation"/> is set on a
+/// verdict <c>not_judged</c> of a reviewer that reported a violation without anything that can be found in the text and without
+/// naming what is missing: nothing is claimed to the person, but a revision that gets it is not taken to still meet the criterion.
 /// </summary>
-public sealed record CriterionVerdict(string CriterionId, string Verdict, string? EvidenceExcerpt);
+public sealed record CriterionVerdict(string CriterionId, string Verdict, string? EvidenceExcerpt, bool UnprovenViolation = false);
 
 /// <summary>What the code left out of an answer: quotes it could not find, entries over a cap and unusable entries.</summary>
 public sealed record FindingCounters(int Unverified = 0, int OverCap = 0, int Dropped = 0)
@@ -311,7 +313,7 @@ public static partial class FindingAcceptance
                     tally.Unverified++;
                     findings.Add(Requirement(round, ReviewFindingCodes.Violated, criterion.Id, null, null, problem,
                         FindingImpact.Medium, FindingDisposition.Unverified));
-                    return notJudged;
+                    return notJudged with { UnprovenViolation = true };
                 }
                 var blocking = criterion.Kind == CriterionKind.Explicit && (hit.Found || filesIncluded);
                 findings.Add(Requirement(round, ReviewFindingCodes.Violated, criterion.Id, hit.Excerpt,

@@ -281,17 +281,20 @@ internal sealed class ReviewLedger(
                 }
             }
 
+            var verdicts = round.Reviews.TryGetValue(FindingSource.Requirements, out var requirements) ? requirements.Verdicts : [];
             var found = round.Reviews.Values.OrderBy(r => r.Source).SelectMany(r => r.Findings)
                 .Select(f => _findings[f.Id])
-                .Where(f => f.Disposition != FindingDisposition.Unverified)
+                .Where(f => f.Disposition != FindingDisposition.Unverified
+                    || f.Source == FindingSource.Requirements && verdicts.Any(v => v.UnprovenViolation && v.CriterionId == f.CriterionId))
                 .ToList();
-            var verdicts = round.Reviews.TryGetValue(FindingSource.Requirements, out var requirements) ? requirements.Verdicts : [];
             var baseVerdicts = champion.Reviews.TryGetValue(FindingSource.Requirements, out var before) ? before.Verdicts : [];
             var asked = _rubric?.Criteria.Where(c => c.Kind == CriterionKind.Explicit).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
 
             return new RecheckInput(champion.Text, round.Text, champion.Checks, round.Checks, earlier, reported, found,
                 Answered(iteration), round.Kind == RoundKind.Repair || _versions >= review.MaxVersions, verdicts, round.BaseText,
-                Answered(best), baseVerdicts, asked, PlannedLength: EditorPlanFor(iteration).Length);
+                Answered(best), baseVerdicts, asked, PlannedLength: EditorPlanFor(iteration).Length,
+                CriterionQuotes: _rubric?.Criteria.Where(c => c.Quote is not null)
+                    .ToDictionary(c => c.Id, c => c.Quote!, StringComparer.Ordinal));
         }
     }
 
@@ -338,7 +341,12 @@ internal sealed class ReviewLedger(
             foreach (var finding in forBoth.Where(f => f.Disposition != FindingDisposition.Unverified))
                 champion.Status[finding.Id] = FindingStatus.Open;
 
-            var recheck = result with { AgainstNew = againstNew, ForBoth = forBoth };
+            var recheck = result with
+            {
+                AgainstNew = againstNew,
+                ForBoth = forBoth,
+                Regressions = result.Regressions?.Select(f => Recorded(f, result.AgainstNew, againstNew)).ToList(),
+            };
             round.Status = status;
             round.Recheck = recheck;
             round.DecisionCode = result.Decision.ToCode();
@@ -615,6 +623,16 @@ internal sealed class ReviewLedger(
 
     private Entry Required(int iteration) =>
         _rounds.TryGetValue(iteration, out var entry) ? entry : throw new InvalidOperationException($"Iteration {iteration} has not been begun.");
+
+    private static ReviewFinding Recorded(ReviewFinding finding, IReadOnlyList<ReviewFinding> given, List<ReviewFinding> registered)
+    {
+        for (var i = 0; i < given.Count; i++)
+        {
+            if (ReferenceEquals(given[i], finding))
+                return registered[i];
+        }
+        return finding;
+    }
 
     private ReviewFinding Register(ReviewFinding finding)
     {

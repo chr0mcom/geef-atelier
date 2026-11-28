@@ -127,7 +127,8 @@ public sealed class RoundSequenceReplayTests
         Assert.Equal(RoundDecision.Accepted, accepted.Decision);
         Assert.Equal(9, accepted.Status.Count(s => s.Value == FindingStatus.Resolved));
         Assert.Contains(accepted.AgainstNew, f => f.Excerpt == NewClaim);
-        Assert.Contains("Open points that count: 8 before, 2 now.", accepted.Reasons);
+        Assert.Contains(accepted.Reasons, r => r.StartsWith("Score of open problems (lower is better): 8 for the best draft so far, 2 for the new one.",
+            StringComparison.Ordinal));
         Assert.Equal(second, ledger.ChampionText);
         Assert.Equal([KeptClaim, NewClaim], ledger.ChampionFindings.Where(f => f.Source == FindingSource.Facts).Select(f => f.Excerpt));
         Assert.Equal(NextStep.Revise, Next(ledger, 2).Next);
@@ -169,6 +170,68 @@ public sealed class RoundSequenceReplayTests
         Record(ledger, 2, second, Facts(2, NewClaim, LaterClaim), Reader([]));
 
         Assert.Equal(RoundDecision.Repair, Recheck(ledger, 2).Decision);
+        Assert.Equal(first, ledger.ChampionText);
+    }
+
+    private static void Requirements(ReviewLedger ledger, int iteration, string text, ProposedVerdict verdict, params FactFinding[] facts)
+    {
+        ledger.RecordChecks(iteration, FindingAcceptance.Checks(text, OrderConstraints.None, false, null));
+        ledger.RecordReview(Review(iteration, FindingSource.Facts, FindingAcceptance.FromFacts(facts, FactCheckMode.Report, iteration), []));
+        var requirements = FindingAcceptance.FromRequirements(new RequirementsAnswer([verdict], [], [], []), ledger.Rubric!, text,
+            new FactMaterial("Die Rede nennt den Treffpunkt.", [], [], null, [], FactCheckScope.Full, null, null), true, iteration);
+        ledger.RecordReview(Review(iteration, FindingSource.Requirements, requirements.Findings, requirements.Verdicts));
+    }
+
+    private static ReviewLedger MeetingPlaceLedger()
+    {
+        var ledger = Ledger();
+        ledger.SetRubric(new ReviewRubric("Rede", "Rede", "Verein", "Einladen",
+            [new ReviewCriterion("C1", CriterionKind.Explicit, "Die Rede nennt den Treffpunkt.", "nennt den Treffpunkt", CriterionSources.Advisor)],
+            false, null, [], [], RubricOrigin.Advisor));
+        return ledger;
+    }
+
+    [Fact]
+    public void A_first_version_with_clean_facts_that_misses_a_requirement_is_replaced_by_one_that_meets_it()
+    {
+        var ledger = MeetingPlaceLedger();
+        var first = Speech([BluntTone], 60);
+        ledger.BeginRound(1, RoundKind.Draft, null);
+        ledger.RecordVersion(1, first, null);
+        Requirements(ledger, 1, first, new ProposedVerdict("C1", "violated", null, null, "Der Treffpunkt", "Er fehlt."));
+        ledger.CloseCheckRound(1, null);
+
+        var second = Speech(["Wir treffen uns am Vereinshaus.", NewClaim], 60);
+        Write(ledger, 2, second, RoundKind.Revision);
+        Requirements(ledger, 2, second, new ProposedVerdict("C1", "met", "Wir treffen uns am Vereinshaus.", null, null, "Ja."),
+            new FactFinding("fact-0", FactFindingKind.Unsupported, NewClaim, "Das steht nirgends.", null, null, null, null, null, true,
+                QuoteMatchKind.Exact));
+
+        Assert.Equal(RoundDecision.Accepted, AcceptanceRule.Decide(ledger.RecheckInputFor(2)).Decision);
+    }
+
+    [Fact]
+    public void A_paraphrased_violation_of_a_met_requirement_leads_to_a_repair_that_names_it()
+    {
+        var ledger = MeetingPlaceLedger();
+        var first = Speech(["Wir treffen uns am Vereinshaus.", BluntTone], 60);
+        ledger.BeginRound(1, RoundKind.Draft, null);
+        ledger.RecordVersion(1, first, null);
+        Requirements(ledger, 1, first, new ProposedVerdict("C1", "met", "Wir treffen uns am Vereinshaus.", null, null, "Ja."),
+            new FactFinding("fact-0", FactFindingKind.Unsupported, BluntTone, "Das steht nirgends.", null, null, null, null, null, true,
+                QuoteMatchKind.Exact));
+        ledger.CloseCheckRound(1, null);
+
+        var second = Speech([WeakEnd], 60);
+        Write(ledger, 2, second, RoundKind.Revision);
+        Requirements(ledger, 2, second,
+            new ProposedVerdict("C1", "violated", null, "Der Ort des Treffens wird verschwiegen.", null, "Der Treffpunkt ist weg."));
+        var result = Recheck(ledger, 2);
+
+        Assert.Equal(RoundDecision.Repair, result.Decision);
+        var change = Assert.Single(RevisionPlanRules.ForRepair(ledger.WritingBase!.Recheck!, false).Changes);
+        Assert.Equal("Der Treffpunkt ist weg.", change.Do);
+        Assert.NotEmpty(change.Because);
         Assert.Equal(first, ledger.ChampionText);
     }
 }
