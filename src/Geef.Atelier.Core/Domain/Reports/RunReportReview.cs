@@ -40,12 +40,15 @@ public sealed record ReportPoint(FindingSource Source, string? CriterionId, stri
 /// <summary>A suggestion the editor did not follow, with its reason.</summary>
 public sealed record ReportNotFollowed(string Problem, string ReasonKind, string Reason);
 
-/// <summary>The final style edit.</summary>
+/// <summary>
+/// The final style edit. <see cref="UnverifiedDifferences"/> counts differences the comparison reported about a used edit that could
+/// not be checked against the text, so that it cannot be said that no fact changed.
+/// </summary>
 public sealed record ReportStyle(StylePassState State, string? Reason, string Model, string? Provider, decimal? CostUsd,
     int Attempts, int Sections, int SectionsReverted, int WordsBefore, int WordsAfter, int HeadingsRemoved,
     int RewordedOutsideChange, string? Classification, IReadOnlyList<string> Auflagen,
     IReadOnlyList<ReportStyleViolation> Violations, IReadOnlyList<string> Removed, IReadOnlyList<string> FactsRemovedByEdit,
-    IReadOnlyList<string> NotesAboutRemovedText);
+    IReadOnlyList<string> NotesAboutRemovedText, int UnverifiedDifferences = 0);
 
 /// <summary>A violation of one attempt of the style edit.</summary>
 public sealed record ReportStyleViolation(string Category, string? Original, string? Found, int Attempt);

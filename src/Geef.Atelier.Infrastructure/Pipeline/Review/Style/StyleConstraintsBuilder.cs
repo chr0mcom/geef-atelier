@@ -37,7 +37,7 @@ internal static class StyleConstraintsBuilder
         var rubric = ledger.Rubric;
         var checks = DraftCheckEvaluator.Evaluate(champion, input.Constraints);
         var length = LengthFor(input, rubric, checks);
-        var alreadyEdited = options.AlreadyEditedNote && input.Revision && !string.IsNullOrWhiteSpace(input.Seed)
+        var alreadyEdited = options.AlreadyEditedNote && !string.IsNullOrWhiteSpace(input.Seed)
             && ledger.Predecessor is { StyleDelivered: true };
         var retry = input.Attempt > 1 ? RetryLinesFor(input.Iteration, ledger.StyleRounds, rubric) : [];
 

@@ -339,7 +339,7 @@ public sealed class ReviewLedgerTests
         time.Advance(TimeSpan.FromMinutes(10));
 
         Assert.Equal(TimeSpan.FromMinutes(10), ledger.Elapsed);
-        Assert.Equal(TimeSpan.FromMinutes(27), ledger.TimeLeft(ModelSlot.ReaderReviewer));
+        Assert.Equal(TimeSpan.FromMinutes(37), ledger.TimeLeft(ModelSlot.ReaderReviewer));
         Assert.Equal(TimeSpan.FromMinutes(14), ledger.TimeLeft(ModelSlot.StyleEditor));
 
         ledger.StartStylePhase();

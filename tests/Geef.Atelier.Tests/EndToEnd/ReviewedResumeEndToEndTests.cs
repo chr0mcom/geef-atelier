@@ -150,6 +150,23 @@ public sealed class ReviewedResumeEndToEndTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task A_resumed_text_that_was_delivered_edited_is_edited_again_with_the_note_about_it()
+    {
+        await using var host = await StartAsync(postgres);
+        host.Script.SetResponder(ScriptedRole.RequirementsReview, call => call.EarlierIds() is { Count: > 0 } earlier
+            ? Requirements([Met("C1"), Violated("C2", "the closing point")], [.. earlier.Select(id => StillThere(id, "the closing point"))])
+            : null);
+        var (_, first) = await host.OrderAsync(User);
+        Assert.Equal(StylePassState.Applied, first.Report().Review!.Style.State);
+        var before = host.Llm.Calls.Count;
+
+        await ResumeAsync(host, first.Id);
+
+        var kimi = host.Llm.Calls.Skip(before).First(c => c.Role == LlmRole.StyleEditor);
+        Assert.Contains("- Der Text wurde bereits lektoriert.", kimi.UserPrompt);
+    }
+
+    [Fact]
     public async Task A_completed_run_with_its_style_edit_is_not_resumable()
     {
         await using var host = await StartAsync(postgres);

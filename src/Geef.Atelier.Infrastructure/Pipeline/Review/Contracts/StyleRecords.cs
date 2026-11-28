@@ -37,10 +37,10 @@ internal sealed record StyleGuardResult(IReadOnlyList<StyleSection> Sections, IR
 
 /// <summary>
 /// What the fidelity comparison found. <see cref="Failed"/> means that neither the model nor its substitute answered; then the other
-/// fields are empty.
+/// fields are empty. <see cref="Unverifiable"/> counts the dropped reports whose difference could not be checked.
 /// </summary>
 internal sealed record FidelityResult(bool Failed, IReadOnlyList<StyleViolation> Violations, IReadOnlyList<string> Disclosed,
-    int Dropped, string? Model);
+    int Dropped, string? Model, int Unverifiable = 0);
 
 /// <summary>
 /// The end of a style round: the state the outcome rule saw, its decision, the assembled text (reverted sections included), the

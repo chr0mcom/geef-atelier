@@ -209,6 +209,47 @@ public sealed class ReviewedPathEndToEndTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task A_note_fixed_only_in_a_version_that_was_not_adopted_stays_listed_as_not_resolved()
+    {
+        await using var host = await ReviewedEndToEnd.StartAsync(postgres, User);
+        host.Script.SetResponder(ScriptedRole.RequirementsReview, _ => Requirements([Met("C1"), Met("C2")]));
+        host.Script.SetResponder(ScriptedRole.ReaderReview, call => ScriptedAnswer.Content(JsonSerializer.Serialize(
+            call.EarlierIds() is { Count: > 0 } earlier
+                ? new ReaderAnswer("partly", "Hm.",
+                    [new ProposedReaderFinding("contradiction", ScriptedReviewDefaults.RevisionSentence, FirstSentence, "Both cannot be true.", "Pick one.", "high", null)],
+                    [.. earlier.Select(Resolved)])
+                : new ReaderAnswer("partly", "Hm.",
+                    [new ProposedReaderFinding("gap", FirstSentence, null, "The opening days are not clear.", "Name them.", "medium", null)], []))));
+
+        var (_, run) = await host.OrderAsync(User);
+
+        Assert.Equal(["first", "rejected", "style_applied"], (await host.IterationsAsync(run.Id)).Select(i => i.Decision));
+        var review = run.Report().Review!;
+        Assert.Contains(review.NotResolved, p => p.Problem == "The opening days are not clear.");
+        Assert.NotEqual(OrderCheckLines.ToReviewNothing, (await host.ResultAsync(run.OrderId!.Value, User)).Checks!.ToReview);
+    }
+
+    [Fact]
+    public async Task A_criterion_with_an_open_blocking_point_is_not_reported_as_met()
+    {
+        await using var host = await ReviewedEndToEnd.StartAsync(postgres, User);
+        host.Script.Enqueue(ScriptedRole.Writer, ScriptedAnswer.Content(ScriptedReviewDefaults.ReviewedDraft),
+            ScriptedAnswer.Content(ScriptedReviewDefaults.ReviewedDraft + "\n\n" + ScriptedReviewDefaults.RevisionSentence));
+        host.Script.SetResponder(ScriptedRole.RequirementsReview, call => call.UserPrompt.Contains("<changed_passages>", StringComparison.Ordinal)
+            ? ScriptedAnswer.Content(JsonSerializer.Serialize(new RequirementsAnswer(
+                [Met("C1"), new ProposedVerdict("C2", "violated", null, FirstSentence, null, "It says too little.")], [], [], [])))
+            : Requirements([Met("C1"), Met("C2")]));
+        host.Script.Enqueue(ScriptedRole.ReaderReview, ScriptedAnswer.Content(JsonSerializer.Serialize(new ReaderAnswer("partly", "Hm.",
+            [new ProposedReaderFinding("gap", FirstSentence, null, "The opening days are not clear.", "Name them.", "medium", null)], []))));
+
+        var (_, run) = await host.OrderAsync(User);
+
+        var review = run.Report().Review!;
+        Assert.Contains(review.Open, p => p.CriterionId == "C2");
+        Assert.Equal(CriterionVerdictValues.Violated, review.Rubric!.Criteria.Single(c => c.Id == "C2").Verdict);
+    }
+
+    [Fact]
     public async Task A_revision_that_breaks_a_check_is_repaired_and_the_repair_is_accepted()
     {
         await using var host = await ReviewedEndToEnd.StartAsync(postgres, User);

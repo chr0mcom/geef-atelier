@@ -86,6 +86,53 @@ public sealed class StyleSplitterTests
         Assert.Throws<ArgumentException>(() => StyleSplitter.Sections(["a", "b"], ["a"]));
 
     [Fact]
+    public void A_single_title_does_not_make_the_whole_text_one_section()
+    {
+        const string original = "# Der Bericht\n\n## A\n\nEins.\n\n## B\n\nZwei.\n\n## C\n\nDrei.";
+        const string edited = "# Der Bericht\n\n## A\n\nEins knapp.\n\n## B\n\nZwei.\n\n## C\n\nDrei knapp.";
+
+        var sections = StyleSplitter.Sections([original], [edited]);
+
+        Assert.Equal(3, sections.Count);
+        Assert.Equal("# Der Bericht\n\n## A\n\nEins.", sections[0].Original);
+        Assert.Equal("# Der Bericht\n\n## A\n\nEins knapp.", sections[0].Edited);
+        Assert.Equal(["## B\n\nZwei.", "## C\n\nDrei."], sections.Skip(1).Select(s => s.Original));
+        Assert.Equal(edited, StyleGuard.Assemble(sections, new HashSet<int>()));
+        Assert.Equal(original, StyleGuard.Assemble(sections, new HashSet<int> { 0, 1, 2 }));
+    }
+
+    [Fact]
+    public void A_title_with_its_own_introduction_stays_a_section()
+    {
+        const string text = "# Der Bericht\n\nVorab gesagt.\n\n## A\n\nEins.\n\n## B\n\nZwei.";
+
+        Assert.Equal(3, StyleSplitter.Sections([text], [text]).Count);
+    }
+
+    [Fact]
+    public void A_long_text_with_one_title_is_cut_at_the_repeated_headings()
+    {
+        var text = $"# Titel\n\n## Eins\n\n{Paragraph("A")}\n\n## Zwei\n\n{Paragraph("B")}";
+
+        var pieces = StyleSplitter.Pieces(text, Limit(120));
+
+        Assert.Equal(2, pieces.Count);
+        Assert.StartsWith("## Zwei", pieces[1]);
+    }
+
+    [Theory]
+    [InlineData("korpus/t12_bericht_de.md", 8)]
+    [InlineData("korpus/t04_anleitung_de.md", 2)]
+    public void The_texts_of_the_study_with_one_title_fall_into_their_sections(string file, int atLeast)
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Review", "Style", "Corpus", file));
+
+        var sections = StyleSplitter.Sections([text], [text]);
+
+        Assert.True(sections.Count >= atLeast, $"{sections.Count} sections.");
+    }
+
+    [Fact]
     public void Splitting_grows_about_linearly() =>
         ScalingAssert.GrowsAboutLinearly(percent =>
         {

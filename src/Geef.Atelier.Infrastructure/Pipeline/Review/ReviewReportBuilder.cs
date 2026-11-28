@@ -49,7 +49,9 @@ internal sealed class ReviewReportBuilder(ReviewLedger ledger, CrewSnapshot snap
         var verdicts = champion is null ? [] : ledger.VerdictsFor(champion.Iteration);
         var style = Style(delivered, checkedText, champion, changedText);
 
+        var lineage = ledger.Lineage;
         var resolved = ledger.Rounds
+            .Where(r => lineage.Contains(r.Iteration))
             .SelectMany(r => r.Recheck?.Status.Where(s => s.Value == FindingStatus.Resolved).Select(s => s.Key) ?? [])
             .ToHashSet(StringComparer.Ordinal);
         var sent = ledger.Findings.Where(f => f.SentToWriter).Select(f => f.Fingerprint).ToHashSet(StringComparer.Ordinal);
@@ -115,6 +117,10 @@ internal sealed class ReviewReportBuilder(ReviewLedger ledger, CrewSnapshot snap
         var edited = !string.Equals(delivered, checkedText, StringComparison.Ordinal);
         var after = edited ? DeliveredFacts.VerdictsAfterEdit(verdicts, delivered) : verdicts;
         var reworded = edited && changedText is not null ? DeliveredFacts.RewordedOutsideChange(changedText, checkedText, delivered) : 0;
+        var openlyBroken = (ledger.Champion is { } best ? ledger.OpenFindings(best.Iteration) : [])
+            .Where(f => f.Disposition == FindingDisposition.Blocking && f.CriterionId is not null)
+            .Select(f => f.CriterionId!)
+            .ToHashSet(StringComparer.Ordinal);
 
         var criteria = rubric.Criteria.Select(c =>
         {
@@ -123,6 +129,8 @@ internal sealed class ReviewReportBuilder(ReviewLedger ledger, CrewSnapshot snap
             if (edited && before == CriterionVerdictValues.Met
                 && KeepRestVerdict(c.Requirement, c.Quote, reworded, changedText is not null) is { } keepRest)
                 verdict = keepRest;
+            if (openlyBroken.Contains(c.Id))
+                verdict = CriterionVerdictValues.Violated;
             return new ReportCriterion(c.Id, c.Kind, c.Requirement, Cut(c.Quote), c.Downgraded, verdict);
         }).ToList();
 
@@ -285,7 +293,8 @@ internal sealed class ReviewReportBuilder(ReviewLedger ledger, CrewSnapshot snap
             violations,
             removed,
             facts,
-            notes);
+            notes,
+            used ? last?.Fidelity?.Unverifiable ?? 0 : 0);
     }
 
     private IEnumerable<string> FactPassages(string checkedText)

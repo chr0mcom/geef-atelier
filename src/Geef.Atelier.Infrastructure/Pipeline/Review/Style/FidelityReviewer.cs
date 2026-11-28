@@ -85,9 +85,9 @@ internal sealed class FidelityReviewer(
                 return Failed(iteration, model, watch);
             }
 
-            var (violations, disclosed, dropped) = FidelityFindingFilter.Apply(answer.Differences, compared, round.Attempt.Original,
+            var (violations, disclosed, dropped, unverifiable) = FidelityFindingFilter.Apply(answer.Differences, compared, round.Attempt.Original,
                 rubric, round.Attempt.Constraints.KeepOrDrop, style);
-            ledger.RecordFidelity(iteration, new FidelityResult(false, violations, disclosed, dropped, model));
+            ledger.RecordFidelity(iteration, new FidelityResult(false, violations, disclosed, dropped, model, unverifiable));
             logger.LogInformation(
                 "Fidelity comparison in iteration {Iteration}: {Sections} sections, {Proposed} reported, violations {Violations}, {Disclosed} disclosed, {Dropped} dropped.",
                 iteration, compared.Count, answer.Differences.Count, string.Join(",", violations.Select(v => v.Category)),

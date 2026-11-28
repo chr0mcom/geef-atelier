@@ -184,9 +184,10 @@ internal sealed class RoundExecutor(
         var predecessor = ledger.Predecessor;
         var changed = context.TryGet(AtelierContextKeys.RevisionHint, out var hint) && !string.IsNullOrWhiteSpace(hint);
         var revision = changed || predecessor is { RestyleOnly: true, Revision: true };
+        var given = context.TryGet(AtelierContextKeys.SeedDraft, out var s) && !string.IsNullOrWhiteSpace(s) ? s : null;
         var seed = predecessor is { RestyleOnly: true }
             ? predecessor.ChangedText
-            : changed && context.TryGet(AtelierContextKeys.SeedDraft, out var s) ? s : null;
+            : changed || TakesOverEditedText(predecessor, given) ? given : null;
 
         try
         {
@@ -208,6 +209,9 @@ internal sealed class RoundExecutor(
         return Result(context, text, Carried(champion.Notes, text), NoUsage, RoundKind.StylePass,
             $"style attempt={attempt} outcome={made.Outcome} calls={made.Calls}");
     }
+
+    private bool TakesOverEditedText(ReviewPredecessor? predecessor, string? given) =>
+        takesOverSeed && predecessor is { StyleDelivered: true, Text: { } edited } && string.Equals(edited, given, StringComparison.Ordinal);
 
     private async Task<ExecutionResult> KeepAsync(IRunContext context, int iteration, CancellationToken ct)
     {

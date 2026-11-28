@@ -33,7 +33,7 @@ public sealed class RoundPlannerTests
     [Theory]
     [InlineData(20, 10_000L, 5)]
     [InlineData(5, 1_999_000L, 5)]
-    [InlineData(5, 10_000L, 17)]
+    [InlineData(5, 10_000L, 27)]
     public void No_budget_for_another_revision_ends_the_loop_before_anything_else(int calls, long chars, int minutes)
     {
         var state = Start with
@@ -43,6 +43,15 @@ public sealed class RoundPlannerTests
         };
 
         Assert.Equal(new RoundPlan(NextStep.StylePass, ReviewStopReason.Budget), Decide(state));
+    }
+
+    [Fact]
+    public void Without_anything_open_the_stop_is_not_blamed_on_the_budget()
+    {
+        var late = Start with { Elapsed = TimeSpan.FromMinutes(50), VersionsWritten = 2, Last = RoundDecision.Accepted };
+
+        Assert.Equal(new RoundPlan(NextStep.StylePass, ReviewStopReason.Clean), Decide(late));
+        Assert.Equal(ReviewStopReason.Budget, Decide(late with { OpenBlocking = true }).Stop);
     }
 
     [Fact]

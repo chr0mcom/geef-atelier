@@ -19,9 +19,19 @@ public sealed class FidelityFindingFilterTests
         string? item = null, string? category = null, string? criterion = null, string? missing = null) =>
         new(part, kind, before, after, item, category, criterion, missing, "Unterschied.");
 
-    private static (IReadOnlyList<StyleViolation> Violations, IReadOnlyList<string> Disclosed, int Dropped) Apply(
+    private static (IReadOnlyList<StyleViolation> Violations, IReadOnlyList<string> Disclosed, int Dropped, int Unverifiable) Apply(
         IReadOnlyList<FidelityDifference> proposed, ReviewRubric? rubric = null, IReadOnlyList<string>? keep = null) =>
         FidelityFindingFilter.Apply(proposed, Sections, Original, rubric ?? Rubric(), keep ?? [], new StylePassOptions());
+
+    [Fact]
+    public void Reports_that_cannot_be_checked_count_as_unverifiable_and_refuted_ones_do_not()
+    {
+        var unfindable = Apply([Difference("changed", 1, "Die Zusage wurde deutlich abgeschwächt.", "Jetzt ist es nur eine Absicht.")]);
+        var refuted = Apply([Difference("lost", 2, "Fahrräder stehen dann trocken"), Difference("added", 1, after: "x")]);
+
+        Assert.Equal((1, 1), (unfindable.Dropped, unfindable.Unverifiable));
+        Assert.Equal(1, refuted.Unverifiable);
+    }
 
     [Fact]
     public void A_change_needs_both_passages()

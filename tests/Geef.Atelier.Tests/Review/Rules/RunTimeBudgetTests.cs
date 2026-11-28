@@ -10,6 +10,8 @@ public sealed class RunTimeBudgetTests
 {
     private static readonly TimeSpan HighestRunTimeLimit = TimeSpan.FromMinutes(55);
 
+    private static readonly TimeSpan Watchdog = TimeSpan.FromMinutes(60);
+
     private static TimeSpan Minutes(double value) => TimeSpan.FromMinutes(value);
 
     [Fact]
@@ -19,7 +21,8 @@ public sealed class RunTimeBudgetTests
 
         Assert.True(longest <= ReviewDefaults.RunTimeLimit, longest.ToString());
         Assert.True(ReviewDefaults.RunTimeLimit <= HighestRunTimeLimit);
-        Assert.Equal(Minutes(45), longest);
+        Assert.True(longest < Watchdog, longest.ToString());
+        Assert.Equal(Minutes(55), longest);
     }
 
     [Fact]
@@ -46,8 +49,8 @@ public sealed class RunTimeBudgetTests
         Assert.Equal(TimeSpan.FromSeconds(seconds), StyleSplitter.CallLimit(chars, StyleDefaults));
 
     [Theory]
-    [InlineData(0, 16.5)]
-    [InlineData(40_000, 10.5)]
+    [InlineData(0, 26.5)]
+    [InlineData(40_000, 20.5)]
     public void A_revision_is_planned_only_while_it_still_fits(int chars, double latestMinute)
     {
         var state = new RoundState(1, 1, RoundDecision.First, 0, true, false, false, false, 5, 1_000, Minutes(latestMinute), null, true, chars);

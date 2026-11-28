@@ -109,14 +109,16 @@ public sealed class StyleConstraintsBuilderTests
     }
 
     [Theory]
-    [InlineData(true, true, true, true)]
-    [InlineData(false, true, true, false)]
-    [InlineData(true, false, true, false)]
-    [InlineData(true, true, false, false)]
-    public void The_note_about_an_edited_text_is_only_for_a_change_of_an_edited_version(bool revision, bool delivered, bool switchedOn,
-        bool expected)
+    [InlineData(true, true, true, true, true)]
+    [InlineData(false, true, true, true, true)]
+    [InlineData(false, true, true, false, false)]
+    [InlineData(true, false, true, true, false)]
+    [InlineData(true, true, false, true, false)]
+    public void The_note_about_an_edited_text_is_only_for_a_text_that_builds_on_an_edited_version(bool revision, bool delivered,
+        bool switchedOn, bool buildsOnIt, bool expected)
     {
-        var seed = "Sehr geehrte Frau Sommer,\n\nIhr Mietvertrag für die Wohnung läuft zum 31. August aus und wird nicht automatisch verlängert.";
+        var seed = !buildsOnIt ? null
+            : "Sehr geehrte Frau Sommer,\n\nIhr Mietvertrag für die Wohnung läuft zum 31. August aus und wird nicht automatisch verlängert.";
         var ledger = new FakeStyleLedger { ChampionText = Champion, Predecessor = new ReviewPredecessor(1, null, delivered, false) };
 
         var constraints = Build(ledger, Input(revision: revision, seed: seed),

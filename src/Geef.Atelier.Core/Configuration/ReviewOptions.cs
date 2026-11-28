@@ -36,7 +36,7 @@ public sealed class ReviewOptions
     };
 
     /// <summary>Time limit of a whole run, from which revisions are planned.</summary>
-    public TimeSpan RunTimeLimit { get; set; } = TimeSpan.FromMinutes(45);
+    public TimeSpan RunTimeLimit { get; set; } = TimeSpan.FromMinutes(55);
 
     /// <summary>Time limit of all attempts of the first draft together.</summary>
     public TimeSpan WriterTimeLimit { get; set; } = TimeSpan.FromMinutes(20);

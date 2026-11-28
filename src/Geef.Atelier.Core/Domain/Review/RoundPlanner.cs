@@ -43,10 +43,8 @@ public static class RoundPlanner
         if (state.Style is { } styleRound)
             return new RoundPlan(StyleOutcomeRule.Decide(styleRound).Retry ? NextStep.StyleRetry : NextStep.Finish, null);
 
-        if (!FitsAnotherRevision(state, review, style, direct))
-            return End(state, ReviewStopReason.Budget);
         if (state.Last == RoundDecision.Repair && state.VersionsWritten < review.MaxVersions)
-            return new RoundPlan(NextStep.Repair, null);
+            return IfItFits(NextStep.Repair, state, review, style, direct);
         if (state.VersionsWritten >= review.MaxVersions)
             return End(state, ReviewStopReason.MaxVersions);
         if (state.RevisionFailed)
@@ -56,7 +54,7 @@ public static class RoundPlanner
         if (state.RejectionsInARow >= MaxRejectionsInARow)
             return End(state, ReviewStopReason.NoProgress);
         if (state.OpenBlocking || state.UntriedCheckPoints || state.VersionsWritten == 1 && state.HintsWorthARound)
-            return new RoundPlan(NextStep.Revise, null);
+            return IfItFits(NextStep.Revise, state, review, style, direct);
         return End(state, ReviewStopReason.Clean);
     }
 
@@ -96,6 +94,9 @@ public static class RoundPlanner
             longest = Max(longest, Min(latestRevisionEnd + style.TotalTimeLimit, review.RunTimeLimit));
         return longest;
     }
+
+    private static RoundPlan IfItFits(NextStep next, RoundState state, ReviewOptions review, StylePassOptions style, DirectOptions direct) =>
+        FitsAnotherRevision(state, review, style, direct) ? new RoundPlan(next, null) : End(state, ReviewStopReason.Budget);
 
     private static bool FitsAnotherRevision(RoundState state, ReviewOptions review, StylePassOptions style, DirectOptions direct)
     {

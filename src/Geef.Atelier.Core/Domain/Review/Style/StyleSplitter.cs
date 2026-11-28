@@ -14,7 +14,7 @@ public static class StyleSplitter
     /// <summary>
     /// The pieces of <paramref name="text"/>, one per call; joined with <see cref="PieceSeparator"/> they give the text again, apart
     /// from blank lines at the cuts. A text up to <see cref="StylePassOptions.SplitAboveChars"/> is one piece. A longer one is cut at
-    /// headings of the top level, a part that is still too long between paragraphs; code blocks and tables are never cut, so a piece
+    /// headings of the section level (<see cref="Sections"/>), a part that is still too long between paragraphs; code blocks and tables are never cut, so a piece
     /// can be longer than the limit.
     /// </summary>
     public static IReadOnlyList<string> Pieces(string text, StylePassOptions options)
@@ -26,7 +26,7 @@ public static class StyleSplitter
             return [text];
 
         var lines = MarkdownBlocks.Lines(text);
-        var level = TopLevel(lines);
+        var level = SectionLevel(lines);
         var headingCuts = new List<int>();
         var paragraphCuts = new List<int>();
         var blank = false;
@@ -69,7 +69,10 @@ public static class StyleSplitter
     /// <summary>
     /// The sections of the edited text. <paramref name="originalPieces"/> and <paramref name="editedPieces"/> have the same number of
     /// entries, in order; every boundary between two pieces is also a boundary between two sections. A section reaches from one
-    /// anchor to the next; anchors are the headings of the top level that stand word for word and in the same order in both texts.
+    /// anchor to the next; anchors are the headings of the section level that stand word for word and in the same order in both
+    /// texts. The section level is the highest heading level that occurs at least twice in the original (so a single title does not
+    /// make the whole text one section), or the highest one when none occurs twice; headings above the first anchor without text of
+    /// their own, such as the title, belong to the first section.
     /// </summary>
     public static IReadOnlyList<StyleSection> Sections(IReadOnlyList<string> originalPieces, IReadOnlyList<string> editedPieces)
     {
@@ -78,7 +81,7 @@ public static class StyleSplitter
         if (originalPieces.Count != editedPieces.Count)
             throw new ArgumentException("There must be one edited piece for every original piece.", nameof(editedPieces));
 
-        var level = TopLevel([.. originalPieces.SelectMany(MarkdownBlocks.Lines)]);
+        var level = SectionLevel([.. originalPieces.SelectMany(MarkdownBlocks.Lines)]);
         var sections = new List<StyleSection>();
         for (var i = 0; i < originalPieces.Count; i++)
         {
@@ -87,6 +90,8 @@ public static class StyleSplitter
             var before = Anchors(original, level);
             var after = Anchors(edited, level);
             var common = Common(before, after);
+            if (common.Count > 0 && IsOnlyHeadings(original[..before[common[0].Original].Start]))
+                common.RemoveAt(0);
 
             var originalCuts = common.Select(c => before[c.Original].Start).ToList();
             var editedCuts = common.Select(c => after[c.Edited].Start).ToList();
@@ -116,8 +121,18 @@ public static class StyleSplitter
 
     private static bool IsFenceOpening(MarkdownLine line) => line.Text.TrimStart() is ['`', '`', '`', ..] or ['~', '~', '~', ..];
 
-    private static int TopLevel(IReadOnlyList<MarkdownLine> lines) =>
-        lines.Select(l => l.HeadingLevel).Where(l => l > 0).DefaultIfEmpty(0).Min();
+    private static int SectionLevel(IReadOnlyList<MarkdownLine> lines)
+    {
+        var levels = lines.Select(l => l.HeadingLevel).Where(l => l > 0).ToList();
+        var repeated = levels.GroupBy(l => l).Where(g => g.Count() >= 2).Select(g => g.Key).ToList();
+        return repeated.Count > 0 ? repeated.Min() : levels.DefaultIfEmpty(0).Min();
+    }
+
+    private static bool IsOnlyHeadings(string text)
+    {
+        var content = MarkdownBlocks.Lines(text).Where(l => l.InCode || l.Text.Trim().Length > 0).ToList();
+        return content.Count > 0 && content.All(l => l.HeadingLevel > 0);
+    }
 
     private static IEnumerable<(int Start, int End)> Ranges(int start, int end, List<int> cuts)
     {

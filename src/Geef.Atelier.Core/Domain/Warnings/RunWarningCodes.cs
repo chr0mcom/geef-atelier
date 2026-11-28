@@ -53,7 +53,7 @@ public static class RunWarningCodes
     /// <summary>The style edit could not be done (<see cref="ReviewWarningMessages.StyleNotApplied"/>).</summary>
     public const string StyleNotApplied = "style.not_applied";
 
-    /// <summary>The style edit changed the meaning and was not used (<see cref="ReviewWarningMessages.StyleRejected"/>).</summary>
+    /// <summary>The style edit broke a rule or changed the meaning and was not used (<see cref="ReviewWarningMessages.StyleRejected"/>).</summary>
     public const string StyleRejected = "style.rejected";
 
     /// <summary>The style edit was used in part (<see cref="ReviewWarningMessages.StylePartlyApplied"/>).</summary>
@@ -94,7 +94,7 @@ public static class ReviewWarningMessages
     public const string StyleNotApplied = "The final style edit could not be done. You received the checked text without it.";
 
     /// <summary>Message of <see cref="RunWarningCodes.StyleRejected"/>.</summary>
-    public const string StyleRejected = "The final style edit changed what the text says, so it was not used. You received the checked text without it.";
+    public const string StyleRejected = "The final style edit did not keep to your rules or changed what the text says, so it was not used. You received the checked text without it.";
 
     /// <summary>Message of <see cref="RunWarningCodes.StylePartlyApplied"/>.</summary>
     public const string StylePartlyApplied = "The final style edit was used for part of your text only; the rest is the checked text as it was.";

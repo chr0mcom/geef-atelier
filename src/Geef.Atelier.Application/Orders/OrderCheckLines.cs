@@ -178,6 +178,18 @@ public static class OrderCheckLines
     public const string StyleAppliedFormat =
         "Last, the wording was edited to remove stock phrases ({0} → {1} words). The edit was compared with the checked text; the comparison found no changed fact.";
 
+    /// <summary>
+    /// Takes the place of <see cref="StyleAppliedFormat"/> when the comparison reported differences that could not be checked;
+    /// <c>{0}</c> and <c>{1}</c> as there.
+    /// </summary>
+    public const string StyleAppliedUnverifiedFormat =
+        "Last, the wording was edited to remove stock phrases ({0} → {1} words). The edit was compared with the checked text. "
+        + "The comparison also reported differences that could not be matched to the text, so it is not certain that no fact changed.";
+
+    /// <summary>Follows <see cref="StylePartlyAppliedFormat"/> when the comparison reported differences that could not be checked.</summary>
+    public const string StylePartlyUnverified =
+        "The comparison also reported differences that could not be matched to the text, so it is not certain that no fact changed.";
+
     /// <summary>The style edit was used for part of the text; <c>{0}</c> and <c>{1}</c> as in <see cref="StyleAppliedFormat"/>.</summary>
     public const string StylePartlyAppliedFormat =
         "Last, the wording was edited to remove stock phrases ({0} → {1} words). The edit was used for part of the text only.";
@@ -191,7 +203,7 @@ public static class OrderCheckLines
     public const string StyleReasonCredit = "the service for it has no credit left on this server";
     public const string StyleReasonService = "the service for it did not give a usable answer";
     public const string StyleReasonTime = "the time or work limit of this task left no room for it";
-    public const string StyleReasonRejected = "it changed what the text says";
+    public const string StyleReasonRejected = "it did not keep to your rules or changed what the text says";
     public const string StyleReasonUnverified = "it could not be compared with the checked text";
     public const string StyleReasonUnknown = "it could not be done";
 
@@ -201,6 +213,10 @@ public static class OrderCheckLines
 
     public const string ToReviewReviewOpen = "Some points were still open after the checks, so please read the text carefully before you use it.";
     public const string ToReviewReviewNotFullyChecked = "Not all checks could be carried out, so please read the text carefully before you use it.";
+    public const string ToReviewStyleUnverified =
+        "Not every difference the comparison reported about the final edit could be checked, so please read the final wording before you use it.";
+    public const string ToReviewReviewSuggestions =
+        "Some points the checks raised were not taken up or could not be checked again, so please look over the text before you use it.";
 
     /// <summary>The sentences of "What was checked" for <paramref name="report"/>; <paramref name="hasOpenPoints"/> chooses the line about what to review.</summary>
     public static OrderChecksView Build(RunReport report, bool hasOpenPoints)
@@ -222,9 +238,27 @@ public static class OrderCheckLines
         var toReview = hasOpenPoints ? ToReviewOpenPoints
             : report.Review is { Open.Count: > 0 } ? ToReviewReviewOpen
             : report.Review is { FullyChecked: false } ? ToReviewReviewNotFullyChecked
-            : FactsFullyChecked(report) ? ToReviewNothing
-            : ToReviewFactsNotFullyChecked;
+            : report.Review is { Style.UnverifiedDifferences: > 0 } ? ToReviewStyleUnverified
+            : !FactsFullyChecked(report) ? ToReviewFactsNotFullyChecked
+            : report.Review is { } raised && LeftSomethingToLookAt(raised) ? ToReviewReviewSuggestions
+            : ToReviewNothing;
         return new OrderChecksView(checkedLines, Changed(report), toReview, Limits);
+    }
+
+    private static bool LeftSomethingToLookAt(RunReportReview review) =>
+        review.NotResolved.Count > 0 || review.NotResolvedMore > 0 || review.NotFollowed.Count > 0 || review.NotFollowedMore > 0
+        || review.Rounds.Any(r => r.Decision == IterationDecisionCodes.Unconfirmed);
+
+    /// <summary>
+    /// The checks that answered about the delivered version: the round that made it the best version. A report without such a
+    /// round counts the checks of every version that was adopted.
+    /// </summary>
+    private static int ChecksOfDeliveredVersion(RunReportReview review, IReadOnlyList<ReportRound> checkRounds)
+    {
+        var adopted = checkRounds.Where(r => r.Decision is IterationDecisionCodes.First or IterationDecisionCodes.Accepted).ToList();
+        var delivered = adopted.LastOrDefault(r => r.Version == review.DeliveredVersion);
+        return (delivered is null ? adopted : [delivered]).SelectMany(r => r.Reviewers).Where(r => r.State == AnsweredState)
+            .Select(r => r.Name).Distinct(StringComparer.Ordinal).Count();
     }
 
     /// <summary>
@@ -234,8 +268,7 @@ public static class OrderCheckLines
     private static IEnumerable<string> Rounds(RunReportReview review)
     {
         var checkRounds = review.Rounds.Where(r => r.Kind != RoundKind.StylePass).ToList();
-        var checks = checkRounds.SelectMany(r => r.Reviewers).Where(r => r.State == AnsweredState)
-            .Select(r => r.Name).Distinct(StringComparer.Ordinal).Count();
+        var checks = ChecksOfDeliveredVersion(review, checkRounds);
         var revisions = checkRounds
             .Where(r => r.Kind is RoundKind.Revision or RoundKind.Repair
                 && r.Decision is IterationDecisionCodes.Accepted or IterationDecisionCodes.Rejected or IterationDecisionCodes.Repair
@@ -278,7 +311,8 @@ public static class OrderCheckLines
         var style = review.Style;
         yield return style.State switch
         {
-            StylePassState.Applied => string.Format(CultureInfo.InvariantCulture, StyleAppliedFormat, style.WordsBefore, style.WordsAfter),
+            StylePassState.Applied => string.Format(CultureInfo.InvariantCulture,
+                style.UnverifiedDifferences > 0 ? StyleAppliedUnverifiedFormat : StyleAppliedFormat, style.WordsBefore, style.WordsAfter),
             StylePassState.PartlyApplied => string.Format(CultureInfo.InvariantCulture, StylePartlyAppliedFormat, style.WordsBefore, style.WordsAfter),
             StylePassState.AppliedNoChange => StyleUnchanged,
             _ => string.Format(CultureInfo.InvariantCulture, StyleNotUsedFormat, style.Reason switch
@@ -293,6 +327,8 @@ public static class OrderCheckLines
                 _ => StyleReasonUnknown,
             }),
         };
+        if (style is { State: StylePassState.PartlyApplied, UnverifiedDifferences: > 0 })
+            yield return StylePartlyUnverified;
         if (style.RewordedOutsideChange > 0)
         {
             yield return style.RewordedOutsideChange == 1

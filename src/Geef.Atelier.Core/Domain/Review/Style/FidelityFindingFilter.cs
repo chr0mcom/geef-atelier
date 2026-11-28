@@ -15,13 +15,15 @@ public static class FidelityFindingFilter
     };
 
     /// <summary>
-    /// The accepted violations, the losses that are only disclosed and the number of dropped reports.
+    /// The accepted violations, the losses that are only disclosed, the number of dropped reports and among them the number of
+    /// reports that could not be checked because their passages could not be found or named nothing the code knows; a dropped report
+    /// that the code could check and refute does not count as unverifiable.
     /// <paramref name="sections"/> are the sections that were compared, in the order in which they were numbered in the request:
     /// <see cref="FidelityDifference.Part"/> <c>n</c> is <c>sections[n - 1]</c> and 0 the whole text. A violation carries the
     /// <see cref="StyleSection.Index"/> of its section, or <see cref="StyleViolation.WholeText"/>.
     /// <paramref name="keepOrDrop"/> are the protected passages.
     /// </summary>
-    public static (IReadOnlyList<StyleViolation> Violations, IReadOnlyList<string> Disclosed, int Dropped) Apply(
+    public static (IReadOnlyList<StyleViolation> Violations, IReadOnlyList<string> Disclosed, int Dropped, int Unverifiable) Apply(
         IReadOnlyList<FidelityDifference> proposed, IReadOnlyList<StyleSection> sections, string original,
         ReviewRubric rubric, IReadOnlyList<string> keepOrDrop, StylePassOptions options)
     {
@@ -34,7 +36,14 @@ public static class FidelityFindingFilter
         var violations = new List<StyleViolation>();
         var disclosed = new List<string>();
         var dropped = 0;
+        var unverifiable = 0;
         var editedText = string.Join(StyleSplitter.PieceSeparator, sections.Select(s => s.Edited));
+
+        void Unverifiable()
+        {
+            dropped++;
+            unverifiable++;
+        }
 
         void Violate(string category, string? before, string? after, int section)
         {
@@ -47,7 +56,7 @@ public static class FidelityFindingFilter
         {
             if (difference is null)
             {
-                dropped++;
+                Unverifiable();
                 continue;
             }
 
@@ -57,7 +66,12 @@ public static class FidelityFindingFilter
                 {
                     var before = Find(sections, difference.Part, difference.OriginalQuote, s => s.Original);
                     var after = Find(sections, difference.Part, difference.EditedQuote, s => s.Edited);
-                    if (before is null || after is null || SameWords(before.Value.Excerpt, after.Value.Excerpt))
+                    if (before is null || after is null)
+                    {
+                        Unverifiable();
+                        break;
+                    }
+                    if (SameWords(before.Value.Excerpt, after.Value.Excerpt))
                     {
                         dropped++;
                         break;
@@ -71,7 +85,12 @@ public static class FidelityFindingFilter
                 {
                     var after = Find(sections, difference.Part, difference.EditedQuote, s => s.Edited);
                     var item = difference.NewItem?.Trim();
-                    if (after is null || string.IsNullOrEmpty(item) || QuoteMatcher.Locate(original, item) is { Found: true, Exact: true })
+                    if (after is null || string.IsNullOrEmpty(item))
+                    {
+                        Unverifiable();
+                        break;
+                    }
+                    if (QuoteMatcher.Locate(original, item) is { Found: true, Exact: true })
                     {
                         dropped++;
                         break;
@@ -82,7 +101,12 @@ public static class FidelityFindingFilter
                 case StyleViolationCategories.Lost:
                 {
                     var before = Find(sections, difference.Part, difference.OriginalQuote, s => s.Original);
-                    if (before is null || QuoteMatcher.Locate(editedText, before.Value.Excerpt).Found)
+                    if (before is null)
+                    {
+                        Unverifiable();
+                        break;
+                    }
+                    if (QuoteMatcher.Locate(editedText, before.Value.Excerpt).Found)
                     {
                         dropped++;
                         break;
@@ -105,7 +129,12 @@ public static class FidelityFindingFilter
                 {
                     var id = difference.Criterion?.Trim().TrimStart('[').Split(' ', ']')[0];
                     var criterion = rubric.Criteria.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));
-                    if (criterion is null || criterion.Kind != CriterionKind.Explicit || RubricRules.IsKeepRest(criterion))
+                    if (criterion is null)
+                    {
+                        Unverifiable();
+                        break;
+                    }
+                    if (criterion.Kind != CriterionKind.Explicit || RubricRules.IsKeepRest(criterion))
                     {
                         dropped++;
                         break;
@@ -116,16 +145,16 @@ public static class FidelityFindingFilter
                     else if (!string.IsNullOrWhiteSpace(difference.Missing))
                         Violate(StyleViolationCategories.RequirementBroken, criterion.Requirement, difference.Missing.Trim(), StyleViolation.WholeText);
                     else
-                        dropped++;
+                        Unverifiable();
                     break;
                 }
                 default:
-                    dropped++;
+                    Unverifiable();
                     break;
             }
         }
 
-        return (violations, disclosed, dropped);
+        return (violations, disclosed, dropped, unverifiable);
     }
 
     private static (StyleSection Section, string Excerpt)? Find(IReadOnlyList<StyleSection> sections, int part, string? quote,
