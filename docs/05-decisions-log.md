@@ -4109,5 +4109,7 @@ when the passage it flagged is gone, which does not show that the new wording is
 measured values: three new fact points weigh as much as one missed requirement; independently of that, a new
 version is never accepted when it has more than two fact points beyond those of the best one (it is repaired or rejected), even when its
 score is lower. Attributing a new point to the changed passages
-assumes that the writer leaves untouched passages word for word. The style edit needs OpenRouter; without credit or a key, every
+assumes that the writer leaves untouched passages word for word. The proof a reviewer gives for a met point may join whole sentences from
+different places; sentence ends are recognised by rule, so after a longer abbreviation before a name a wrongly joined proof can
+still be taken. This only affects points the reviewer itself reported as met. The style edit needs OpenRouter; without credit or a key, every
 text is delivered without it and says so. Very long texts that are edited in pieces have been tested less than short ones.

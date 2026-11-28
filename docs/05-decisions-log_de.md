@@ -4272,6 +4272,8 @@ erledigt, wenn die gemeldete Passage nicht mehr dasteht, was nicht zeigt, dass d
 sind eine Entscheidung, keine Messwerte: Drei neue Faktenpunkte wiegen so viel wie eine verfehlte Vorgabe; unabhängig davon wird eine
 neue Fassung nie angenommen, wenn sie mehr als zwei Faktenpunkte mehr hat als die bisher beste (sie wird repariert oder
 abgelehnt), auch bei niedrigerem Wert. Die Zuordnung eines neuen Punkts zu
-geänderten Passagen setzt voraus, dass der Schreiber Unberührtes wörtlich lässt. Das Lektorat braucht OpenRouter; ohne Guthaben
+geänderten Passagen setzt voraus, dass der Schreiber Unberührtes wörtlich lässt. Das Belegzitat zu einem erfüllten Punkt darf ganze Sätze von verschiedenen Stellen
+verbinden; Satzenden erkennt eine Regel, deshalb kann nach einer längeren Abkürzung vor einem Namen noch ein falsch
+zusammengesetzter Beleg gelten. Das betrifft nur Punkte, die der Prüfer selbst als erfüllt gemeldet hat. Das Lektorat braucht OpenRouter; ohne Guthaben
 oder Schlüssel wird jeder Text ohne es geliefert, und das steht dabei. Sehr lange Texte, die in Stücken lektoriert werden, sind
 weniger getestet als kurze.
