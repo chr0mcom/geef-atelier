@@ -178,8 +178,15 @@ internal sealed class ReviewReportBuilder(ReviewLedger ledger, CrewSnapshot snap
             states.Count(s => s == FindingStatus.Resolved),
             states.Count(s => s == FindingStatus.StillThere),
             states.Count(s => s == FindingStatus.Unknown),
-            round.Recheck?.AgainstNew.Count ?? 0);
+            round.Recheck?.AgainstNew.Count ?? 0,
+            round.RevisionFailed,
+            EditorNote(round.Iteration));
     }
+
+    private string? EditorNote(int iteration) =>
+        ledger.PlanFor(iteration) is { Fallback: false, Repair: false } plan && !string.IsNullOrWhiteSpace(plan.Diagnosis)
+            ? Cut(plan.Diagnosis)
+            : null;
 
     private string DisplayName(string reviewer) =>
         snapshot.Reviewers.FirstOrDefault(p => string.Equals(p.Name, reviewer, StringComparison.Ordinal))?.DisplayName ?? reviewer;

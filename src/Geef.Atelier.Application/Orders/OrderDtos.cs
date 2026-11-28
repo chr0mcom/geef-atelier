@@ -42,11 +42,19 @@ public sealed record OrderSourceUsageView(string FileName, SourceUsageMode Mode,
 /// <summary>Status of one progress step.</summary>
 public enum OrderStepStatus { Pending = 0, Active = 1, Done = 2, Skipped = 3, Failed = 4 }
 
-/// <summary>One step of the progress display, with a plain-English label.</summary>
-public sealed record OrderStep(string Key, string Label, OrderStepStatus Status, DateTimeOffset? StartedAt, DateTimeOffset? EndedAt);
+/// <summary>
+/// One step of the progress display, with a plain-English label. <see cref="Note"/> says in a few words what a finished or left-out
+/// step came to (such as "not used" or "not done") when "done" or "not needed" would claim too much.
+/// </summary>
+public sealed record OrderStep(string Key, string Label, OrderStepStatus Status, DateTimeOffset? StartedAt, DateTimeOffset? EndedAt,
+    string? Note = null);
 
-/// <summary>Progress of an order: its steps, the label of the current step and the elapsed time.</summary>
-public sealed record OrderProgress(IReadOnlyList<OrderStep> Steps, string CurrentLabel, TimeSpan Elapsed);
+/// <summary>
+/// Progress of an order: its steps, the label of the current step and the elapsed time. <see cref="Reviewed"/> says that the text goes
+/// through review rounds; <see cref="CatchUpOnly"/> that only the final style edit of an earlier version is made.
+/// </summary>
+public sealed record OrderProgress(IReadOnlyList<OrderStep> Steps, string CurrentLabel, TimeSpan Elapsed, bool Reviewed = false,
+    bool CatchUpOnly = false);
 
 /// <summary>
 /// A run of an order as listed under the order. <see cref="ChangeRequested"/> is reserved for what the person asks to change for a
@@ -92,6 +100,8 @@ public sealed record OrderView(
 /// <see cref="UnansweredQuestions"/> are the questions the person left open before writing (skipped, not answered in time, "You decide"),
 /// read back from the briefing of the shown version, which told the writer never to decide them where that would commit the person;
 /// <c>null</c> when there are none. For a changed version they were noted for <see cref="AssumptionsVersion"/>.
+/// <see cref="Review"/> is what was checked in review rounds, and <see cref="CanCatchUpStyleEdit"/> that the final style edit of the
+/// shown version can be made now, because it is the only thing missing; the latter only for the owner of the order.
 /// <see cref="FromAboutMe"/> are the topics of <see cref="AboutMeTopics.Topics"/> that came from About me for the shown version, and
 /// <see cref="TellOnce"/> those the reading of the request assumed or left open while About me has nothing on them now
 /// (<see cref="AboutMeTopics.Missing"/>); both are set only for the owner of the order, only with a text, never empty, and never while
@@ -130,7 +140,9 @@ public sealed record OrderResult(
     IReadOnlyList<string>? UnansweredQuestions = null,
     IReadOnlyList<GapTopic>? FromAboutMe = null,
     IReadOnlyList<GapTopic>? TellOnce = null,
-    IReadOnlyList<OrderGivenAnswer>? GivenAnswers = null);
+    IReadOnlyList<OrderGivenAnswer>? GivenAnswers = null,
+    OrderReviewView? Review = null,
+    bool CanCatchUpStyleEdit = false);
 
 /// <summary>
 /// An answer given to a question of the order before writing, or a correction of an assumption (D-088): the question (or the assumption) word for

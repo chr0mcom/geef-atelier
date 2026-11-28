@@ -136,6 +136,13 @@ public static class RevisionLines
     /// <summary>Line on the card: it promises only what is done (the writer is asked for this change alone), not that nothing else changes.</summary>
     public const string OnlyWhatYouAsk = "The writer is asked to make only this change. “Show changes” then shows what was changed.";
 
+    /// <summary>
+    /// Like <see cref="OnlyWhatYouAsk"/> for a change that ends with the final style edit, which may reword other passages too; the
+    /// result says how many.
+    /// </summary>
+    public const string OnlyWhatYouAskStyleEdit =
+        "The writer is asked to make only this change. The final style edit at the end can also reword other passages; the result says how many. “Show changes” then shows what was changed.";
+
     /// <summary>Button that starts the change.</summary>
     public const string MakeChangeButton = "Make the change";
 

@@ -9,6 +9,9 @@ using Geef.Atelier.Core.Domain.Intake;
 using Geef.Atelier.Core.Domain.Orders;
 using Geef.Atelier.Core.Domain.Reports;
 using Geef.Atelier.Core.Domain.Research;
+using Geef.Atelier.Core.Domain.Review;
+using Geef.Atelier.Core.Domain.Crew;
+using Geef.Atelier.Application.Runs;
 using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Domain.Warnings;
 using Geef.Atelier.Core.Notifications;
@@ -41,7 +44,8 @@ internal sealed class OrderService(
     IIntakeShadowRepository shadows,
     IOptions<IntakeOptions> intakeOptions,
     IOptions<ReviewOptions> reviewOptions,
-    IOrderIntakeSignal? intakeSignal = null) : IOrderService
+    IOrderIntakeSignal? intakeSignal = null,
+    IOptions<StylePassOptions>? styleOptions = null) : IOrderService
 {
     internal const string EmptyRequestMessage = "Please describe what you need.";
     internal const string MissingSourceMessage = "One of the files was not found. Please add it again.";
@@ -186,7 +190,45 @@ internal sealed class OrderService(
             GivenAnswers: givenAnswers);
         if (showProfile && hasText)
             result = await WithAboutMeAsync(result, order, run, ct);
-        return report is null || !hasText ? result : result.WithReport(report, showProfile);
+        if (showProfile && hasText && CanCatchUpStyleEdit(orderRuns, run, current))
+            result = result with { CanCatchUpStyleEdit = true };
+        if (report is null || !hasText)
+            return result;
+        var hideReviewDetails = !showProfile && BriefingSections.Parse(run.BriefingText ?? string.Empty).Profile is not null;
+        return result.WithReport(report, showProfile, hideReviewDetails, FirstDeliveredWords(orderRuns, run));
+    }
+
+    /// <summary>
+    /// True when only the final style edit of the shown version is missing and it can be made now: the edit is switched on, the shown
+    /// version is the current one, nothing is being written, the setup it ran with can run again and the order may get one more version.
+    /// </summary>
+    private bool CanCatchUpStyleEdit(IReadOnlyList<RunEntity> orderRuns, RunEntity shown, RunEntity current) =>
+        shown.Id == current.Id
+        && (styleOptions?.Value.Mode ?? StylePassMode.Off) == StylePassMode.On
+        && shown.MissesOnlyTheStyleEdit()
+        && !orderRuns.Any(r => ActiveStatuses.Contains(r.Status))
+        && CrewSnapshot.IsUsableForRun(shown.CrewSnapshot)
+        && orderRuns.Max(r => r.OrderVersion ?? 0) < orderOptions.Value.MaxVersionsPerOrder;
+
+    /// <summary>For a version that changed an earlier one, the words of the first version with a text; otherwise <c>null</c>.</summary>
+    private static int? FirstDeliveredWords(IReadOnlyList<RunEntity> orderRuns, RunEntity shown) =>
+        string.IsNullOrWhiteSpace(shown.RevisionHint)
+            ? null
+            : orderRuns.Where(r => r.Id != shown.Id && !string.IsNullOrWhiteSpace(r.FinalText) && (r.OrderVersion ?? 0) < (shown.OrderVersion ?? 0))
+                .OrderBy(r => r.OrderVersion ?? 0).Select(r => r.WordCount).FirstOrDefault();
+
+    /// <summary>What the progress display knows about the review rounds of the current run, besides its events.</summary>
+    private OrderReviewProgress ReviewProgressOf(OrderEntity order, IReadOnlyList<RunEntity> orderRuns, RunEntity? current)
+    {
+        var styleOn = (styleOptions?.Value.Mode ?? StylePassMode.On) == StylePassMode.On;
+        if (current is null)
+            return new OrderReviewProgress(reviewOptions.Value.ModeFor(order.CreatedByUser) == ReviewMode.On, StyleExpected: styleOn);
+        if (!string.Equals(current.CrewTemplateName, SystemCrew.ReviewedTemplateName, StringComparison.Ordinal))
+            return new OrderReviewProgress(false);
+        var parent = current.ParentRunId is { } parentId ? orderRuns.FirstOrDefault(r => r.Id == parentId) : null;
+        var review = current.ReportJson is null ? null : RunReportJson.TryParse(current.ReportJson)?.Review;
+        return new OrderReviewProgress(true, parent is not null && current.CatchesUpStyleEditOnly(parent), styleOn, review?.Style.State,
+            review?.Rubric?.Origin == RubricOrigin.Fallback);
     }
 
     private async Task<OrderResult> WithAboutMeAsync(OrderResult result, OrderEntity order, RunEntity run, CancellationToken ct)
@@ -487,7 +529,7 @@ internal sealed class OrderService(
         var finishedAt = display.IsFinished ? current?.CompletedAt ?? order.UpdatedAt : (DateTimeOffset?)null;
         var versionStartedAt = current is { RevisionHint: { Length: > 0 } } ? current.CreatedAt : (DateTimeOffset?)null;
         var progress = OrderProgressMapper.Map(display, linked.Count > 0, events, order.CreatedAt, finishedAt, time.GetUtcNow(), order.ToIntakeProgress(),
-            versionStartedAt);
+            versionStartedAt, ReviewProgressOf(order, orderRuns, current));
 
         return new OrderView(
             order.Id,

@@ -25,10 +25,14 @@ public sealed record ReportRubric(string TextType, string Reader, string Purpose
 public sealed record ReportCriterion(string Id, CriterionKind Kind, string Requirement, string? Quote, bool Downgraded,
     string Verdict);
 
-/// <summary>One iteration; <see cref="Decision"/> is one of <see cref="IterationDecisionCodes"/>.</summary>
+/// <summary>
+/// One iteration; <see cref="Decision"/> is one of <see cref="IterationDecisionCodes"/>. <see cref="RevisionFailed"/> says that the
+/// writer could not write this revision, so that no version came of it. <see cref="EditorNote"/> is what the iteration advisor said
+/// about the version it planned from, only when the advisor itself answered (never for a substitute or a repair plan).
+/// </summary>
 public sealed record ReportRound(int Iteration, int Version, RoundKind Kind, IReadOnlyList<ReportReviewer> Reviewers,
     int Blocking, int Hints, int Unverified, string? Decision, IReadOnlyList<string> Reasons, IReadOnlyList<string> Changes,
-    int Resolved, int StillThere, int Unknown, int NewAgainst);
+    int Resolved, int StillThere, int Unknown, int NewAgainst, bool RevisionFailed = false, string? EditorNote = null);
 
 /// <summary>A reviewer of a round; <see cref="State"/> is <c>answered</c>, <c>failed</c> or <c>not_applicable</c>.</summary>
 public sealed record ReportReviewer(string Name, string State, string? Model);

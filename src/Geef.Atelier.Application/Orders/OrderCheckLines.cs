@@ -18,7 +18,7 @@ namespace Geef.Atelier.Application.Orders;
 /// pages looked up on the web only when the delivered run had them in its material (<see cref="RunReport.LookedUp"/>), and those
 /// pages never count as files. Web and MCP use only these sentences.
 /// </summary>
-public static class OrderCheckLines
+public static partial class OrderCheckLines
 {
     public const string Heading = "What was checked";
 

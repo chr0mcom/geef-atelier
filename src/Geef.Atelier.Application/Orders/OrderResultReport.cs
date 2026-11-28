@@ -25,9 +25,13 @@ public static class OrderResultReport
     /// details are shown only when <paramref name="showProfile"/> is true (the owner); this holds for passages carried over from an
     /// earlier version as for new ones. A passage carried over keeps that version (<see cref="OrderUnbackedPassage.FromVersion"/>), and
     /// what the writer noted for an earlier version (<see cref="OrderResult.EarlierOpenPoints"/>) is taken without blank entries and
-    /// without assumptions the clarifier's assumptions already show; both stay <c>null</c> for reports without them.
+    /// without assumptions the clarifier's assumptions already show; both stay <c>null</c> for reports without them. For a report
+    /// with review rounds it also fills <see cref="OrderResult.Review"/>, without the texts that may repeat the About me details when
+    /// <paramref name="hideReviewDetails"/> is true; <paramref name="firstVersionWords"/> is the length of the first delivered version
+    /// for a version that changed an earlier one.
     /// </summary>
-    public static OrderResult WithReport(this OrderResult result, RunReport report, bool showProfile = true)
+    public static OrderResult WithReport(this OrderResult result, RunReport report, bool showProfile = true, bool hideReviewDetails = false,
+        int? firstVersionWords = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         ArgumentNullException.ThrowIfNull(report);
@@ -58,6 +62,7 @@ public static class OrderResultReport
             FactCheck = factCheck is { State: FactCheckState.Checked, NotShown: > 0 } ? FactCheckState.OpenPoints : factCheck?.State,
             FactCheckScope = factCheck?.Scope,
             EarlierOpenPoints = EarlierPoints(report, result),
+            Review = OrderCheckLines.Review(report, hideReviewDetails, firstVersionWords),
         };
         return filled with { Checks = OrderCheckLines.Build(report, filled.HasOpenPoints()) };
     }

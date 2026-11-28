@@ -20,6 +20,12 @@ public static class ProfileCopies
     /// <summary>Stands in for a reason of the fact check that may repeat the About me details.</summary>
     public const string HiddenReason = "The reason of the fact check is hidden here because it may repeat the About me details of the person who ordered this text.";
 
+    /// <summary>Stands in for what a model check of the review rounds reported, which may repeat the About me details.</summary>
+    public const string HiddenReviewPoint = "What this check reported is hidden here because it may repeat the About me details of the person who ordered this text.";
+
+    /// <summary>Categories of the findings of the model checks of the review rounds that see the About me details.</summary>
+    private static readonly string[] ReviewCategories = ["requirements-check", "reader-check", "style-check"];
+
     /// <summary>
     /// <paramref name="report"/> without what its fact check took from <paramref name="profile"/>: every reason is replaced by
     /// <see cref="HiddenReason"/>, instructions with origin <see cref="InstructionOrigin.Memory"/> and material passages found in the
@@ -65,11 +71,16 @@ public static class ProfileCopies
         return findings.Select(f => Hidden(f, profile)).ToList();
     }
 
-    /// <summary><paramref name="finding"/> of the fact check without what may come from <paramref name="profile"/>; other findings unchanged.</summary>
+    /// <summary>
+    /// <paramref name="finding"/> of the fact check or of a model check of the review rounds without what may come from
+    /// <paramref name="profile"/>; other findings unchanged.
+    /// </summary>
     public static FindingEntity Hidden(FindingEntity finding, string? profile) =>
         finding.Category == FactFindingMetadata.FindingCategory
             ? finding with { Message = HiddenReason, Quote = HiddenQuote(finding.Quote, profile) }
-            : finding;
+            : finding.Category is { } category && ReviewCategories.Contains(category)
+                ? finding with { Message = HiddenReviewPoint, Quote = HiddenQuote(finding.Quote, profile) }
+                : finding;
 
     /// <summary>
     /// The JSON payload of a stored pipeline event without the About me details: every text at any depth that holds the profile
