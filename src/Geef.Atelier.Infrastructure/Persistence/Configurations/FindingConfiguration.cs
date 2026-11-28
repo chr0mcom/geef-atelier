@@ -24,6 +24,8 @@ internal sealed class FindingConfiguration : IEntityTypeConfiguration<FindingEnt
         builder.Property(f => f.Category).HasMaxLength(60).IsRequired(false);
         builder.Property(f => f.Code).HasMaxLength(60).IsRequired(false);
         builder.Property(f => f.Quote).HasColumnType("text").IsRequired(false);
+        builder.Property(f => f.CriterionId).HasMaxLength(40).IsRequired(false);
+        builder.Property(f => f.Disposition).HasMaxLength(20).IsRequired(false);
 
         builder.HasOne<IterationEntity>()
             .WithMany()

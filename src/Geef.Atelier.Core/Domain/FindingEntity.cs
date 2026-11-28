@@ -18,4 +18,13 @@ public sealed record FindingEntity
 
     /// <summary>The passage of the text the finding is about, word for word (metadata <c>quote</c>); <c>null</c> when it has none.</summary>
     public string? Quote { get; init; }
+
+    /// <summary>Criterion of the rubric the finding is about, such as <c>C2</c> (metadata <c>criterion</c>); <c>null</c> when it has none.</summary>
+    public string? CriterionId { get; init; }
+
+    /// <summary>
+    /// What the code lets the finding do: the name of a <see cref="Review.FindingDisposition"/> value (metadata <c>disposition</c>);
+    /// <c>null</c> for findings of runs without review rounds.
+    /// </summary>
+    public string? Disposition { get; init; }
 }

@@ -14,18 +14,20 @@ internal sealed record DeliveredOutcome(RunOutcome Outcome, int? Iteration);
 internal static class DeliveredOutcomeExtensions
 {
     /// <summary>
-    /// Converged runs deliver their last iteration. Non-converged runs deliver the best-effort iteration the SDK finalised, or nothing
-    /// when the best-effort text is empty.
+    /// The delivered iteration is <see cref="FinalizedDocument.DeliveredIteration"/> when the finalizer names it. Otherwise converged
+    /// runs deliver their last iteration and non-converged runs the best-effort iteration the SDK finalised. A non-converged run with
+    /// an empty text delivers nothing.
     /// </summary>
     public static DeliveredOutcome ToDeliveredOutcome(this GeefPipelineResult<FinalizedDocument> result)
     {
         if (result.Success)
-            return new DeliveredOutcome(RunOutcome.Converged, result.History.Records.LastOrDefault()?.Iteration ?? result.TotalIterations);
+            return new DeliveredOutcome(RunOutcome.Converged,
+                result.Output?.DeliveredIteration ?? result.History.Records.LastOrDefault()?.Iteration ?? result.TotalIterations);
 
         if (string.IsNullOrWhiteSpace(result.Output?.Markdown))
             return new DeliveredOutcome(RunOutcome.Failed, null);
 
-        return new DeliveredOutcome(RunOutcome.DeliveredWithOpenPoints, result.History.BestEffortIteration());
+        return new DeliveredOutcome(RunOutcome.DeliveredWithOpenPoints, result.Output.DeliveredIteration ?? result.History.BestEffortIteration());
     }
 
     /// <summary>

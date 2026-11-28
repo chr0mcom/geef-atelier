@@ -1,6 +1,11 @@
 using Geef.Atelier.Core.Domain.Providers;
 using Geef.Atelier.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Internal;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
@@ -9,8 +14,9 @@ using Testcontainers.PostgreSql;
 namespace Geef.Atelier.Tests.Persistence;
 
 /// <summary>
-/// The one baseline migration (D-092): it builds the schema the model describes with the rows a fresh installation needs, and the
-/// start refuses a database that does not come from it before writing anything. Real Postgres without the pgvector extension.
+/// The baseline migration (D-092) and the additive migrations after it. The baseline builds with the later migrations the schema the model describes, with the rows a fresh installation needs, and the
+/// start refuses a database that does not come from it before writing anything. An image that only knows the baseline keeps working on
+/// the upgraded database. Real Postgres without the pgvector extension.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class BaselineMigrationTests : IAsyncLifetime
@@ -115,6 +121,107 @@ public sealed class BaselineMigrationTests : IAsyncLifetime
         await StartAsync(connection);
     }
 
+    [Fact]
+    public async Task The_review_rounds_migration_follows_the_baseline_and_upgrades_a_database_with_rows()
+    {
+        var connection = await CreateDatabaseAsync();
+        await MigrateToBaselineAsync(connection);
+        await ExecuteAsync(connection, RowsAsTheBaselineImageWritesThem(Guid.NewGuid()));
+
+        await StartAsync(connection);
+
+        await using var db = Context(connection);
+        Assert.EndsWith("_AddReviewRounds", db.Database.GetMigrations().ElementAt(1), StringComparison.Ordinal);
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        var iteration = await db.Iterations.AsNoTracking().SingleAsync();
+        Assert.Equal((null, null, (decimal?)null), (iteration.Kind, iteration.Decision, iteration.AdvisorsCostEur));
+        var finding = await db.Findings.AsNoTracking().SingleAsync();
+        Assert.Equal((null, null), (finding.CriterionId, finding.Disposition));
+    }
+
+    [Fact]
+    public async Task An_image_that_only_knows_the_baseline_starts_on_the_upgraded_database_and_changes_nothing()
+    {
+        var connection = await CreateDatabaseAsync();
+        await StartAsync(connection);
+        var before = await SchemaAndHistoryAsync(connection);
+
+        await StartAsync(connection, o => o.ReplaceService<IMigrationsAssembly, BaselineOnlyMigrationsAssembly>());
+
+        await using var older = new AtelierDbContext(new DbContextOptionsBuilder<AtelierDbContext>()
+            .UseNpgsql(connection).ReplaceService<IMigrationsAssembly, BaselineOnlyMigrationsAssembly>().Options);
+        Assert.EndsWith("_Baseline", Assert.Single(older.Database.GetMigrations()), StringComparison.Ordinal);
+        Assert.Equal(before, await SchemaAndHistoryAsync(connection));
+    }
+
+    [Fact]
+    public async Task An_image_that_only_knows_the_baseline_can_read_and_write_the_upgraded_database()
+    {
+        var olderConnection = await CreateDatabaseAsync();
+        await MigrateToBaselineAsync(olderConnection);
+        var upgradedConnection = await CreateDatabaseAsync();
+        await StartAsync(upgradedConnection);
+
+        var older = await ColumnsAsync(olderConnection);
+        var upgraded = await ColumnsAsync(upgradedConnection);
+
+        Assert.Empty(older.Except(upgraded));
+        var added = upgraded.Except(older).ToList();
+        Assert.Equal(5, added.Count);
+        Assert.All(added, column => Assert.Contains("|nullable=YES|", column, StringComparison.Ordinal));
+
+        var runId = Guid.NewGuid();
+        await ExecuteAsync(upgradedConnection, RowsAsTheBaselineImageWritesThem(runId));
+        await using var db = Context(upgradedConnection);
+        Assert.Equal(1, await ScalarAsync(db,
+            $"""SELECT count(*)::int AS "Value" FROM "Findings" f JOIN "Iterations" i ON i."Id" = f."IterationId" WHERE i."RunId" = '{runId}' """));
+    }
+
+    private static string RowsAsTheBaselineImageWritesThem(Guid runId)
+    {
+        var iterationId = Guid.NewGuid();
+        return $"""
+            INSERT INTO "Runs" ("Id", "CreatedAt", "Status", "BriefingText", "CancellationRequested", "TokensTotal")
+                VALUES ('{runId}', now(), 'Completed', 'b', false, 0);
+            INSERT INTO "Iterations" ("Id", "RunId", "IterationNumber", "ArtifactText", "CreatedAt")
+                VALUES ('{iterationId}', '{runId}', 1, 'text', now());
+            INSERT INTO "Findings" ("Id", "IterationId", "ReviewerName", "Severity", "Message", "CreatedAt")
+                VALUES ('{Guid.NewGuid()}', '{iterationId}', 'r', 'Minor', 'm', now());
+            """;
+    }
+
+    private static async Task MigrateToBaselineAsync(string connectionString)
+    {
+        await using var db = Context(connectionString);
+        await db.GetService<IMigrator>().MigrateAsync(db.Database.GetMigrations().First());
+    }
+
+    private static async Task<List<string>> ColumnsAsync(string connectionString)
+    {
+        await using var db = Context(connectionString);
+        return await db.Database.SqlQueryRaw<string>(
+            """
+            SELECT table_name || '.' || column_name || '|' || data_type || '|' || coalesce(character_maximum_length::text, '')
+                   || '|nullable=' || is_nullable || '|' || coalesce(column_default, '') AS "Value"
+            FROM information_schema.columns WHERE table_schema = 'public' ORDER BY 1
+            """).ToListAsync();
+    }
+
+#pragma warning disable EF1001
+    /// <summary>The migrations as an image of the baseline knows them: the later ones are not part of its assembly.</summary>
+    private sealed class BaselineOnlyMigrationsAssembly(
+        ICurrentDbContext currentContext,
+        IDbContextOptions options,
+        IMigrationsIdGenerator idGenerator,
+        IDiagnosticsLogger<DbLoggerCategory.Migrations> logger)
+        : MigrationsAssembly(currentContext, options, idGenerator, logger)
+    {
+        public override IReadOnlyDictionary<string, System.Reflection.TypeInfo> Migrations =>
+            base.Migrations.Where(m => m.Key.EndsWith("_Baseline", StringComparison.Ordinal))
+                .ToDictionary(m => m.Key, m => m.Value);
+    }
+#pragma warning restore EF1001
+
     private async Task<string> CreateDatabaseAsync()
     {
         var name = $"baseline_{Guid.NewGuid():N}";
@@ -122,11 +229,15 @@ public sealed class BaselineMigrationTests : IAsyncLifetime
         return new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Database = name }.ConnectionString;
     }
 
-    private static async Task StartAsync(string connectionString)
+    private static async Task StartAsync(string connectionString, Action<DbContextOptionsBuilder>? configure = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(NullLoggerFactory.Instance);
-        services.AddDbContext<AtelierDbContext>(o => o.UseNpgsql(connectionString));
+        services.AddDbContext<AtelierDbContext>(o =>
+        {
+            o.UseNpgsql(connectionString);
+            configure?.Invoke(o);
+        });
         await using var provider = services.BuildServiceProvider();
         await provider.MigrateDatabaseOrFailAsync();
     }
