@@ -1,5 +1,6 @@
 using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.FactCheck;
+using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Writing;
 using Geef.Atelier.Infrastructure.Llm;
 using Geef.Atelier.Infrastructure.Pipeline.Direct;
@@ -54,4 +55,10 @@ internal static class AtelierContextKeys
     /// for (<c>RunEntity.RevisionHint</c>). Its presence makes the writer use <c>DirectWriterPrompts.RevisionInstruction</c>.
     /// </summary>
     public static readonly ContextKey<string> RevisionHint = new("geef:atelier:revision-hint");
+
+    /// <summary>
+    /// Set by the execution step of a run with review rounds on every iteration: what the iteration does. Stored with the iteration.
+    /// Absent on the direct path.
+    /// </summary>
+    public static readonly ContextKey<RoundKind> RoundKind = new("geef:atelier:round-kind");
 }

@@ -17,4 +17,7 @@ public enum EvaluationStrategy
 
     /// <summary>Reviewers run sequentially in priority order (highest priority first).</summary>
     Priority = 3,
+
+    /// <summary>The stages of a run with review rounds; the pipeline factory of the direct path treats it as <see cref="Parallel"/>.</summary>
+    Staged = 4,
 }

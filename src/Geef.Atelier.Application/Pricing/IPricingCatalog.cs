@@ -23,6 +23,11 @@ public interface IPricingCatalog
     decimal? CalculateCostEur(
         string modelName, int inputTokens, int outputTokens,
         string? providerName = null, int cachedInputTokens = 0);
+
+    /// <summary>
+    /// A cost a provider reported in US dollars, in EUR with the configured rate; <c>null</c> when the catalog has no rate.
+    /// </summary>
+    decimal? ConvertUsdToEur(decimal costUsd) => null;
 }
 
 public sealed record ModelPricing(

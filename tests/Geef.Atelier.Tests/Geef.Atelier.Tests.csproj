@@ -48,6 +48,7 @@
 
   <ItemGroup>
     <None Include="Domain/Checks/Corpus/*.jsonl" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Review/Style/Corpus/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

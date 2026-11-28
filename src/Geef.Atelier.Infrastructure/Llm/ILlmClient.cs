@@ -69,7 +69,20 @@ public sealed record LlmRequest
     /// HTTP 504 <c>cli_timeout</c>. Null = no header, so the request stays exactly as before. Other providers ignore it.
     /// </summary>
     public int? ProxyTimeoutSeconds { get; init; }
+
+    /// <summary>OpenRouter routing preferences, sent as <c>provider</c>. Null = the field is not sent.</summary>
+    public LlmProviderPreferences? ProviderPreferences { get; init; }
+
+    /// <summary>When true, <c>usage: { include: true }</c> is sent so that the answer reports its cost. False = the field is not sent.</summary>
+    public bool IncludeUsage { get; init; }
 }
+
+/// <summary>Which upstream providers of OpenRouter may serve a request.</summary>
+/// <param name="Only">Providers the request is limited to (<c>only</c>).</param>
+/// <param name="AllowFallbacks">Value of <c>allow_fallbacks</c>.</param>
+/// <param name="Zdr">Value of <c>zdr</c> (zero data retention required).</param>
+/// <param name="DataCollection">Value of <c>data_collection</c>, such as <c>deny</c>; null = not sent.</param>
+public sealed record LlmProviderPreferences(IReadOnlyList<string> Only, bool AllowFallbacks, bool Zdr, string? DataCollection);
 
 /// <summary>
 /// OpenAI response_format for structured outputs.
@@ -98,6 +111,15 @@ public sealed record LlmResponse
 
     public required LlmTokenUsage TokenUsage { get; init; }
     public required string FinishReason { get; init; }
+
+    /// <summary>The <c>refusal</c> of the message, if the provider refused or the gateway rejected the structured answer.</summary>
+    public string? Refusal { get; init; }
+
+    /// <summary>Upstream provider that answered, as OpenRouter reports it (<c>provider</c>); null when not reported.</summary>
+    public string? Provider { get; init; }
+
+    /// <summary>Cost of the call in US dollars as reported in <c>usage.cost</c>; null when not reported.</summary>
+    public decimal? CostUsd { get; init; }
 }
 
 public sealed record LlmTokenUsage

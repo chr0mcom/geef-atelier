@@ -13,6 +13,30 @@ public static class SystemCrew
     /// <summary>Name of the code-only template of the direct path.</summary>
     public const string DirectTemplateName = "direct";
 
+    /// <summary>Name of the code-only template of the path with review rounds.</summary>
+    public const string ReviewedTemplateName = "reviewed";
+
+    /// <summary>Profile name of the requirements review.</summary>
+    public const string RequirementsReviewName = "requirements-review";
+
+    /// <summary>Profile name of the critical first reader.</summary>
+    public const string ReaderReviewName = "reader-review";
+
+    /// <summary>Profile name of the checks of the style edit without a model.</summary>
+    public const string StyleGuardName = "style-guard";
+
+    /// <summary>Profile name of the fidelity comparison.</summary>
+    public const string FidelityReviewName = "fidelity-review";
+
+    /// <summary>Role name of the strategy advisor.</summary>
+    public const string StrategyAdvisorName = "strategy-advisor";
+
+    /// <summary>Role name of the iteration advisor.</summary>
+    public const string IterationAdvisorName = "iteration-advisor";
+
+    /// <summary>Role name of the style editor.</summary>
+    public const string StyleEditorName = "style-editor";
+
     /// <summary>Writer of the direct path: one writing pass from the request and the attached files.</summary>
     public static readonly ExecutorProfile DirectWriterProfile = new(
         Name: "direct-writer",

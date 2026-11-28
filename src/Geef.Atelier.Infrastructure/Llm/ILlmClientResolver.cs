@@ -11,6 +11,13 @@ public interface ILlmClientResolver
     (ILlmClient Client, string Model, int MaxTokens) ForProfile(string provider, string model, int? maxTokens);
 
     /// <summary>
+    /// Like <see cref="ForProfile(string, string, int?)"/>, with a client that sends over the named <c>HttpClient</c>
+    /// <paramref name="httpClientName"/> (see <c>HttpClientNames</c>).
+    /// </summary>
+    (ILlmClient Client, string Model, int MaxTokens) ForProfile(string provider, string model, int? maxTokens, string httpClientName) =>
+        throw new NotImplementedException();
+
+    /// <summary>
     /// Returns <see langword="true"/> when the named provider supports OpenAI <c>response_format</c>
     /// structured outputs (json_object / json_schema). Returns <see langword="false"/> for the
     /// OpenAI Responses path (which does not accept response_format here) and unknown providers,

@@ -17,6 +17,7 @@ namespace Geef.Atelier.Core.Domain.Crew;
 /// <param name="EvaluationStrategy">Strategy used for the checks.</param>
 /// <param name="ConvergenceOverride">Convergence-policy overrides applied for this run, if any.</param>
 /// <param name="CrewDomain">Domain the setup ran in, used for model-matrix assignment (D-066); <c>null</c> means <c>General</c>.</param>
+/// <param name="Roles">Further model roles of the run (advisors, style editor); <c>null</c> when the setup has none.</param>
 public sealed record CrewSnapshot(
     int SchemaVersion,
     string? TemplateName,
@@ -24,7 +25,9 @@ public sealed record CrewSnapshot(
     IReadOnlyList<ReviewerProfile> Reviewers,
     EvaluationStrategy EvaluationStrategy,
     ConvergencePolicyOverride? ConvergenceOverride,
-    Models.ModelDomain? CrewDomain = null)
+    Models.ModelDomain? CrewDomain = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<RoleProfile>? Roles = null)
 {
     /// <summary>Current snapshot schema version. Bump when the format changes incompatibly.</summary>
     public const int CurrentSchemaVersion = 4;

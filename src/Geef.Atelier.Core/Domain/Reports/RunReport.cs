@@ -41,6 +41,7 @@ public sealed record RunReportCorrection(string Code, string? QuoteBefore);
 /// rules read from the first request were only notes. <see cref="EarlierNeedsCheck"/> says that the version this run changed was shown as
 /// "Ready – please check" and its checks could not be taken over (it had no readable report), or that its report says so of the version
 /// before it: nothing of it was checked again, so this version is shown the same way (<see cref="Orders.OrderStateResolver"/>).
+/// <see cref="Review"/> is set only for runs with review rounds.
 /// </summary>
 public sealed record RunReport(
     int SchemaVersion,
@@ -63,7 +64,8 @@ public sealed record RunReport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool LookedUp = false,
     IReadOnlyList<RunReportEarlierPoint>? EarlierOpenPoints = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Revision = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool EarlierNeedsCheck = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool EarlierNeedsCheck = false,
+    RunReportReview? Review = null)
 {
     public const int CurrentSchemaVersion = 2;
     public const string DirectKind = "direct";

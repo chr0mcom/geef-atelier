@@ -10,6 +10,8 @@ internal sealed class PricingCatalog(
 {
     private readonly PricingOptions _options = options.Value;
 
+    public decimal? ConvertUsdToEur(decimal costUsd) => costUsd * (decimal)_options.UsdToEurRate;
+
     public decimal? CalculateCostEur(
         string modelName, int inputTokens, int outputTokens,
         string? providerName = null, int cachedInputTokens = 0)

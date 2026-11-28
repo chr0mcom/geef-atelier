@@ -80,6 +80,9 @@ public static class DraftCheckCodes
     /// clearly wrong, never that the calculations are right.
     /// </summary>
     public const string Arithmetic = "arithmetic";
+
+    /// <summary>The word band the review rounds derived from a length given in minutes or pages; never blocking.</summary>
+    public const string DerivedLength = "length.derived";
 }
 
 /// <summary>Helpers on <see cref="DraftCheckResult"/>.</summary>

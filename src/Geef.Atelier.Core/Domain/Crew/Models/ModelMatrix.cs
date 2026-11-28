@@ -21,6 +21,12 @@ public static class ModelMatrix
     /// <summary>Provider name of the Codex (OpenAI) subscription CLI.</summary>
     public const string CodexCli = "codex-cli";
 
+    /// <summary>Provider name of OpenRouter.</summary>
+    public const string OpenRouter = "openrouter";
+
+    /// <summary>The only model of the final style edit.</summary>
+    public const string StyleEditorModel = "moonshotai/kimi-k3.1-pro";
+
     /// <summary>Always-latest alias of the Codex Sol line, resolved by the cli-proxy to the newest listed Sol model.</summary>
     public const string CodexSolAlias = "gpt-sol-latest";
 

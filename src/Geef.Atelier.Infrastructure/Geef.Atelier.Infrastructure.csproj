@@ -25,6 +25,11 @@
     <PackageReference Include="SkiaSharp" />
   </ItemGroup>
 
+  <!-- WithCulture=false: without it a name such as lektorat.de.md would be taken as a German resource and moved into a satellite assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Pipeline\Review\Style\*.md" WithCulture="false" LogicalName="Geef.Atelier.Infrastructure.Pipeline.Review.Style.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Geef.Atelier.Tests" />
     <InternalsVisibleTo Include="Geef.Atelier.Web" />

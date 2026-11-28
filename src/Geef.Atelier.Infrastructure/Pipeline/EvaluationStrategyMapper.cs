@@ -12,6 +12,7 @@ internal static class EvaluationStrategyMapper
         DomainStrategy.Sequential => new SequentialEvaluationStrategy(),
         DomainStrategy.FailFast   => new FailFastEvaluationStrategy(),
         DomainStrategy.Priority   => new PriorityOrderedEvaluationStrategy(),
+        DomainStrategy.Staged     => new ParallelEvaluationStrategy(),
         _ => throw new ArgumentOutOfRangeException(nameof(strategy), strategy, "Unknown EvaluationStrategy.")
     };
 }

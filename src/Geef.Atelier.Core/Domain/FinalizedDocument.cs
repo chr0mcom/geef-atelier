@@ -11,4 +11,13 @@ public sealed record FinalizedDocument
 
     /// <summary>Number of execution/evaluation iterations performed.</summary>
     public required int IterationCount { get; init; }
+
+    /// <summary>
+    /// Iteration whose version was delivered, when the finalizer knows it; <c>null</c> lets the iteration be derived from the SDK
+    /// history. With a partly used style edit the delivered text is a mix that equals no stored iteration.
+    /// </summary>
+    public int? DeliveredIteration { get; init; }
+
+    /// <summary>Fixed sentence that says why a run that did not converge stopped; <c>null</c> keeps the sentence of the stop reason.</summary>
+    public string? StopMessage { get; init; }
 }

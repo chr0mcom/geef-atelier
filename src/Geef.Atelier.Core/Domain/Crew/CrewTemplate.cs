@@ -12,6 +12,7 @@ namespace Geef.Atelier.Core.Domain.Crew;
 /// <param name="EvaluationStrategy">Strategy that controls how the checks run per round.</param>
 /// <param name="ConvergenceOverride">Overrides for the global convergence policy; null means the defaults.</param>
 /// <param name="Domain">Domain the setup works in; selects the model-matrix row (null = General).</param>
+/// <param name="RoleProfileNames">Names of the further model roles of the setup; <c>null</c> when it has none.</param>
 public sealed record CrewTemplate(
     string Name,
     string DisplayName,
@@ -20,4 +21,5 @@ public sealed record CrewTemplate(
     IReadOnlyList<string> ReviewerProfileNames,
     EvaluationStrategy EvaluationStrategy,
     ConvergencePolicyOverride? ConvergenceOverride,
-    Models.ModelDomain? Domain = null);
+    Models.ModelDomain? Domain = null,
+    IReadOnlyList<string>? RoleProfileNames = null);

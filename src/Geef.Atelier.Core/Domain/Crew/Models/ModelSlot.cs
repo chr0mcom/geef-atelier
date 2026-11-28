@@ -45,4 +45,19 @@ public enum ModelSlot
 
     /// <summary>Prepares an order before writing: what is missing and what to ask.</summary>
     Intake = 12,
+
+    /// <summary>Checks whether the text does what was asked (review rounds).</summary>
+    RequirementsReviewer = 13,
+
+    /// <summary>Reads the text as its recipient would (review rounds).</summary>
+    ReaderReviewer = 14,
+
+    /// <summary>Plans each revision between the reviewers and the writer (review rounds).</summary>
+    IterationAdvisor = 15,
+
+    /// <summary>Edits the wording of the finished text.</summary>
+    StyleEditor = 16,
+
+    /// <summary>Compares the edited text with the checked text.</summary>
+    FidelityReviewer = 17,
 }
