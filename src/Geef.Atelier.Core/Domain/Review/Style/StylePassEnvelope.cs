@@ -45,11 +45,16 @@ public static partial class StylePassEnvelope
     private const string ClassificationPrefix = "Einordnung:";
     private const string FindingsPrefix = "Befund:";
 
-    [GeneratedRegex(@"<(?=/?(?:textsorte|text|befund|auflagen)\s*/?>)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private const string AfterBracket = @"(?=\s*[/／]?\s*(?:textsorte|text|befund|auflagen)\b)";
+
+    [GeneratedRegex(@"[<＜]" + AfterBracket, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex TagStart();
 
-    [GeneratedRegex(@"‹(?=/?(?:textsorte|text|befund|auflagen)\s*/?>)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex DefusedTagStart();
+    private static readonly (char Bracket, string[] Marks)[] DefusingMarks =
+    [
+        ('<', ["‹", "❮", "⟨"]),
+        ('＜', ["﹤", "〈", "˂"]),
+    ];
 
     [GeneratedRegex(@"</?text\s*>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex RawTextTag();
@@ -158,14 +163,42 @@ public static partial class StylePassEnvelope
         if (RepeatsEnvelope(text, original, ClassificationPrefix) || RepeatsEnvelope(text, original, FindingsPrefix) || RawTextTag().IsMatch(text))
             return unreadable;
 
-        return new StyleAnswer(true, lines[first].Trim(), Restore(text));
+        return new StyleAnswer(true, lines[first].Trim(), Restore(text, original));
     }
 
-    /// <summary>Defuses the marks of the request format in <paramref name="text"/>.</summary>
-    public static string Defuse(string text) => TagStart().Replace(text ?? string.Empty, "‹");
+    /// <summary>
+    /// Defuses everything in <paramref name="text"/> that starts like a mark of the request format, also with spaces, attributes or a
+    /// full-width bracket: the bracket becomes a look-alike mark. A mark the text already uses before such a word is never taken, so
+    /// that <see cref="Restore"/> undoes exactly what was defused.
+    /// </summary>
+    public static string Defuse(string text)
+    {
+        var value = text ?? string.Empty;
+        var marks = DefusingMarks.ToDictionary(m => m.Bracket, m => new Lazy<string>(() => MarkFor(m.Bracket, value)));
+        return TagStart().Replace(value, match => marks[match.Value[0]].Value);
+    }
 
-    /// <summary>Undoes <see cref="Defuse"/>.</summary>
-    public static string Restore(string text) => DefusedTagStart().Replace(text ?? string.Empty, "<");
+    /// <summary>
+    /// Undoes <see cref="Defuse"/> for an answer about <paramref name="original"/>: only the marks that defusing the original
+    /// introduces are turned back, so that look-alike marks the original already held stay as they are.
+    /// </summary>
+    public static string Restore(string text, string original)
+    {
+        var restored = text ?? string.Empty;
+        foreach (var (bracket, _) in DefusingMarks)
+        {
+            restored = Regex.Replace(restored, Regex.Escape(MarkFor(bracket, original ?? string.Empty)) + AfterBracket, bracket.ToString(),
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        }
+        return restored;
+    }
+
+    private static string MarkFor(char bracket, string source)
+    {
+        var marks = DefusingMarks.First(m => m.Bracket == bracket).Marks;
+        return marks.FirstOrDefault(mark => !Regex.IsMatch(source, Regex.Escape(mark) + AfterBracket,
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1))) ?? marks[^1];
+    }
 
     private static string? LengthLine(StyleConstraints constraints)
     {

@@ -39,18 +39,20 @@ public static partial class StyleGuard
     [GeneratedRegex(@"^(\s{0,3}#{1,6}\s+)(?:\d{1,3}(?:\.\d{1,3})*[.)]?\s+)", RegexOptions.CultureInvariant, TimeoutMilliseconds)]
     private static partial Regex HeadingNumberPattern();
 
-    [GeneratedRegex(@"[<‹]/?(?:textsorte|text|befund|auflagen)\s*/?>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMilliseconds)]
+    [GeneratedRegex(@"[<‹❮⟨＜﹤〈˂](?=\s*[/／]?\s*(?:textsorte|text|befund|auflagen)\b)\s*[/／]?\s*(?:textsorte|text|befund|auflagen)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeoutMilliseconds)]
     private static partial Regex EnvelopeMarkPattern();
 
-    [GeneratedRegex(@"^\s*Einordnung:|^\s*Befund:\s*$|Diese Auflagen gelten zusätzlich|[‹]/?(?:textsorte|text|befund|auflagen)\s*/?>", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeoutMilliseconds)]
+    [GeneratedRegex(@"^[ \t]*Einordnung:|^[ \t]*Befund:[ \t\r]*$|Diese Auflagen gelten zusätzlich|‹\s*[/／]?\s*(?:textsorte|text|befund|auflagen)\b", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeoutMilliseconds)]
     private static partial Regex PromptRemainPattern();
 
     /// <summary>
     /// The violations of one section. Something the section no longer states is no violation when another section of the same edit
     /// (<see cref="StyleSplitter.Sections"/>) states it before and after the edit: it was a repetition, and the delivered text keeps it
-    /// whether that other section is used or reverted.
+    /// whether that other section is used or reverted. A check that cannot finish within the time limit of its pattern counts as a
+    /// violation <see cref="StyleViolationCategories.Unchecked"/> of the section, so that the section is not used.
     /// </summary>
-    public static IReadOnlyList<StyleViolation> Compare(StyleSection section, StyleConstraints constraints, StylePassOptions options)
+    public static IReadOnlyList<StyleViolation> Compare(StyleSection section, StyleConstraints constraints, StylePassOptions options,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(section);
         ArgumentNullException.ThrowIfNull(constraints);
@@ -61,93 +63,136 @@ public static partial class StyleGuard
             return violations;
 
         var (original, edited) = (section.Original, section.Edited);
-        var others = section.Document?.Where(s => s.Index != section.Index).ToList() ?? [];
-        Func<string, bool> Kept(Func<string, IEnumerable<string>> read)
+        var document = section.Document;
+        Func<string, bool> Kept(string kind, Func<string, IEnumerable<string>> read) =>
+            key => document?.KeptElsewhere(kind, section, read, key, cancellationToken) ?? false;
+        bool Held(string kind, string key, Func<StyleSection, bool> holds) =>
+            document?.HeldElsewhere(kind, section, key, holds, cancellationToken) ?? false;
+        bool QuotationKept(string inner) => Held("quotation", inner, s =>
         {
-            var kept = new Lazy<HashSet<string>>(() =>
-                others.SelectMany(s => read(s.Original).Intersect(read(s.Edited), StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal));
-            return key => kept.Value.Contains(key);
-        }
-        var comparable = new Lazy<List<(string Original, string Edited)>>(() =>
-            [.. others.Select(s => (Comparable(s.Original), Comparable(s.Edited)))]);
-        bool QuotationKept(string inner) => comparable.Value.Any(s =>
-            s.Original.Contains(inner, StringComparison.OrdinalIgnoreCase) && s.Edited.Contains(inner, StringComparison.OrdinalIgnoreCase));
+            var both = document!.Comparable(s, Comparable);
+            return both.Original.Contains(inner, StringComparison.OrdinalIgnoreCase) && both.Edited.Contains(inner, StringComparison.OrdinalIgnoreCase);
+        });
         void Add(string category, string? before, string? after)
         {
             if (violations.Count(v => v.Category == category) < MaxViolationsPerCategory)
                 violations.Add(new StyleViolation(category, before, after, section.Index));
         }
 
-        CompareFacts(NumberFacts.Figures(BodyForFigures(original)), NumberFacts.Figures(BodyForFigures(edited)),
+        var incomplete = false;
+        void Check(Action check)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                check();
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                incomplete = true;
+            }
+        }
+
+        Check(() => CompareFacts(NumberFacts.Figures(BodyForFigures(original)), NumberFacts.Figures(BodyForFigures(edited)),
             NumberFacts.Figures(HeadingsForFigures(original)), NumberFacts.Figures(HeadingsForFigures(edited)),
-            Kept(t => NumberFacts.Figures(BodyForFigures(t)).Select(f => f.Key)), StyleViolationCategories.Number, Add);
-        CompareFacts(NumberFacts.CalendarWords(WithoutAddresses(original)), NumberFacts.CalendarWords(WithoutAddresses(edited)), [], [],
-            Kept(t => NumberFacts.CalendarWords(WithoutAddresses(t)).Select(f => f.Key)), StyleViolationCategories.DateWord, Add);
-        CompareSets(Links(original), Links(edited), Kept(Links), StyleViolationCategories.Link, Add);
-        CompareSets(Matches(EmailPattern(), original), Matches(EmailPattern(), edited), Kept(t => Matches(EmailPattern(), t)),
-            StyleViolationCategories.Email, Add);
-        CompareSets(Placeholders(original), Placeholders(edited), Kept(Placeholders), StyleViolationCategories.Placeholder, Add);
-        CompareCode(original, edited, Kept(MarkdownBlocks.CodeBlocks), others, Add);
-        CompareQuotations(original, edited, QuotationKept, options, Add);
+            Kept(StyleViolationCategories.Number, t => NumberFacts.Figures(BodyForFigures(t)).Select(f => f.Key)),
+            StyleViolationCategories.Number, Add));
+        Check(() => CompareFacts(NumberFacts.CalendarWords(WithoutAddresses(original)), NumberFacts.CalendarWords(WithoutAddresses(edited)),
+            [], [], Kept(StyleViolationCategories.DateWord, t => NumberFacts.CalendarWords(WithoutAddresses(t)).Select(f => f.Key)),
+            StyleViolationCategories.DateWord, Add));
+        Check(() => CompareSets(Links(original), Links(edited), Kept(StyleViolationCategories.Link, Links), StyleViolationCategories.Link, Add));
+        Check(() => CompareSets(Matches(EmailPattern(), original), Matches(EmailPattern(), edited),
+            Kept(StyleViolationCategories.Email, t => Matches(EmailPattern(), t)), StyleViolationCategories.Email, Add));
+        Check(() => CompareSets(Placeholders(original), Placeholders(edited), Kept(StyleViolationCategories.Placeholder, Placeholders),
+            StyleViolationCategories.Placeholder, Add));
+        Check(() => CompareCode(original, edited, Kept(StyleViolationCategories.Code, MarkdownBlocks.CodeBlocks),
+            lost => Held("inline-code", lost, s => s.Original.Contains(lost, StringComparison.Ordinal) && s.Edited.Contains(lost, StringComparison.Ordinal)),
+            Add));
+        Check(() => CompareQuotations(original, edited, QuotationKept, options, Add));
 
         if (constraints.StructureFixed)
         {
-            var before = HeadingTexts(original);
-            var after = HeadingTexts(edited);
-            if (!before.SequenceEqual(after, StringComparer.Ordinal))
-                Add(StyleViolationCategories.Heading, string.Join(" | ", before), string.Join(" | ", after));
+            Check(() =>
+            {
+                var before = HeadingTexts(original);
+                var after = HeadingTexts(edited);
+                if (!before.SequenceEqual(after, StringComparer.Ordinal))
+                    Add(StyleViolationCategories.Heading, string.Join(" | ", before), string.Join(" | ", after));
+            });
         }
 
-        foreach (var passage in constraints.KeepOrDrop)
+        Check(() =>
         {
-            var was = QuoteMatcher.Locate(original, passage);
-            if (!was.Found || !was.Exact)
-                continue;
-            var now = QuoteMatcher.Locate(edited, passage);
-            if (now.Found && !now.Exact)
-                Add(StyleViolationCategories.KeepVerbatim, passage, now.Excerpt);
-        }
+            foreach (var passage in constraints.KeepOrDrop)
+            {
+                var was = QuoteMatcher.Locate(original, passage);
+                if (!was.Found || !was.Exact)
+                    continue;
+                var now = QuoteMatcher.Locate(edited, passage);
+                if (now.Found && !now.Exact)
+                    Add(StyleViolationCategories.KeepVerbatim, passage, now.Excerpt);
+            }
+        });
 
-        foreach (var term in constraints.RequiredTerms)
+        Check(() =>
         {
-            if (ContainsTerm(original, term) && !ContainsTerm(edited, term)
-                && !others.Any(s => ContainsTerm(s.Original, term) && ContainsTerm(s.Edited, term)))
-                Add(StyleViolationCategories.RequiredTerm, term, null);
-        }
+            foreach (var term in constraints.RequiredTerms)
+            {
+                if (ContainsTerm(original, term) && !ContainsTerm(edited, term)
+                    && !Held("term", term, s => ContainsTerm(s.Original, term) && ContainsTerm(s.Edited, term)))
+                    Add(StyleViolationCategories.RequiredTerm, term, null);
+            }
+        });
 
-        var languageBefore = TextLanguageGuess.Guess(original);
-        var languageAfter = TextLanguageGuess.Guess(edited);
-        if (languageBefore is not null && languageAfter is not null && languageBefore != languageAfter)
-            Add(StyleViolationCategories.Language, LanguageLabel(languageBefore), LanguageLabel(languageAfter));
+        Check(() =>
+        {
+            var languageBefore = TextLanguageGuess.Guess(original);
+            var languageAfter = TextLanguageGuess.Guess(edited);
+            if (languageBefore is not null && languageAfter is not null && languageBefore != languageAfter)
+                Add(StyleViolationCategories.Language, LanguageLabel(languageBefore), LanguageLabel(languageAfter));
+        });
 
         if (constraints.NotGerman)
-            CompareTypography(original, edited, Add);
+            Check(() => CompareTypography(original, edited, Add));
 
         if (constraints.Length is null)
         {
-            var words = BodyWords(original);
-            if (words >= ShrinkFromWords && BodyWords(edited) < words * options.HardMinKeptShare)
-                Add(StyleViolationCategories.Shrink, $"{words} words", $"{BodyWords(edited)} words");
+            Check(() =>
+            {
+                var words = BodyWords(original);
+                if (words >= ShrinkFromWords && BodyWords(edited) < words * options.HardMinKeptShare)
+                    Add(StyleViolationCategories.Shrink, $"{words} words", $"{BodyWords(edited)} words");
+            });
         }
 
         var allowance = Math.Max(original.Length * options.GrowthAllowancePercent / 100, options.GrowthAllowanceChars);
         if (edited.Length > original.Length + allowance)
             Add(StyleViolationCategories.Growth, $"{original.Length} characters", $"{edited.Length} characters");
 
-        var marksBefore = EnvelopeMarkPattern().Matches(original).Select(m => m.Value.Replace('‹', '<')).ToList();
-        var marksAfter = EnvelopeMarkPattern().Matches(edited).Select(m => m.Value.Replace('‹', '<')).ToList();
-        if (marksBefore.Count != marksAfter.Count)
+        Check(() =>
         {
-            var more = marksAfter.Count > marksBefore.Count;
-            var mark = (more ? marksAfter.Except(marksBefore) : marksBefore.Except(marksAfter)).FirstOrDefault()
-                ?? (more ? marksAfter[0] : marksBefore[0]);
-            Add(StyleViolationCategories.Envelope, more ? null : mark, more ? mark : null);
-        }
-        else if (PromptRemainPattern().Match(edited) is { Success: true } remain && !PromptRemainPattern().IsMatch(original))
-            Add(StyleViolationCategories.Envelope, null, remain.Value.Trim());
+            var marksBefore = EnvelopeMarkPattern().Matches(original).Select(m => AsTag(m.Value)).ToList();
+            var marksAfter = EnvelopeMarkPattern().Matches(edited).Select(m => AsTag(m.Value)).ToList();
+            if (marksBefore.Count != marksAfter.Count)
+            {
+                var more = marksAfter.Count > marksBefore.Count;
+                var mark = (more ? marksAfter.Except(marksBefore) : marksBefore.Except(marksAfter)).FirstOrDefault()
+                    ?? (more ? marksAfter[0] : marksBefore[0]);
+                Add(StyleViolationCategories.Envelope, more ? null : mark, more ? mark : null);
+            }
+            else if (PromptRemainPattern().Match(edited) is { Success: true } remain && !PromptRemainPattern().IsMatch(original))
+            {
+                Add(StyleViolationCategories.Envelope, null, remain.Value.Trim());
+            }
+        });
+
+        if (incomplete)
+            Add(StyleViolationCategories.Unchecked, null, null);
 
         return violations;
     }
+
+    private static string AsTag(string mark) => "<" + mark[1..];
 
     /// <summary>
     /// The violations of the assembled text as a whole: checks the best version passes and the assembled text does not.
@@ -290,7 +335,7 @@ public static partial class StyleGuard
         return found;
     }
 
-    private static void CompareCode(string original, string edited, Func<string, bool> keptElsewhere, List<StyleSection> others,
+    private static void CompareCode(string original, string edited, Func<string, bool> keptElsewhere, Func<string, bool> inlineElsewhere,
         Action<string, string?, string?> add)
     {
         var blocksBefore = MarkdownBlocks.CodeBlocks(original).ToHashSet(StringComparer.Ordinal);
@@ -303,8 +348,7 @@ public static partial class StyleGuard
             add(StyleViolationCategories.Code, null, added);
         foreach (var lost in inlineBefore.Except(inlineAfter))
         {
-            if (!edited.Contains(lost, StringComparison.Ordinal)
-                && !others.Any(s => s.Original.Contains(lost, StringComparison.Ordinal) && s.Edited.Contains(lost, StringComparison.Ordinal)))
+            if (!edited.Contains(lost, StringComparison.Ordinal) && !inlineElsewhere(lost))
                 add(StyleViolationCategories.Code, lost, null);
         }
     }

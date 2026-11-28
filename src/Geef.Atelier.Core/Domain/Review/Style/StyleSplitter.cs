@@ -9,6 +9,12 @@ public static class StyleSplitter
     /// <summary>What stands between two pieces when they are joined again.</summary>
     public const string PieceSeparator = "\n\n";
 
+    /// <summary>
+    /// Most sections of one edit; above it neighbouring sections of a piece are checked and reverted together, so that the checks of a
+    /// text with very many headings stay fast.
+    /// </summary>
+    public const int MaxSections = 400;
+
     private const long MaxAnchorCells = 4_000_000;
 
     /// <summary>
@@ -82,7 +88,7 @@ public static class StyleSplitter
             throw new ArgumentException("There must be one edited piece for every original piece.", nameof(editedPieces));
 
         var level = SectionLevel([.. originalPieces.SelectMany(MarkdownBlocks.Lines)]);
-        var sections = new List<StyleSection>();
+        var pieces = new List<List<(string Original, string Edited)>>();
         for (var i = 0; i < originalPieces.Count; i++)
         {
             var original = originalPieces[i];
@@ -97,17 +103,25 @@ public static class StyleSplitter
             var editedCuts = common.Select(c => after[c.Edited].Start).ToList();
             var originalParts = Split(original, originalCuts);
             var editedParts = Split(edited, editedCuts);
-            for (var part = 0; part < originalParts.Count; part++)
+            pieces.Add([.. originalParts.Zip(editedParts).Where(p => p.First.Length > 0 || p.Second.Length > 0)]);
+        }
+
+        var group = Math.Max(1, (pieces.Sum(p => p.Count) + MaxSections - 1) / MaxSections);
+        var sections = new List<StyleSection>();
+        foreach (var parts in pieces)
+        {
+            foreach (var chunk in parts.Chunk(group))
             {
-                if (originalParts[part].Length == 0 && editedParts[part].Length == 0)
-                    continue;
-                sections.Add(new StyleSection(sections.Count, originalParts[part], editedParts[part]));
+                sections.Add(new StyleSection(sections.Count, Join(chunk.Select(p => p.Original)), Join(chunk.Select(p => p.Edited))));
             }
         }
         var document = new List<StyleSection>(sections.Count);
-        document.AddRange(sections.Select(s => s with { Document = document }));
+        var shared = new StyleDocument(document);
+        document.AddRange(sections.Select(s => s with { Document = shared }));
         return document;
     }
+
+    private static string Join(IEnumerable<string> parts) => string.Join(PieceSeparator, parts.Where(p => p.Length > 0));
 
     /// <summary>Time limit of one call for a piece of <paramref name="chars"/> characters.</summary>
     public static TimeSpan CallLimit(int chars, StylePassOptions options)

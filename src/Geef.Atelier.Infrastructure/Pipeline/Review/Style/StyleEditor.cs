@@ -193,7 +193,7 @@ internal sealed class StyleEditor(
             if (!answer.Parseable || string.IsNullOrWhiteSpace(answer.Text))
                 return Unusable(iteration, "unreadable answer", response.Provider);
 
-            return new PieceResult(PieceState.Answered, StylePassEnvelope.Restore(answer.Text), answer.Classification, response.Provider, true);
+            return new PieceResult(PieceState.Answered, answer.Text, answer.Classification, response.Provider, true);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

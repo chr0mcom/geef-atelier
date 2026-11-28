@@ -1,3 +1,7 @@
+using Geef.Atelier.Infrastructure.Llm;
+using Geef.Atelier.Core.Persistence.Profiles;
+using Geef.Atelier.Core.Domain.Profiles;
+using Geef.Atelier.Core.Domain.Crew.Models;
 using System.Text.Json;
 using Geef.Atelier.Application.Orders;
 using Geef.Atelier.Core.Configuration;
@@ -9,6 +13,7 @@ using Geef.Atelier.Core.Domain.FactCheck;
 using Geef.Atelier.Core.Domain.Orders;
 using Geef.Atelier.Tests.EndToEnd.Fakes;
 using Geef.Atelier.Tests.Persistence;
+using Geef.Atelier.Tests.TestData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -110,6 +115,57 @@ internal static class ReviewedEndToEnd
                 material_quote = (string?)null, material_quote_2 = (string?)null,
             }),
         });
+
+    public const string RequestMarker = "E2E-REQUEST-MARKER-QXVT";
+    public const string FileMarker = "E2E-REVIEWED-FILE-MARKER-KWPD";
+    public const string ProfileMarker = "E2E-PROFILE-MARKER-HZRM";
+    public const string FileName = "museum-notes.pdf";
+
+    /// <summary>
+    /// An order whose request, file and About me details of the person each carry a marker, so that a test can show that none of
+    /// them reaches the provider of the final style edit.
+    /// </summary>
+    public static async Task<(Guid OrderId, RunEntity Run)> OrderWithMarkersAsync(this AtelierEndToEndHost host, string user,
+        string request = Request)
+    {
+        await host.WithScopeAsync(async sp =>
+        {
+            await sp.GetRequiredService<IUserProfileRepository>().UpsertAsync(new UserProfileEntity
+            {
+                Username = user, DisplayName = "Alex Beispiel", FreeText = ProfileMarker,
+                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+            });
+            return true;
+        });
+        using var client = await host.CreateSignedInClientAsync(user);
+        var receipt = await host.UploadSourceAsync(client, FileName,
+            SyntheticDocuments.Pdf(2, page => page == 1 ? $"Opening hours. {FileMarker}" : "More notes."));
+        var submission = await host.SubmitOrderAsync(new SubmitOrderRequest(
+            request + $" Internal wish: {RequestMarker} should never reach the style editor.", user, OrderEntry.Web,
+            [new OrderSourceSelection(receipt.GetProperty("sourceId").GetGuid())]));
+        await host.WaitForOrderFinishedAsync(submission.OrderId);
+        return (submission.OrderId, await host.LatestRunAsync(submission.OrderId));
+    }
+
+    /// <summary>
+    /// Every request over the client of the style edit, every attempt and every piece, carries the rules for the provider and nothing
+    /// of the request, the file or the profile.
+    /// </summary>
+    public static void AssertStyleRequestsArePrivate(this AtelierEndToEndHost host)
+    {
+        var requests = host.Llm.CallsOn(HttpClientNames.LlmStyle).ToList();
+        Assert.NotEmpty(requests);
+        Assert.All(requests, call =>
+        {
+            Assert.Equal(ModelMatrix.StyleEditorModel, call.Model);
+            var provider = call.Body().GetProperty("provider");
+            Assert.Equal(new StylePassOptions().EffectiveProviders(), provider.GetProperty("only").EnumerateArray().Select(e => e.GetString()!));
+            Assert.True(provider.GetProperty("zdr").GetBoolean());
+            Assert.Equal("deny", provider.GetProperty("data_collection").GetString());
+            foreach (var marker in new[] { RequestMarker, FileMarker, ProfileMarker, "museum-notes", "Alex Beispiel" })
+                Assert.False(call.Carries(marker), marker);
+        });
+    }
 
     public static List<RecordedLlmCall> WriterCalls(this AtelierEndToEndHost host) => host.Llm.CallsFor(LlmRole.Executor).ToList();
 

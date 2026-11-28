@@ -13,10 +13,14 @@ internal static class Paragraphs
     {
         var result = new List<TextParagraph>();
         var position = 0;
+        var unix = -2;
+        var windows = -2;
         while (position < text.Length)
         {
-            var unix = text.IndexOf("\n\n", position, StringComparison.Ordinal);
-            var windows = text.IndexOf("\r\n\r\n", position, StringComparison.Ordinal);
+            if (unix != -1 && unix < position)
+                unix = text.IndexOf("\n\n", position, StringComparison.Ordinal);
+            if (windows != -1 && windows < position)
+                windows = text.IndexOf("\r\n\r\n", position, StringComparison.Ordinal);
             int end;
             int next;
             if (windows >= 0 && (unix < 0 || windows < unix))

@@ -97,8 +97,8 @@ public sealed class StylePassEnvelopeTests
         Assert.Equal(1, data.Split("<text>").Length - 1);
         Assert.Equal(1, data.Split("</textsorte>").Length - 1);
         Assert.Contains("<p>", defused);
-        Assert.Equal(text, StylePassEnvelope.Restore(defused));
-        Assert.Equal(text, StylePassEnvelope.Restore(StylePassEnvelope.Restore(defused)));
+        Assert.Equal(text, StylePassEnvelope.Restore(defused, text));
+        Assert.Equal(text, StylePassEnvelope.Restore(StylePassEnvelope.Restore(defused, text), text));
     }
 
     private const string Head = "Einordnung: E-Mail | Zielgruppe: Kundin | Ton: sachlich | Eingriff: mittel, Floskeln";

@@ -140,21 +140,15 @@ public sealed class ReviewedPathEndToEndTests(PostgresFixture postgres)
     public async Task Kimi_gets_the_whole_text_with_the_provider_rules_and_nothing_of_the_request_or_the_files()
     {
         await using var host = await ReviewedEndToEnd.StartAsync(postgres, User);
-        using var client = await host.CreateSignedInClientAsync(User);
-        const string fileMarker = "E2E-REVIEWED-FILE-MARKER-51B2";
-        var receipt = await host.UploadSourceAsync(client, "museum-notes.pdf",
-            SyntheticDocuments.Pdf(2, page => page == 1 ? $"Opening hours. {fileMarker}" : "More notes."));
-        var request = Request + " Internal wish: E2E-REQUEST-MARKER-7734 should never reach the style editor.";
 
-        var submission = await host.SubmitOrderAsync(new SubmitOrderRequest(request, User, OrderEntry.Web,
-            [new OrderSourceSelection(receipt.GetProperty("sourceId").GetGuid())]));
-        await host.WaitForOrderFinishedAsync(submission.OrderId);
-        var run = await host.LatestRunAsync(submission.OrderId);
+        var (_, run) = await host.OrderWithMarkersAsync(User);
 
         Assert.Equal(RunStatus.Completed, run.Status);
-        Assert.True(host.Llm.CallsFor(LlmRole.StrategyAdvisor)[0].Carries(fileMarker));
-        Assert.True(host.Llm.CallsFor(LlmRole.RequirementsReview)[0].Carries(fileMarker));
-        Assert.False(host.Llm.CallsFor(LlmRole.IterationAdvisor)[0].Carries(fileMarker));
+        Assert.True(host.Llm.CallsFor(LlmRole.StrategyAdvisor)[0].Carries(FileMarker));
+        Assert.True(host.Llm.CallsFor(LlmRole.StrategyAdvisor)[0].Carries(ProfileMarker));
+        Assert.True(host.Llm.CallsFor(LlmRole.RequirementsReview)[0].Carries(FileMarker));
+        Assert.False(host.Llm.CallsFor(LlmRole.IterationAdvisor)[0].Carries(FileMarker));
+        host.AssertStyleRequestsArePrivate();
 
         var kimi = Assert.Single(host.Llm.CallsOn(HttpClientNames.LlmStyle));
         Assert.Equal(ModelMatrix.StyleEditorModel, kimi.Model);
@@ -168,9 +162,6 @@ public sealed class ReviewedPathEndToEndTests(PostgresFixture postgres)
         Assert.Equal("deny", provider.GetProperty("data_collection").GetString());
         Assert.True(body.GetProperty("usage").GetProperty("include").GetBoolean());
         Assert.InRange(body.GetProperty("max_tokens").GetInt32(), 24_000, 64_000);
-        Assert.False(kimi.Carries(fileMarker));
-        Assert.False(kimi.Carries("E2E-REQUEST-MARKER-7734"));
-        Assert.False(kimi.Carries("museum-notes"));
         var checkedText = (await host.IterationsAsync(run.Id))[^2].ArtifactText;
         Assert.Contains(checkedText.ReplaceLineEndings("\n"), kimi.UserPrompt.ReplaceLineEndings("\n"));
         Assert.Contains("<textsorte>Informationstext</textsorte>", kimi.UserPrompt);

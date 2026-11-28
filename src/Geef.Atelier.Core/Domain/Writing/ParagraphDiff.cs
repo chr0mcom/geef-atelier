@@ -1,8 +1,16 @@
 namespace Geef.Atelier.Core.Domain.Writing;
 
-/// <summary>Paragraph-level LCS diff between two texts; a paragraph is a block between blank lines, trimmed.</summary>
+/// <summary>
+/// Paragraph-level LCS diff between two texts; a paragraph is a block between blank lines, trimmed. Memory stays bounded: equal
+/// paragraphs at the start and the end are set aside, and when the rest would still need more than <see cref="MaxCells"/> cells, it is
+/// compared as sets instead, so that a paragraph is added only when the original does not hold it and removed only when the new text
+/// does not hold it.
+/// </summary>
 public static class ParagraphDiff
 {
+    /// <summary>Most cells of the table of the longest common subsequence.</summary>
+    internal const long MaxCells = 4_000_000;
+
     /// <summary>Whether a paragraph stayed, was removed from the original or was added in the new text.</summary>
     public enum Op { Equal, Delete, Insert }
 
@@ -14,7 +22,44 @@ public static class ParagraphDiff
     {
         var a = SplitParagraphs(original);
         var b = SplitParagraphs(transformed);
-        return LcsDiff(a, b);
+
+        var head = 0;
+        while (head < a.Length && head < b.Length && string.Equals(a[head], b[head], StringComparison.Ordinal))
+            head++;
+        var tail = 0;
+        while (tail < a.Length - head && tail < b.Length - head && string.Equals(a[^(tail + 1)], b[^(tail + 1)], StringComparison.Ordinal))
+            tail++;
+
+        var middleA = a[head..(a.Length - tail)];
+        var middleB = b[head..(b.Length - tail)];
+        var result = new List<Chunk>(Math.Max(a.Length, b.Length));
+        result.AddRange(a.Take(head).Select(p => new Chunk(Op.Equal, p)));
+        result.AddRange((long)(middleA.Length + 1) * (middleB.Length + 1) <= MaxCells ? LcsDiff(middleA, middleB) : SetDiff(middleA, middleB));
+        result.AddRange(a.Skip(a.Length - tail).Select(p => new Chunk(Op.Equal, p)));
+        return result;
+    }
+
+    private static List<Chunk> SetDiff(string[] a, string[] b)
+    {
+        var inA = a.ToHashSet(StringComparer.Ordinal);
+        var inB = b.ToHashSet(StringComparer.Ordinal);
+        var result = new List<Chunk>(a.Length + b.Length);
+        var x = 0;
+        for (var y = 0; y < b.Length; y++)
+        {
+            for (; x < a.Length && x <= y; x++)
+            {
+                if (!inB.Contains(a[x]))
+                    result.Add(new Chunk(Op.Delete, a[x]));
+            }
+            result.Add(new Chunk(inA.Contains(b[y]) ? Op.Equal : Op.Insert, b[y]));
+        }
+        for (; x < a.Length; x++)
+        {
+            if (!inB.Contains(a[x]))
+                result.Add(new Chunk(Op.Delete, a[x]));
+        }
+        return result;
     }
 
     private static string[] SplitParagraphs(string text) =>

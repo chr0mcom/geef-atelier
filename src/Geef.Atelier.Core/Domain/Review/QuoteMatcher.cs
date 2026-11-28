@@ -91,7 +91,7 @@ public static partial class QuoteMatcher
     [GeneratedRegex(@"‹(?=[\p{L}_])(\p{L}*)", RegexOptions.CultureInvariant)]
     private static partial Regex DefusedTag();
 
-    private static string Needle(string quote, bool lists) => QuoteVerifier.Normalize(StrippedText.Of(quote, lists).Text).Trim();
+    private static string Needle(string quote, bool lists) => QuoteVerifier.Normalize(StrippedText.Uncached(quote, lists).Text).Trim();
 
     private static int? WholeWords(string normalized, string needle, int from)
     {
@@ -165,7 +165,7 @@ public static partial class QuoteMatcher
         foreach (var lists in new[] { false, true })
         {
             var haystack = StrippedText.Of(text, lists);
-            var needle = StrippedText.Of(quote, lists).Text.Trim();
+            var needle = StrippedText.Uncached(quote, lists).Text.Trim();
             var words = Words(needle);
             if (QuoteVerifier.Normalize(needle).Length < QuoteVerifier.MinChars || words < QuoteVerifier.MinWords)
                 continue;

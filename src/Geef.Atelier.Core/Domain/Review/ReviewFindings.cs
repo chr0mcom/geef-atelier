@@ -76,6 +76,9 @@ public static partial class FindingAcceptance
     /// <summary>Most missing points of the material that are kept.</summary>
     public const int MaxCoverage = 3;
 
+    /// <summary>Most entries of one list of an answer whose quotes are looked up; the rest counts as over the cap.</summary>
+    public const int MaxLookedUp = 30;
+
     private const int MaxTextChars = 600;
 
     private static readonly HashSet<string> ReaderKinds = new(StringComparer.Ordinal)
@@ -163,9 +166,9 @@ public static partial class FindingAcceptance
                 : new CriterionVerdict(criterion.Id, CriterionVerdictValues.NotJudged, null));
         }
 
-        var extended = AddExtra(answer.Extra ?? [], rubric, text, material, filesIncluded, round, checkedLength ?? rubric.Length?.Band,
-            findings, verdicts, tally);
-        AddCoverage(answer.Coverage ?? [], material, round, findings, tally);
+        var extended = AddExtra(LookedUp(answer.Extra, tally), rubric, text, material, filesIncluded, round,
+            checkedLength ?? rubric.Length?.Band, findings, verdicts, tally);
+        AddCoverage(LookedUp(answer.Coverage, tally), material, round, findings, tally);
 
         return new RequirementsOutcome(extended, findings, verdicts, EarlierStates(answer.Earlier, text, tally), tally.ToCounters());
     }
@@ -181,7 +184,7 @@ public static partial class FindingAcceptance
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var kept = 0;
 
-        foreach (var item in answer.Findings ?? [])
+        foreach (var item in LookedUp(answer.Findings, tally))
         {
             var problem = Short(item?.Problem);
             if (item is null || problem.Length == 0)
@@ -239,6 +242,16 @@ public static partial class FindingAcceptance
                 ? " Shorten it without dropping anything the request requires."
                 : " Extend it with content the request and the files give, without adding other facts.";
         return new DraftCheckResult(DraftCheckCodes.DerivedLength, passed, false, message, length.Quote);
+    }
+
+    private static IReadOnlyList<T> LookedUp<T>(IReadOnlyList<T>? entries, Tally tally)
+    {
+        if (entries is null)
+            return [];
+        if (entries.Count <= MaxLookedUp)
+            return entries;
+        tally.OverCap += entries.Count - MaxLookedUp;
+        return [.. entries.Take(MaxLookedUp)];
     }
 
     private static Dictionary<string, ProposedVerdict> VerdictsById(IReadOnlyList<ProposedVerdict> proposed, ReviewRubric rubric, Tally tally)
@@ -440,7 +453,7 @@ public static partial class FindingAcceptance
     private static Dictionary<string, FindingStatus> EarlierStates(IReadOnlyList<ProposedEarlierStatus>? earlier, string text, Tally tally)
     {
         var states = new Dictionary<string, FindingStatus>(StringComparer.Ordinal);
-        foreach (var entry in earlier ?? [])
+        foreach (var entry in (earlier ?? []).Take(MaxLookedUp * 4))
         {
             var match = entry?.Id is { } raw ? IdPattern().Match(raw) : Match.Empty;
             if (entry is null || !match.Success || char.ToUpperInvariant(match.Value[0]) != 'F')

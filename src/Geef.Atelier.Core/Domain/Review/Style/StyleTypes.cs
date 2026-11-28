@@ -103,6 +103,9 @@ public static class StyleViolationCategories
 
     /// <summary>The comparison: something the person asked for is no longer done.</summary>
     public const string RequirementBroken = "requirement_broken";
+
+    /// <summary>A check of the section could not be carried out, so the section is not used.</summary>
+    public const string Unchecked = "unchecked";
 }
 
 /// <summary>Reasons of a style edit that was not applied (<see cref="StyleDecision.Reason"/>).</summary>
@@ -147,7 +150,7 @@ public sealed record StyleSection(int Index, string Original, string Edited)
     /// All sections of the same edit, set by <see cref="StyleSplitter.Sections"/>, so that the checks see what another section keeps;
     /// <c>null</c> for a section looked at on its own.
     /// </summary>
-    internal IReadOnlyList<StyleSection>? Document { get; init; }
+    internal StyleDocument? Document { get; init; }
 }
 
 /// <summary>A difference the fidelity comparison reports.</summary>

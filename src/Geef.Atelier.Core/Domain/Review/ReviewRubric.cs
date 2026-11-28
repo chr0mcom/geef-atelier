@@ -47,6 +47,15 @@ public sealed record ReviewRubric(string TextType, string? LektoratTextsorte, st
 /// <summary>Turns the proposal of the strategy advisor into the rubric of a run.</summary>
 public static partial class RubricRules
 {
+    /// <summary>Most proposed criteria whose quotes are looked up at all; the strategy advisor lists the ones asked for first.</summary>
+    public const int MaxProposedCriteria = 30;
+
+    /// <summary>Longest kind of text for the final style edit.</summary>
+    public const int MaxTextsorteChars = 60;
+
+    /// <summary>Most words of the kind of text for the final style edit.</summary>
+    public const int MaxTextsorteWords = 6;
+
     /// <summary>Most criteria of a rubric as the strategy advisor proposes it.</summary>
     public const int MaxCriteria = 12;
 
@@ -88,6 +97,26 @@ public static partial class RubricRules
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LanguageOnlyPattern();
 
+    [GeneratedRegex(@"^[\p{L}\p{M} \-–/&(),]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex TextsorteCharacters();
+
+    /// <summary>
+    /// The kind of text for the final style edit, or <c>null</c> when it is not a short plain name. It is the one thing from the
+    /// planning step that goes to the provider of the style edit, which never gets the request, the files or the profile, so anything
+    /// long, with figures, addresses or other marks is dropped.
+    /// </summary>
+    internal static string? CleanTextsorte(string? value)
+    {
+        var line = OneLine(value);
+        return line.Length is > 0 and <= MaxTextsorteChars
+            && line.Split(' ').Length <= MaxTextsorteWords
+            && TextsorteCharacters().IsMatch(line)
+            && !line.Contains("//", StringComparison.Ordinal)
+            && !line.Contains("www", StringComparison.OrdinalIgnoreCase)
+                ? line
+                : null;
+    }
+
     /// <summary>
     /// True when the instruction rules something out (a negation or the removal of something), judged by its words; used only for
     /// criteria the code adds itself, where no model said so.
@@ -110,7 +139,9 @@ public static partial class RubricRules
         var derived = new List<ReviewCriterion>();
         var sources = PersonSources(material).ToList();
 
-        foreach (var item in proposed.Criteria ?? [])
+        var offered = proposed.Criteria ?? [];
+        dropped += Math.Max(0, offered.Count - MaxProposedCriteria);
+        foreach (var item in offered.Take(MaxProposedCriteria))
         {
             var requirement = OneLine(item?.Requirement);
             if (item is null || requirement.Length == 0 || !seen.Add(QuoteVerifier.Normalize(requirement)))
@@ -157,8 +188,7 @@ public static partial class RubricRules
             .Select((c, index) => c with { Id = $"C{index + 1}" })
             .ToList();
 
-        var textsorte = OneLine(proposed.LektoratTextsorte);
-        return new ReviewRubric(OneLine(proposed.TextType), textsorte.Length == 0 ? null : textsorte, OneLine(proposed.Reader),
+        return new ReviewRubric(OneLine(proposed.TextType), CleanTextsorte(proposed.LektoratTextsorte), OneLine(proposed.Reader),
             OneLine(proposed.Purpose), criteria, proposed.StructureFixed, derivedLength,
             Lines(proposed.Risks, MaxRisks), Lines(proposed.Advice, MaxAdvice), RubricOrigin.Advisor, dropped);
     }
@@ -186,7 +216,7 @@ public static partial class RubricRules
                 c.Quote is null && c.Requirement == KeepRestRequirement ? CriterionSources.Code : CriterionSources.Advisor, c.Downgraded,
                 Forbids: c.Requirement == KeepRestRequirement))
             .ToList();
-        return new ReviewRubric(report.TextType ?? string.Empty, report.LektoratTextsorte, report.Reader ?? string.Empty,
+        return new ReviewRubric(report.TextType ?? string.Empty, CleanTextsorte(report.LektoratTextsorte), report.Reader ?? string.Empty,
             report.Purpose ?? string.Empty, criteria, report.StructureFixed, report.Length, report.Risks ?? [], report.Advice ?? [],
             report.Origin, report.Dropped);
     }

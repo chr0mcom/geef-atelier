@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using Geef.Atelier.Core.Domain.Writing;
@@ -7,15 +8,12 @@ namespace Geef.Atelier.Core.Domain.Review;
 
 /// <summary>
 /// A text without inline markup, with the position of every kept character in the original, so that a passage found in the stripped
-/// text can be cut out of the original word for word.
+/// text can be cut out of the original word for word. The results of <see cref="Of"/> are kept only as long as the text itself lives.
 /// </summary>
 internal sealed partial class StrippedText
 {
-    [ThreadStatic]
-    private static StrippedText? _lastPlain;
-
-    [ThreadStatic]
-    private static StrippedText? _lastLists;
+    private static readonly ConditionalWeakTable<string, StrippedText> PlainCache = [];
+    private static readonly ConditionalWeakTable<string, StrippedText> ListsCache = [];
 
     private readonly int[] _map;
     private readonly List<(int Start, int End, int TextStart, int TextEnd)> _links;
@@ -48,18 +46,11 @@ internal sealed partial class StrippedText
     /// Without <c>*</c>, <c>_</c> and backticks, links reduced to their text, and without leading heading, quotation and bullet marks;
     /// with <paramref name="numberedLists"/> also without the numbers of numbered lists (at least two consecutive numbers, never a date).
     /// </summary>
-    public static StrippedText Of(string text, bool numberedLists)
-    {
-        var last = numberedLists ? _lastLists : _lastPlain;
-        if (last is not null && ReferenceEquals(last.Original, text))
-            return last;
-        var built = Build(text, numberedLists);
-        if (numberedLists)
-            _lastLists = built;
-        else
-            _lastPlain = built;
-        return built;
-    }
+    public static StrippedText Of(string text, bool numberedLists) =>
+        (numberedLists ? ListsCache : PlainCache).GetValue(text, t => Build(t, numberedLists));
+
+    /// <summary>Like <see cref="Of"/> without keeping the result, for short texts looked up once, such as a quote.</summary>
+    public static StrippedText Uncached(string text, bool numberedLists) => Build(text, numberedLists);
 
     /// <summary>The range of the original that the range of the stripped text stands for, widened over adjacent inline markup.</summary>
     public (int Start, int End) OriginalRange(int start, int length)

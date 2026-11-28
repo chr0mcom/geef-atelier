@@ -17,6 +17,11 @@ internal static class StyleConstraintsBuilder
     /// <summary>Characters of a new passage that are quoted at most.</summary>
     public const int MaxNewPassageChars = 200;
 
+    /// <summary>
+    /// Most new passages the note about an already edited text names; a text with more is mostly new and gets the whole edit.
+    /// </summary>
+    public const int MaxNewPassages = 60;
+
     /// <summary>Characters of a quote in a line of a second attempt at most.</summary>
     public const int MaxRetryQuoteChars = 400;
 
@@ -39,6 +44,9 @@ internal static class StyleConstraintsBuilder
         var length = LengthFor(input, rubric, checks);
         var alreadyEdited = options.AlreadyEditedNote && !string.IsNullOrWhiteSpace(input.Seed)
             && ledger.Predecessor is { StyleDelivered: true };
+        var newPassages = alreadyEdited ? NewPassagesFor(input.Seed!, champion) : [];
+        if (newPassages.Count > MaxNewPassages)
+            (alreadyEdited, newPassages) = (false, []);
         var retry = input.Attempt > 1 ? RetryLinesFor(input.Iteration, ledger.StyleRounds, rubric) : [];
 
         var constraints = new StyleConstraints(
@@ -49,7 +57,7 @@ internal static class StyleConstraintsBuilder
             rubric?.StructureFixed ?? false,
             TextLanguageGuess.Guess(champion) is { } language && language != "de",
             alreadyEdited,
-            alreadyEdited ? NewPassagesFor(input.Seed!, champion) : [],
+            newPassages,
             false,
             [.. retry.Select(r => r.Line)]);
         return (constraints, retry);

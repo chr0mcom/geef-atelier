@@ -81,10 +81,11 @@ public sealed class ReviewedStyleEditEndToEndTests(PostgresFixture postgres)
         host.Script.Enqueue(ScriptedRole.Writer, ScriptedAnswer.Content(ScriptedReviewDefaults.ReviewedDraft));
         host.Script.Enqueue(ScriptedRole.StyleEditor, Edited(cut), Edited(cut));
 
-        var (_, run) = await host.OrderAsync(User, request);
+        var (_, run) = await host.OrderWithMarkersAsync(User, request);
 
         var kimi = host.Llm.CallsOn(HttpClientNames.LlmStyle);
         Assert.Equal(2, kimi.Count);
+        host.AssertStyleRequestsArePrivate();
         Assert.Contains("- Länge: Der Text hat jetzt", kimi[0].UserPrompt);
         Assert.Contains("- Diese Vorgabe bleibt erfüllt:", kimi[1].UserPrompt);
         Assert.Equal(["first", "style_not_used", "style_not_used"], (await host.IterationsAsync(run.Id)).Select(i => i.Decision));
