@@ -104,9 +104,13 @@ FAKES = {
           exec)
             if [[ ${@: -1} == *'"Runs"'* ]]; then
               printf '%s\n' "${@: -1}" >> "$FAKE_DIR/runs.sql"
-              [[ -n ${FAKE_PSQL_FAIL:-} ]] && { echo "Error response from daemon: container is not running" >&2; exit 1; }
-              if [[ -n ${FAKE_PSQL_OUTPUT:-} ]]; then printf '%s\n' "$FAKE_PSQL_OUTPUT"
-              else echo "#open-runs ${FAKE_OPEN_RUNS:-0}"; fi
+              calls=$(grep -c "select '#open-runs" "$FAKE_DIR/runs.sql")
+              if (( calls >= ${FAKE_OPEN_FROM_CALL:-1} )); then
+                [[ -n ${FAKE_PSQL_FAIL:-} ]] && { echo "Error response from daemon: container is not running" >&2; exit 1; }
+                if [[ -n ${FAKE_PSQL_OUTPUT:-} ]]; then printf '%s\n' "$FAKE_PSQL_OUTPUT"; exit 0; fi
+                echo "#open-runs ${FAKE_OPEN_RUNS:-0} ${FAKE_OPEN_INTAKE:-0}"; exit 0
+              fi
+              echo "#open-runs 0 0"
               exit 0
             fi
             shift 2
@@ -1358,39 +1362,73 @@ def test_multiline_top_level_model_fails_safe(sb):
     assert not sb.leftovers()
 
 
-# Kein Austausch, solange in Geef.Atelier ein Lauf wartet oder läuft (Zustand, keine Uhrzeit)
+# Kein Austausch, solange in Geef.Atelier ein Lauf wartet oder läuft oder ein Auftrag geklärt wird (Zustand, keine Uhrzeit)
 
-@pytest.mark.parametrize(
-    ("env", "reason"),
-    [
-        ({"FAKE_OPEN_RUNS": "1"}, "1 Atelier-Lauf/Läufe Pending oder Running"),
-        ({"FAKE_OPEN_RUNS": "3", "FORCE": "1"}, "3 Atelier-Lauf/Läufe Pending oder Running"),
-        ({"FAKE_PSQL_FAIL": "1"}, "offene Atelier-Läufe nicht prüfbar (Exit 1"),
-        ({"FAKE_PSQL_OUTPUT": "0"}, "unerwartete Antwort: 0"),
-        ({"FAKE_PSQL_OUTPUT": "#open-runs 0\nWARNING: x"}, "unerwartete Antwort"),
-    ],
-)
-def test_open_or_unreadable_atelier_runs_keep_the_running_container(sb, env, reason):
+OPEN_OR_UNREADABLE = [
+    ({"FAKE_OPEN_RUNS": "1"}, "1 Atelier-Lauf/Läufe Pending oder Running"),
+    ({"FAKE_OPEN_RUNS": "3", "FORCE": "1"}, "3 Atelier-Lauf/Läufe Pending oder Running"),
+    ({"FAKE_OPEN_INTAKE": "2"}, "2 Auftrag/Aufträge in der Klärung"),
+    ({"FAKE_PSQL_FAIL": "1"}, "offene Atelier-Läufe nicht prüfbar (Exit 1"),
+    ({"FAKE_PSQL_OUTPUT": "0"}, "unerwartete Antwort: 0"),
+    ({"FAKE_PSQL_OUTPUT": "#open-runs 0"}, "unerwartete Antwort"),
+    ({"FAKE_PSQL_OUTPUT": "#open-runs 0 0\n#open-runs 0 0"}, "unerwartete Antwort"),
+]
+
+
+@pytest.mark.parametrize(("env", "reason"), OPEN_OR_UNREADABLE)
+def test_open_or_unreadable_atelier_work_before_the_build_skips_the_build(sb, env, reason):
     sb.set_container(claude="2.1.300")
     _host_outdated(sb)
-    r = sb.run(FAKE_RUNNING_BEFORE="running-before", **env)
+    r = sb.run(**env)
+    assert r.returncode == 0, sb.logtext
+    assert "compose build" not in sb.docker_log and "compose up" not in sb.docker_log
+    assert "tag " not in sb.docker_log
+    assert reason in sb.logtext
+    assert "Image-Neubau ausgesetzt (vor dem Bauen)" in sb.logtext
+    assert "Image-Neubau ausgesetzt" in sb.alarms and "unverändert" in sb.alarms
+    assert not (sb.state / "blocked-versions").exists()
+    assert "Fertig (Status 0, ausgesetzt)." in sb.logtext
+    _assert_host_synced(sb)
+
+
+@pytest.mark.parametrize(("env", "reason"), OPEN_OR_UNREADABLE)
+def test_open_or_unreadable_atelier_work_after_the_build_keeps_the_running_container(sb, env, reason):
+    sb.set_container(claude="2.1.300")
+    _host_outdated(sb)
+    r = sb.run(FAKE_RUNNING_BEFORE="running-before", FAKE_OPEN_FROM_CALL="2", **env)
     _assert_swap_refused(sb, r, reason)
     _assert_host_synced(sb)
 
 
-def test_without_open_runs_the_container_is_replaced_after_one_read_only_check(sb):
+@pytest.mark.parametrize(
+    "answer",
+    [
+        'WARNING:  database "x" has a collation version mismatch\nDETAIL:  The database was created earlier.\n#open-runs 0 0',
+        "#open-runs 0 0\nWARNING: x",
+    ],
+)
+def test_extra_lines_of_psql_do_not_stop_the_update(sb, answer):
+    sb.set_container(claude="2.1.300")
+    r = sb.run(FAKE_PSQL_OUTPUT=answer)
+    assert r.returncode == 0, sb.logtext
+    assert "compose up -d --no-deps cli-proxy" in sb.docker_log
+
+
+def test_without_open_work_the_container_is_replaced_after_two_read_only_checks(sb):
     sb.set_container(claude="2.1.300")
     r = sb.run()
     assert r.returncode == 0, sb.logtext
     assert "compose up -d --no-deps cli-proxy" in sb.docker_log
-    assert sb.read("runs.sql").count("select '#open-runs ' || count(*)") == 1
-    assert "\"Status\" in ('Pending', 'Running')" in sb.read("runs.sql")
+    sql = sb.read("runs.sql")
+    assert sql.count("select '#open-runs '") == 2
+    assert "\"Status\" in ('Pending', 'Running')" in sql and "\"State\" = 'Analyzing'" in sql
     lines = sb.docker_log.splitlines()
-    check = next(i for i, line in enumerate(lines) if "geef-atelier-postgres" in line)
-    assert "default_transaction_read_only=on" in lines[check]
+    checks = [i for i, line in enumerate(lines) if "geef-atelier-postgres" in line]
+    assert len(checks) == 2
+    assert all("default_transaction_read_only=on" in lines[i] for i in checks)
     build = next(i for i, line in enumerate(lines) if line.startswith("compose build"))
     swap = next(i for i, line in enumerate(lines) if line.startswith("compose up"))
-    assert build < check < swap
+    assert checks[0] < build < checks[1] < swap
 
 
 def test_the_run_check_never_waits_and_uses_no_time_of_day(sb):

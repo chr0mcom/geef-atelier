@@ -10,8 +10,8 @@ Skripts und lassen sich per Umgebung überschreiben.
 
 1. `GET /health` der Web-App lokal im Container (`docker exec $WEB_CONTAINER curl http://localhost:8080/health`; Standardname des Containers im Skript).
 2. Anmeldung mit einem eigenen **Smoke-Konto**: Login-Formular (Cookie), danach OAuth-Freigabe mit PKCE für einen eigens registrierten Smoke-Client (das Skript liest die Consent-Seite und sendet ihr Formular samt Antiforgery-Feld ab; ein Formular ohne das Feld, wie in älteren Fassungen, geht ohne dieses ab, damit die Rauchprobe auch nach einem Rückweg läuft) und Tausch gegen ein Zugriffstoken. Der MCP-Endpunkt nimmt nur Bearer-Token an; deshalb geht der Weg über OAuth. Jeder Lauf holt sich frische Token aus Benutzername und Passwort; es gibt kein gespeichertes Refresh-Token, das veralten oder durch Rotation ungültig werden könnte.
-3. Auftrag über den MCP-Endpunkt `/mcp`, Werkzeug `submit_order` (Standardweg, wie ihn jeder KI-Assistent nutzt): eine kurze Rundmail an einen erfundenen Gartenverein, absichtlich wortreich formuliert, damit das Abschluss-Lektorat etwas zu streichen hat. Antwortet Atelier mit Rückfragen (`state` `needs_input`), überspringt das Skript sie einmal mit `answer_order(skip=true)`; Atelier schreibt dann mit seinen Annahmen.
-4. Warten über `get_order_status` mit `waitSeconds` (Standard 25, höchstens 50), bis **`done` und `outcome` gesetzt** sind (Standard höchstens 2.700 Sekunden). Erst mit `outcome` ist der Text endgültig.
+3. Auftrag über den MCP-Endpunkt `/mcp`, Werkzeug `submit_order` (Standardweg, wie ihn jeder KI-Assistent nutzt): eine kurze Rundmail an einen erfundenen Gartenverein. Der Auftragstext ist selbst wortreich, verlangt aber keinen wortreichen Ton: Ein solcher Wunsch würde zu einem Kriterium, gegen das das Abschluss-Lektorat beim Streichen verstieße. Antwortet Atelier mit Rückfragen (`state` `needs_input`), überspringt das Skript sie einmal mit `answer_order(skip=true)`; Atelier schreibt dann mit seinen Annahmen.
+4. Warten über `get_order_status` mit `waitSeconds` (Standard 25, höchstens 50), bis **`done` und `outcome` gesetzt** sind (Standard höchstens 3.900 Sekunden: mehr als die längste Laufzeit eines Auftrags von 55 Minuten, mit Platz für Klärung und Warteschlange davor). Erst mit `outcome` ist der Text endgültig.
 5. Erst danach Prüfung über `get_order_result`. Bestanden ist der Lauf nur, wenn **alles** gilt: `outcome` `Converged` oder `DeliveredWithOpenPoints`, Text vorhanden, das Ergebnis enthält die Prüfrunden (`review`), das Abschluss-Lektorat wurde angewendet (`review.styleEdit` = `applied`) und der gelieferte Text hat weniger Wörter als der geprüfte vor dem Lektorat (`wordsAfterStyleEdit` < `wordsBeforeStyleEdit`).
 6. Genau eine Ergebniszeile auf stdout mit Zahl der Fassungen, Modellaufrufen und Dauer, dazu der Exit-Code.
 
@@ -54,7 +54,7 @@ Das Skript legt nichts an. Die Einrichtung macht ein Admin in der Oberfläche:
    ATELIER_SMOKE_BASE_URL=https://<atelier-host>
    # optional:
    # ATELIER_SMOKE_REDIRECT_URI=<Redirect-URI aus Schritt 2, falls abweichend vom Standard>
-   # ATELIER_SMOKE_TIMEOUT=2700
+   # ATELIER_SMOKE_TIMEOUT=3900
    # ATELIER_SMOKE_WAIT=25
    # ATELIER_SMOKE_POLL=2
    ```
@@ -78,7 +78,7 @@ SMOKE OK: Auftrag 3f0c… DeliveredWithOpenPoints in <Dauer> s, <n> Zeichen Text
 SMOKE FEHLER (lauf): Auftrag 3f0c… nach <Dauer> s: Abschluss-Lektorat not_applied (the service for it has no credit left on this server) statt applied, Fassungen <v> (geliefert <g>), <m> Modellaufrufe, Lektorat not_applied (<vorher> → <nachher> Wörter)
 SMOKE NICHT EINGERICHTET: Smoke-Konto fehlt (<Pfad aus ATELIER_SMOKE_ENV> nicht vorhanden). …
 SMOKE FEHLER (lauf): Auftrag 3f0c… nach 120 s: outcome Failed (Zustand failed); Hinweis: …
-SMOKE FEHLER (zeitlimit): Auftrag 3f0c… nach 2700 s fertig im Zustand delivered, aber ohne outcome; …
+SMOKE FEHLER (zeitlimit): Auftrag 3f0c… nach 3900 s fertig im Zustand delivered, aber ohne outcome; …
 SMOKE FEHLER (konfiguration): ATELIER_SMOKE_BASE_URL nutzt unverschlüsseltes http:// für den Host geef.example.org; …
 SMOKE FEHLER (antwort): Antwort von /oauth/token ist kein JSON-Objekt, sondern list
 ```

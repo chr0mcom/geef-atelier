@@ -18,6 +18,8 @@
 #     review-reviewers  die letzten beendeten Läufe tragen alle review.reviewer_failed
 #     style-credit      „Guthaben“, sofort beim ersten Lauf mit style.no_credit; Entwarnung erst, wenn danach ein Lauf das
 #                       Lektorat angewendet hat (auch teilweise oder unverändert)
+#     Gespeicherte Berichte werden dabei nur für eine feste, kleine Zahl der neuesten Läufe gelesen: je REPEAT_RUNS für die
+#     beiden Reihen und für die Entwarnung beim Guthaben höchstens CREDIT_REPORTS (50) Läufe nach dem letzten ohne Guthaben.
 #     review-data       die Abfrage dafür scheitert oder liefert nicht die Kennzeile `#watch-review-ok`; dann bleiben die
 #                       fünf Prüfungen unberührt (offene Alarme bleiben offen, nichts wird als ok gewertet)
 #
@@ -64,6 +66,7 @@ PG_CONTAINER=${PG_CONTAINER:-geef-atelier-postgres}
 WATCH_CONTAINERS=${WATCH_CONTAINERS:-geef-atelier-web geef-atelier-cli-proxy}
 STUCK_MINUTES=${STUCK_MINUTES:-60}
 REPEAT_RUNS=${REPEAT_RUNS:-3}
+CREDIT_REPORTS=50
 REMIND_SECONDS=${REMIND_SECONDS:-21600}
 ALARM_CMD=${ALARM_CMD:-hermes send --to telegram}
 WATCH_INTERVAL=${WATCH_INTERVAL:-300}
@@ -144,22 +147,26 @@ check_runs() {
 # Liest in einer Abfrage, was die Prüfungen zu den Läufen mit Prüfrunden brauchen, nach REVIEW_ROWS. Rückgabe 0 nur bei
 # vorhandener Kennzeile; sonst steht in RESULT_* ein unklares Ergebnis für die Prüfung review-data.
 load_review_rows() {
-  local sql out rc=0 runs
+  local sql out rc=0 fields reviewed newest
   REVIEW_ROWS=""
   RESULT_STATUS=unknown; RESULT_SIG=unreadable; RESULT_DETAIL="Ergebnis der Abfrage zu den Prüfrunden nicht lesbar"
   is_positive_int "$REPEAT_RUNS" || { RESULT_DETAIL="Schwellwert REPEAT_RUNS ungültig, Abfrage nicht ausgeführt"; return 1; }
-  runs="left(r.\"Id\"::text, 8) || '|' || r.\"Status\" || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,style,state}', '-') || '|'
-       || coalesce((select string_agg(distinct w.\"Code\", ',') from \"RunWarnings\" w where w.\"RunId\" = r.\"Id\"), '')
-       from \"Runs\" r where r.\"CrewTemplateName\" = 'reviewed' and r.\"CompletedAt\" is not null"
+  fields="left(r.\"Id\"::text, 8) || '|' || r.\"Status\" || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,style,state}', '-') || '|'
+       || coalesce((select string_agg(distinct w.\"Code\", ',') from \"RunWarnings\" w where w.\"RunId\" = r.\"Id\"), '')"
+  reviewed="\"CrewTemplateName\" = 'reviewed' and \"CompletedAt\" is not null"
+  newest="order by \"CompletedAt\" desc limit $REPEAT_RUNS"
   sql="select '#watch-review-ok'
-       union all (select 'ended|' || $runs and r.\"Status\" in ('Completed', 'Failed') order by r.\"CompletedAt\" desc limit $REPEAT_RUNS)
-       union all (select 'done|' || $runs and r.\"Status\" = 'Completed' order by r.\"CompletedAt\" desc limit $REPEAT_RUNS)
-       union all (select 'credit|' || left(r.\"Id\"::text, 8) || '|' || case when exists (select 1 from \"RunWarnings\" w
-         where w.\"RunId\" = r.\"Id\" and w.\"Code\" = 'style.no_credit') then 'no_credit' else 'applied' end
-         from \"Runs\" r where r.\"CrewTemplateName\" = 'reviewed' and r.\"CompletedAt\" is not null
-         and (exists (select 1 from \"RunWarnings\" w where w.\"RunId\" = r.\"Id\" and w.\"Code\" = 'style.no_credit')
-              or r.\"ReportJson\"::jsonb #>> '{review,style,state}' in ('Applied', 'PartlyApplied', 'AppliedNoChange'))
-         order by r.\"CompletedAt\" desc limit 1)"
+       union all (select 'ended|' || $fields from (select * from \"Runs\" where $reviewed and \"Status\" in ('Completed', 'Failed') $newest) r
+         order by r.\"CompletedAt\" desc)
+       union all (select 'done|' || $fields from (select * from \"Runs\" where $reviewed and \"Status\" = 'Completed' $newest) r
+         order by r.\"CompletedAt\" desc)
+       union all (select 'credit|' || left(c.\"Id\"::text, 8) || '|' || case when exists (select 1 from (select \"ReportJson\" from \"Runs\"
+             where $reviewed and \"CompletedAt\" > c.\"CompletedAt\" order by \"CompletedAt\" desc limit $CREDIT_REPORTS) later
+           where later.\"ReportJson\"::jsonb #>> '{review,style,state}' in ('Applied', 'PartlyApplied', 'AppliedNoChange'))
+         then 'applied' else 'no_credit' end
+         from (select r.\"Id\", r.\"CompletedAt\" from \"RunWarnings\" w join \"Runs\" r on r.\"Id\" = w.\"RunId\"
+           where w.\"Code\" = 'style.no_credit' and r.\"CrewTemplateName\" = 'reviewed' and r.\"CompletedAt\" is not null
+           order by r.\"CompletedAt\" desc limit 1) c)"
   out=$(docker exec "$PG_CONTAINER" sh -c 'PGOPTIONS="-c default_transaction_read_only=on" psql -X -q -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$1"' sh "$sql" 2>&1) || rc=$?
   if (( rc != 0 )); then
     RESULT_SIG=query-failed

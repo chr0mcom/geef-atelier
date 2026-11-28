@@ -15,12 +15,16 @@
 #      Stand dann nicht mehr sauber oder zeigt `git rev-parse HEAD:cli-proxy` einen anderen Baum als vor dem Bauen, wird der
 #      Container nicht ausgetauscht, $IMAGE:latest auf das laufende Image zurückgetaggt und die Nacht als ausgesetzt beendet
 #      (Status 0; scheitert das Zurück-Taggen, Status 2). Die Zielversionen werden dabei nicht gesperrt.
-#      Unmittelbar vor `compose up` wird außerdem rein lesend geprüft, dass in Geef.Atelier kein Lauf Pending oder Running
-#      ist (`docker exec $PG_CONTAINER psql`, default_transaction_read_only=on). Ein laufender Auftrag verlöre beim Austausch
-#      seinen Modellaufruf. Ist ein Lauf offen oder die Zahl nicht lesbar, wird der Container nicht ausgetauscht, $IMAGE:latest
-#      zurückgetaggt und die Nacht wie oben als ausgesetzt beendet. Es wird nicht gewartet und nichts nach Uhrzeit entschieden:
-#      Der nächste Lauf prüft den Zustand neu. FORCE=1 hebt die Prüfung nicht auf. Der Rollback nach einem Fehlschlag tauscht
-#      ohne diese Prüfung zurück, weil das neue Gateway dann nicht trägt.
+#      Zweimal wird außerdem rein lesend geprüft, dass Geef.Atelier das Gateway nicht braucht (`docker exec $PG_CONTAINER psql`,
+#      default_transaction_read_only=on): kein Lauf Pending oder Running und kein Auftrag in der Klärung (State Analyzing, der
+#      Klärer ruft das Gateway, bevor es einen Lauf gibt). Ein laufender Auftrag verlöre beim Austausch seinen Modellaufruf.
+#      Die erste Prüfung steht vor dem Bauen (spart den Neubau), die zweite unmittelbar vor `compose up`. Ist etwas offen oder
+#      die Zahl nicht lesbar, wird nicht gebaut bzw. der Container nicht ausgetauscht (dann $IMAGE:latest zurückgetaggt) und die
+#      Nacht wie oben als ausgesetzt beendet. Gelesen wird nur die Kennzeile `#open-runs <Läufe> <Aufträge>`; weitere Zeilen von
+#      psql (etwa eine Warnung zur Sortierreihenfolge) stören nicht. Damit hängt das Update des Gateways daran, dass der
+#      Postgres-Container von Geef.Atelier antwortet. Es wird nicht gewartet und nichts nach Uhrzeit entschieden: Der nächste
+#      Lauf prüft den Zustand neu. FORCE=1 hebt die Prüfungen nicht auf. Der Rollback nach einem Fehlschlag tauscht ohne sie
+#      zurück, weil das neue Gateway dann nicht trägt.
 #   2. Ruhe abwarten (keine laufenden claude/codex/gemini-Prozesse im Container, höchstens WAIT_QUIET_SECONDS), sonst diese Nacht
 #      den Container-Teil überspringen.
 #   3. Vor dem Build die Image-ID des LAUFENDEN Containers erfassen (`docker inspect -f '{{.Image}}'`) und genau diese ID als
@@ -476,28 +480,32 @@ cli_proxy_tree_clean() {
   return 1
 }
 
-# Liest rein lesend, ob in Geef.Atelier ein Lauf wartet oder läuft. Setzt RUNS_PROBLEM (leer = kein offener Lauf, sonst Grund
-# für Log und Meldung). Rückgabe 0 = kein offener Lauf, 1 = offene Läufe oder Zahl nicht lesbar (fail-closed). Es wird nicht
-# gewartet.
+# Liest rein lesend, ob Geef.Atelier das Gateway braucht: wartende oder laufende Läufe und Aufträge in der Klärung. Setzt
+# RUNS_PROBLEM (leer = nichts offen, sonst Grund für Log und Meldung). Rückgabe 0 = nichts offen, 1 = offene Arbeit oder
+# Zahlen nicht lesbar (fail-closed). Gelesen wird nur die eine Kennzeile, Zusatzzeilen von psql werden übergangen. Es wird
+# nicht gewartet.
 atelier_runs_check() {
-  local sql out rc=0
+  local sql out line rc=0 runs intake
   RUNS_PROBLEM=""
-  sql="select '#open-runs ' || count(*) from \"Runs\" where \"Status\" in ('Pending', 'Running')"
+  sql="select '#open-runs ' || (select count(*) from \"Runs\" where \"Status\" in ('Pending', 'Running'))
+       || ' ' || (select count(*) from \"Orders\" where \"State\" = 'Analyzing')"
   out=$(docker exec "$PG_CONTAINER" sh -c 'PGOPTIONS="-c default_transaction_read_only=on" psql -X -q -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$1"' sh "$sql" 2>&1) || rc=$?
   if (( rc != 0 )); then
     RUNS_PROBLEM="offene Atelier-Läufe nicht prüfbar (Exit $rc: $(head -1 <<< "$out" | cut -c1-160))"; return 1
   fi
-  if [[ ! $out =~ ^\#open-runs\ ([0-9]+)$ ]]; then
+  line=$(grep -xE '#open-runs [0-9]+ [0-9]+' <<< "$out")
+  if [[ ! $line =~ ^\#open-runs\ ([0-9]+)\ ([0-9]+)$ ]]; then
     RUNS_PROBLEM="offene Atelier-Läufe nicht prüfbar (unerwartete Antwort: $(head -1 <<< "$out" | cut -c1-80))"; return 1
   fi
-  if [[ ${BASH_REMATCH[1]} != 0 ]]; then
-    RUNS_PROBLEM="${BASH_REMATCH[1]} Atelier-Lauf/Läufe Pending oder Running"; return 1
+  runs=${BASH_REMATCH[1]} intake=${BASH_REMATCH[2]}
+  if [[ $runs != 0 || $intake != 0 ]]; then
+    RUNS_PROBLEM="$runs Atelier-Lauf/Läufe Pending oder Running, $intake Auftrag/Aufträge in der Klärung"; return 1
   fi
   return 0
 }
 
 # Letzte Prüfung zwischen Build und `compose up`: Der gebaute Stand muss noch der geprüfte sein, und in Geef.Atelier darf
-# kein Lauf offen sein. Sonst kein Austausch, $IMAGE:latest zurück auf das laufende Image. Kehrt nur zurück, wenn der
+# nichts offen sein. Sonst kein Austausch, $IMAGE:latest zurück auf das laufende Image. Kehrt nur zurück, wenn der
 # Austausch erlaubt ist.
 guard_before_swap() {
   local problem
@@ -661,6 +669,12 @@ main() {
   fi
 
   BEFORE=$(models_snapshot)
+
+  if ! atelier_runs_check; then
+    log "Image-Neubau ausgesetzt (vor dem Bauen): $RUNS_PROBLEM"
+    alarm "Image-Neubau ausgesetzt ($SUMMARY): $RUNS_PROBLEM. Der laufende Container bleibt unverändert, der nächste Lauf prüft neu. Der Host-Abgleich läuft weiter, Details $LOG"
+    finish 0 ausgesetzt
+  fi
 
   PREV_TAG="prev-$TS-selfupdate"
   RUNNING_ID=$(docker inspect -f '{{.Image}}' "$CONTAINER" 2>/dev/null | head -1)

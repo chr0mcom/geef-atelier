@@ -29,6 +29,10 @@ Diese Prüfungen betrachten nur Läufe mit Prüfrunden (`"CrewTemplateName" = 'r
 | `style-credit` | **sofort beim ersten Lauf** mit `style.no_credit`. Die Meldung nennt „Guthaben“. Entwarnung erst, wenn danach ein Lauf das Lektorat angewendet hat (auch teilweise oder unverändert) | der jüngste Lauf mit einem der beiden Merkmale |
 | `review-data` | die Abfrage scheitert oder ihr die Kennzeile `#watch-review-ok` fehlt. Dann bleiben die fünf Prüfungen darüber unberührt: Offene Alarme bleiben offen, nichts gilt als ok | – |
 
+Gespeicherte Berichte liest die Abfrage nur für eine feste, kleine Zahl der neuesten Läufe (je `REPEAT_RUNS` für die beiden Reihen, für die Entwarnung beim Guthaben höchstens 50 Läufe nach dem letzten ohne Guthaben), damit sie nicht mit der Zahl der Läufe wächst und ein einzelner unlesbarer alter Bericht die Prüfungen nicht anhält.
+
+**Zusammenspiel mit dem Selfupdate:** `scripts/cli-proxy-selfupdate.sh` baut und tauscht das Gateway nur, wenn eine lesende Abfrage zeigt, dass kein Lauf `Pending` oder `Running` und kein Auftrag in der Klärung (`Analyzing`) ist; geprüft wird vor dem Bauen und noch einmal vor dem Tausch. Damit hängt das Update des Gateways daran, dass der Postgres-Container von Atelier antwortet: Antwortet er nicht, wird nicht getauscht, und jeder Lauf des Skripts meldet das.
+
 **Guthaben:** Ist das OpenRouter-Guthaben aufgebraucht, liefert Atelier weiter Texte, nur ohne das Abschluss-Lektorat. Von selbst fällt das nur an der Warnung am Ergebnis auf; deshalb meldet `style-credit` schon beim ersten Mal. Nach dem Auffüllen schließt sich der Alarm mit dem nächsten Lauf, der das Lektorat ausführt.
 
 Jede Prüfung kennt drei Ergebnisse: **ok**, **Problem** und **unklar**. Unklar heißt, dass sich die Daten nicht lesen ließen:

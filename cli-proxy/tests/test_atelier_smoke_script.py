@@ -404,8 +404,17 @@ def test_a_failed_style_edit_still_reports_versions_calls_and_duration(sandbox, 
     assert " nach " in r.stdout and "Fassungen 2 (geliefert 2), 12 Modellaufrufe" in r.stdout
 
 
-def test_default_timeout_is_2700_seconds():
-    assert 'cfg.get("ATELIER_SMOKE_TIMEOUT", "2700")' in SCRIPT.read_text(encoding="utf-8")
+def test_default_timeout_is_above_the_longest_run():
+    settings = json.loads((SCRIPT.parents[1] / "src" / "Geef.Atelier.Web" / "appsettings.json").read_text(encoding="utf-8-sig"))
+    hours, minutes, seconds = (int(part) for part in settings["Review"]["RunTimeLimit"].split(":"))
+    assert 'cfg.get("ATELIER_SMOKE_TIMEOUT", "3900")' in SCRIPT.read_text(encoding="utf-8")
+    assert 3900 >= hours * 3600 + minutes * 60 + seconds + 600
+
+
+def test_the_request_asks_for_no_wordy_tone():
+    text = SCRIPT.read_text(encoding="utf-8")
+    request = text[text.index("REQUEST = ("):text.index("VERBOSE = ")]
+    assert "wortreich" not in request and "feierlich" not in request
 
 
 @pytest.mark.parametrize(

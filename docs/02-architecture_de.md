@@ -596,9 +596,10 @@ Wiederherstellung: `scripts/restore-backup.sh <datei.sql.gz>`. Hochgeladene Orig
 4. Nach jedem Deploy `scripts/atelier-smoke.sh` ausführen ([`ops/atelier-smoke.md`](ops/atelier-smoke.md)).
 
 Das nächtliche Selbst-Update des cli-proxy (`scripts/cli-proxy-selfupdate.sh`) baut nur aus dem committeten Stand; bei nicht
-committeten Änderungen unter `cli-proxy/` pausiert es und schickt einen Alarm, statt zu bauen (D-067). Das laufende Gateway tauscht es nur aus, wenn eine lesende
-Abfrage keinen Lauf `Pending` oder `Running` zeigt; sonst wird das gebaute Image verworfen, und der nächste Lauf des Skripts
-versucht es erneut (D-093).
+committeten Änderungen unter `cli-proxy/` pausiert es und schickt einen Alarm, statt zu bauen (D-067). Gebaut und getauscht wird das laufende Gateway nur, wenn eine lesende
+Abfrage keinen Lauf `Pending` oder `Running` und keinen Auftrag in der Klärung zeigt, geprüft vor dem Bauen und vor dem Tausch;
+sonst bleibt das Gateway, und der nächste Lauf des Skripts versucht es erneut (D-093). Antwortet die Datenbank von Atelier
+nicht, wird ebenfalls nicht getauscht.
 
 ### Modell-Katalog für CLI-Provider (D-064)
 

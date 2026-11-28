@@ -8,10 +8,12 @@
 #      Zugriffstoken. Zugangsdaten nur aus der Datei $ATELIER_SMOKE_ENV
 #      (Standard .smoke.env im Wurzelverzeichnis des Repositorys, Modus 0600, gitignored). Werte werden nie ausgegeben.
 #   3. Auftrag über den MCP-Endpunkt (/mcp, Werkzeug submit_order, Standardweg): eine kurze Rundmail an einen erfundenen
-#      Verein, absichtlich wortreich formuliert, damit das Abschluss-Lektorat etwas zu streichen hat. Stellt Atelier
+#      Verein; der Auftragstext ist selbst wortreich, verlangt aber keinen wortreichen Ton (ein solcher Wunsch würde zu
+#      einem Kriterium, gegen das das Abschluss-Lektorat beim Streichen verstieße). Stellt Atelier
 #      Rückfragen (state needs_input), überspringt das Skript sie mit answer_order(skip=true).
 #   4. Warten mit get_order_status (waitSeconds), bis done gesetzt ist und ein outcome vorliegt (der Text ist erst mit
-#      gesetztem outcome endgültig), höchstens ATELIER_SMOKE_TIMEOUT Sekunden.
+#      gesetztem outcome endgültig), höchstens ATELIER_SMOKE_TIMEOUT Sekunden. Die Vorgabe (3900) liegt über der längsten
+#      Laufzeit eines Auftrags (Review:RunTimeLimit, 55 Minuten), mit Platz für Klärung und Warteschlange davor.
 #   5. Erst dann get_order_result lesen und prüfen: bestanden nur, wenn outcome Converged oder DeliveredWithOpenPoints ist,
 #      ein Text vorliegt, das Ergebnis die Prüfrunden enthält (review), das Abschluss-Lektorat angewendet wurde
 #      (review.styleEdit = applied) und der gelieferte Text weniger Wörter hat als der geprüfte vor dem Lektorat.
@@ -79,8 +81,7 @@ REQUIRED = ("ATELIER_SMOKE_USER", "ATELIER_SMOKE_PASSWORD", "ATELIER_SMOKE_CLIEN
 REQUEST = (
     "Es ist ja bekanntlich in der heutigen schnelllebigen Zeit wichtiger denn je, miteinander im Gespräch zu bleiben. "
     "Schreibe mir deshalb bitte eine rundum gelungene und herzliche Rundmail an die Mitglieder unseres erfundenen "
-    "Gartenvereins Sonnenhang, gern in dem feierlichen, wortreichen Ton solcher Rundschreiben, mit einer Einstimmung und "
-    "einem Schlusswort. Die Fakten: Arbeitseinsatz am Samstag, 14. Juni, um 10 Uhr am Vereinshaus, Handschuhe mitbringen, "
+    "Gartenvereins Sonnenhang, mit einer Einstimmung und einem Schlusswort. Die Fakten: Arbeitseinsatz am Samstag, 14. Juni, um 10 Uhr am Vereinshaus, Handschuhe mitbringen, "
     "Rückmeldung bis zum 10. Juni an Frau Berger."
 )
 VERBOSE = os.environ.get("ATELIER_SMOKE_VERBOSE") == "1"
@@ -136,7 +137,7 @@ if _base.scheme == "http" and _host not in ALLOWED_HTTP_HOSTS:
            f"das Passwort ginge im Klartext über das Netz. http:// ist nur für {', '.join(ALLOWED_HTTP_HOSTS)} erlaubt, "
            "sonst https:// verwenden.", 2)
 try:
-    TIMEOUT = int(cfg.get("ATELIER_SMOKE_TIMEOUT", "2700"))
+    TIMEOUT = int(cfg.get("ATELIER_SMOKE_TIMEOUT", "3900"))
     WAIT = min(50, max(0, int(cfg.get("ATELIER_SMOKE_WAIT", "25"))))
     POLL = max(0, int(cfg.get("ATELIER_SMOKE_POLL", "2")))
 except ValueError:

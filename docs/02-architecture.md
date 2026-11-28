@@ -585,9 +585,10 @@ Uploaded originals live on the volume `geef-atelier-sources`, outside the databa
 4. After every deploy, run `scripts/atelier-smoke.sh` ([`ops/atelier-smoke.md`](ops/atelier-smoke.md)).
 
 The nightly cli-proxy self-update (`scripts/cli-proxy-selfupdate.sh`) builds only from the committed state; with
-uncommitted changes under `cli-proxy/` it pauses and sends an alarm instead of building (D-067). It replaces the running
-gateway only when a read-only query shows no run `Pending` or `Running`; otherwise the built image is discarded and the next run
-of the script tries again (D-093).
+uncommitted changes under `cli-proxy/` it pauses and sends an alarm instead of building (D-067). It builds and replaces
+the running gateway only when a read-only query shows no run `Pending` or `Running` and no order still being clarified, checked
+before the build and before the swap; otherwise the gateway stays and the next run of the script tries again (D-093). If the
+database of Atelier does not answer, nothing is replaced either.
 
 ### Model catalog for CLI providers (D-064)
 

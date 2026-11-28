@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Geef.Atelier.Core.Domain;
 using Geef.Atelier.Core.Domain.Crew;
+using Geef.Atelier.Core.Domain.Orders;
 using Geef.Atelier.Core.Domain.Reports;
 using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Warnings;
@@ -47,19 +48,21 @@ public sealed class OperationScriptQueryTests(PostgresFixture fixture)
     }
 
     [Fact]
-    public async Task The_update_query_counts_exactly_the_runs_that_wait_or_run()
+    public async Task The_watch_query_closes_the_credit_case_after_a_later_applied_edit_and_ignores_reports_it_does_not_need()
     {
-        var query = await QueryOfAsync("cli-proxy-selfupdate.sh", "atelier_runs_check", "#open-runs 0");
-        var before = Count(await QueryAsync(query));
-        var runs = new[]
-        {
-            Run(RunStatus.Pending, null, null), Run(RunStatus.Running, null, null), Run(RunStatus.Completed, Newest, null),
-            Run(RunStatus.Failed, Newest, null), Run(RunStatus.Aborted, Newest, null),
-        };
-        await AddAsync(runs, []);
+        var noCredit = Run(RunStatus.Completed, Newest.AddMinutes(11), Report(StylePassState.NotApplied));
+        var applied = Run(RunStatus.Completed, Newest.AddMinutes(12), Report(StylePassState.PartlyApplied));
+        var recent = Enumerable.Range(13, 3).Select(m => Run(RunStatus.Completed, Newest.AddMinutes(m), Report(StylePassState.Applied))).ToList();
+        var unreadable = Run(RunStatus.Completed, Newest.AddMinutes(-100_000), "not json");
+        RunEntity[] runs = [noCredit, applied, .. recent, unreadable];
+        await AddAsync(runs, [Warning(noCredit, RunWarningCodes.StyleNoCredit)]);
         try
         {
-            Assert.Equal(before + 2, Count(await QueryAsync(query)));
+            var rows = await QueryAsync(await QueryOfAsync("atelier-watch.sh", "load_review_rows", "#watch-review-ok"));
+
+            Assert.Contains($"credit|{Short(noCredit)}|applied", rows);
+            Assert.Equal(3, rows.Count(r => r.StartsWith("done|", StringComparison.Ordinal)));
+            Assert.Equal(3, rows.Count(r => r.StartsWith("ended|", StringComparison.Ordinal)));
         }
         finally
         {
@@ -67,8 +70,43 @@ public sealed class OperationScriptQueryTests(PostgresFixture fixture)
         }
     }
 
-    private static int Count(IReadOnlyList<string> rows) =>
-        int.Parse(Assert.Single(rows)["#open-runs ".Length..], System.Globalization.CultureInfo.InvariantCulture);
+    [Fact]
+    public async Task The_update_query_counts_exactly_the_runs_that_wait_or_run()
+    {
+        var query = await QueryOfAsync("cli-proxy-selfupdate.sh", "atelier_runs_check", "#open-runs 0 0");
+        var before = Count(await QueryAsync(query));
+        var runs = new[]
+        {
+            Run(RunStatus.Pending, null, null), Run(RunStatus.Running, null, null), Run(RunStatus.Completed, Newest, null),
+            Run(RunStatus.Failed, Newest, null), Run(RunStatus.Aborted, Newest, null),
+        };
+        var orders = new[] { Order(OrderState.Analyzing), Order(OrderState.NeedsInput), Order(OrderState.Ready) };
+        await AddAsync(runs, []);
+        await using (var db = fixture.NewContext())
+        {
+            db.Orders.AddRange(orders);
+            await db.SaveChangesAsync();
+        }
+        try
+        {
+            Assert.Equal((before.Runs + 2, before.Intake + 1), Count(await QueryAsync(query)));
+        }
+        finally
+        {
+            await RemoveAsync(runs);
+            await using var db = fixture.NewContext();
+            var ids = orders.Select(o => o.Id).ToList();
+            await db.Orders.Where(o => ids.Contains(o.Id)).ExecuteDeleteAsync();
+        }
+    }
+
+    private static (int Runs, int Intake) Count(IReadOnlyList<string> rows)
+    {
+        var parts = Assert.Single(rows).Split(' ');
+        Assert.Equal("#open-runs", parts[0]);
+        return (int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture),
+            int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture));
+    }
 
     private static string Short(RunEntity run) => run.Id.ToString()[..8];
 
@@ -85,6 +123,12 @@ public sealed class OperationScriptQueryTests(PostgresFixture fixture)
         CompletedAt = completed,
         CrewTemplateName = template,
         ReportJson = report,
+    };
+
+    private static OrderEntity Order(OrderState state) => new()
+    {
+        Id = Guid.NewGuid(), CreatedByUser = "query-user", RequestText = "A note.", State = state, Entry = OrderEntry.Web,
+        CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
     };
 
     private static RunWarningEntity Warning(RunEntity run, string code) => new()
