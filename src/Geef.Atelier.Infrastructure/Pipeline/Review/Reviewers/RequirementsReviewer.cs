@@ -65,7 +65,7 @@ internal sealed class RequirementsReviewer(
                 throw new ReviewUnavailableException($"The requirements review could not be completed ({answer.ErrorCode}).");
 
             var outcome = FindingAcceptance.FromRequirements(answer.Value, rubric, draft, material,
-                scoped.Scope == FactCheckScope.Full, iteration);
+                scoped.Scope == FactCheckScope.Full, iteration, constraints.Length ?? rubric.Length?.Band);
             ledger.SetRubric(outcome.Rubric);
             var recorded = ledger.RecordReview(new ReviewRecord(iteration, Name, FindingSource.Requirements, ReviewerState.Answered, model,
                 outcome.Findings, outcome.Verdicts, ReviewerResults.AskedAbout(outcome.Earlier, earlier), outcome.Counters));

@@ -12,7 +12,7 @@ namespace Geef.Atelier.Infrastructure.Pipeline.Review.Reviewers;
 internal static class RequirementsReviewPrompts
 {
     /// <summary>Version of prompt and schema.</summary>
-    public const string Version = "requirements-2";
+    public const string Version = "requirements-3";
 
     /// <summary>Output limit of the call.</summary>
     public const int MaxTokens = 6_144;
@@ -31,7 +31,7 @@ internal static class RequirementsReviewPrompts
         - "violated": the text does not do it. Then either copy the exact passage that breaks the criterion into "text_quote" (word for word, at most two sentences), or, when something required is absent, say in "missing" exactly what is absent and where it would belong. Before you call something missing, look for it again in other words: a required point made in different wording is met. Something the files answer and the text uses is not missing.
         - "unclear": the text does not let you decide. Say in "why" what you would need to know.
 
-        Judge each criterion on its own. A text can be good and still violate a criterion; a text can be dull and meet every one. Do not lower a verdict because you would have written it differently. Do not judge anything listed under <checked_by_code>. Where a criterion is about length or speaking time, use the numbers in <length>; do not estimate.
+        Judge each criterion on its own. A text can be good and still violate a criterion; a text can be dull and meet every one. Do not lower a verdict because you would have written it differently. Do not judge anything listed under <checked_by_code>. Code checks the length of the whole text: never report it, neither as a verdict nor under "extra". Where a criterion is about the length of a part of the text, use the numbers in <length>; do not estimate.
 
         "extra": if the request contains an explicit instruction that is not in the list and the text clearly breaks it, report it with the exact words of the instruction in "requirement_quote". At most three.
 
@@ -79,7 +79,7 @@ internal static class RequirementsReviewPrompts
     {
         var prompt = new StringBuilder();
         MaterialBlock.Append(prompt, material, ReviewPromptText.Defuse, change);
-        prompt.Append(ReviewPromptText.CheckedByCode(constraints));
+        prompt.Append(ReviewPromptText.CheckedByCode(constraints, rubric.Length));
         prompt.Append(ReviewPromptText.Length(text, constraints, rubric.Length));
         prompt.Append(ReviewPromptText.Criteria(rubric.Criteria));
         prompt.Append("coverage: ").Append(coverage ? "yes" : "no").Append('\n');

@@ -181,6 +181,58 @@ public sealed class RubricRulesTests
         Assert.Equal("Rede von drei Minuten", length.Quote);
     }
 
+    [Theory]
+    [InlineData("minutes", 3d, "eine Rede von etwa 3 Minuten", "Es ist eine Rede von etwa 3 Minuten.", "eine Rede von etwa 3 Minuten")]
+    [InlineData("minutes", 3d, "etwa 3 Minuten", "Die Rede ist auf eine Sprechdauer von rund drei Minuten ausgelegt.", "etwa 3 Minuten")]
+    [InlineData("minutes", 3d, "about 3 minutes", "The speech takes about three minutes when read aloud.", "about 3 minutes")]
+    [InlineData("words", 150d, "höchstens 150 Wörter", "Der Text umfasst höchstens 150 Wörter.", "höchstens 150 Wörter")]
+    [InlineData("words", 150d, "höchstens 150 Wörter", "Die Länge bleibt bei höchstens 150 Wörtern.", null)]
+    public void A_criterion_that_only_repeats_the_derived_length_is_left_to_the_code(string unit, double max, string hint,
+        string requirement, string? quote)
+    {
+        var material = Material($"Bitte schreibe mir etwas für den Verein, {hint}, und danke dem Platzwart.");
+        var criteria = new[]
+        {
+            new ProposedCriterion(quote is null ? "derived" : "explicit", requirement, quote),
+            new ProposedCriterion("explicit", "Dem Platzwart wird gedankt.", "danke dem Platzwart"),
+        };
+
+        var rubric = Verify(Proposed(criteria, new ProposedLengthHint(unit, null, max, hint)), material: material);
+
+        Assert.NotNull(rubric.Length);
+        Assert.Equal(["Dem Platzwart wird gedankt."], rubric.Criteria.Select(c => c.Requirement));
+        Assert.Equal(1, rubric.Dropped);
+    }
+
+    [Fact]
+    public void A_criterion_that_only_repeats_a_length_rule_of_the_request_is_left_to_the_code()
+    {
+        var material = Material("Schreibe eine Einladung, höchstens 150 Wörter.");
+        var constraints = MaxWords(150, "höchstens 150 Wörter");
+
+        var rubric = Verify(Proposed([new ProposedCriterion("explicit", "Die Einladung ist höchstens 150 Wörter lang.", "höchstens 150 Wörter")]),
+            constraints, material: material);
+
+        Assert.Empty(rubric.Criteria);
+    }
+
+    [Theory]
+    [InlineData("Die Rede dankt dem Platzwart und dauert etwa 3 Minuten.")]
+    [InlineData("Der Teil über die Kuchenspende ist höchstens 50 Wörter lang.")]
+    [InlineData("Die Einleitung dauert höchstens eine Minute.")]
+    [InlineData("Die Rede ist kurzweilig.")]
+    [InlineData("Der Anhang hat höchstens 2 Seiten.")]
+    [InlineData("Jeder Absatz hat höchstens 150 Wörter.")]
+    public void A_criterion_that_says_more_than_the_checked_length_stays(string requirement)
+    {
+        var material = Material($"Eine Rede von etwa 3 Minuten. {requirement}");
+
+        var rubric = Verify(Proposed([new ProposedCriterion("explicit", requirement, requirement)],
+            new ProposedLengthHint("minutes", 3, 3, "Rede von etwa 3 Minuten")), material: material);
+
+        Assert.Equal([requirement], rubric.Criteria.Select(c => c.Requirement));
+    }
+
     [Fact]
     public void The_assumption_reads_as_one_sentence_in_the_report()
     {

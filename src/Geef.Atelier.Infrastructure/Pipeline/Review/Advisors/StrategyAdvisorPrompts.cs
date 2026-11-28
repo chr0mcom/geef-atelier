@@ -13,7 +13,7 @@ namespace Geef.Atelier.Infrastructure.Pipeline.Review.Advisors;
 internal static class StrategyAdvisorPrompts
 {
     /// <summary>Version of prompt and schema.</summary>
-    public const string Version = "rubric-3";
+    public const string Version = "rubric-4";
 
     /// <summary>Output limit of the call.</summary>
     public const int MaxTokens = 4_096;
@@ -30,12 +30,12 @@ internal static class StrategyAdvisorPrompts
            - "explicit": something the person asked for in so many words: content to include, things to leave out, an order, a form, a tone, an audience, a figure or date that must appear. Copy the exact words from the material into "quote". Without an exact quote a criterion is not explicit.
            - "derived": something this kind of text needs in order to do its job for this reader although nobody said so. At most four, and only what a competent editor of such texts would insist on. A derived criterion never blocks the text on its own.
            - "forbids": true when the criterion forbids something, so that the text meets it by leaving that out; otherwise false.
-           Write one checkable sentence per criterion: a reviewer must be able to answer "met" or "violated" by pointing at the text. No criterion about style, wording or quality in general. Do not repeat the rules listed under <checked_by_code>; code checks those exactly.
+           Write one checkable sentence per criterion: a reviewer must be able to answer "met" or "violated" by pointing at the text. No criterion about style, wording or quality in general. Do not repeat the rules listed under <checked_by_code>; code checks those exactly. No criterion about the length or speaking time of the whole text either: what you put into "length_hint" is checked by code alone.
            At most 12 criteria, explicit ones first.
 
         3. A pre-mortem. Assume the text was delivered and failed for this reader. Name the most likely reasons, at most three, specific to this job.
 
-        4. Advice to the writer: at most five short, concrete points that follow from 1 to 3. No general writing advice.
+        4. Advice to the writer: at most five short, concrete points that follow from 1 to 3. No general writing advice. Never propose wording: no example sentences or phrases. Advice never changes, weakens or reinterprets what the request asks for, or when something is due. Something to be brought, paid or sent by a date stays exactly that, due by that date; it does not become something to announce or sign up for.
 
         Also:
         - "structure_fixed": true when the request fixes the outline or the headings.

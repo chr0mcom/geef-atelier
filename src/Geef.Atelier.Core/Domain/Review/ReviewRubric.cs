@@ -141,6 +141,12 @@ public static partial class RubricRules
 
         dropped += explicitCriteria.RemoveAll(c => RepeatsRule(c.Quote, constraints));
         dropped += derived.RemoveAll(c => RepeatsRule(c.Requirement, constraints));
+        var derivedLength = constraints.Length is null ? Derive(proposed.LengthHint, sources, options) : null;
+        if ((constraints.Length ?? derivedLength?.Band) is { } checkedLength)
+        {
+            dropped += explicitCriteria.RemoveAll(c => LengthStatements.RepeatsCheckedLength(c.Requirement, c.Quote, checkedLength));
+            dropped += derived.RemoveAll(c => LengthStatements.RepeatsCheckedLength(c.Requirement, c.Quote, checkedLength));
+        }
 
         var room = MaxCriteria - fixedCriteria.Count;
         var takenExplicit = explicitCriteria.Take(room).ToList();
@@ -153,8 +159,7 @@ public static partial class RubricRules
 
         var textsorte = OneLine(proposed.LektoratTextsorte);
         return new ReviewRubric(OneLine(proposed.TextType), textsorte.Length == 0 ? null : textsorte, OneLine(proposed.Reader),
-            OneLine(proposed.Purpose), criteria, proposed.StructureFixed,
-            constraints.Length is null ? Derive(proposed.LengthHint, sources, options) : null,
+            OneLine(proposed.Purpose), criteria, proposed.StructureFixed, derivedLength,
             Lines(proposed.Risks, MaxRisks), Lines(proposed.Advice, MaxAdvice), RubricOrigin.Advisor, dropped);
     }
 

@@ -28,12 +28,17 @@ internal static partial class ReviewPromptText
     public static string OneLine(string? text) =>
         Defuse(string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
 
-    /// <summary>The block <c>&lt;checked_by_code&gt;</c>: the rules of the request that code checks exactly.</summary>
-    public static string CheckedByCode(OrderConstraints constraints)
+    /// <summary>
+    /// The block <c>&lt;checked_by_code&gt;</c>: the rules of the request that code checks exactly, with the band derived from a length
+    /// the request gives in another way (<paramref name="derived"/>), when there is one.
+    /// </summary>
+    public static string CheckedByCode(OrderConstraints constraints, DerivedLength? derived = null)
     {
         var lines = new List<string>();
         if (constraints.Length is { } length)
             lines.Add($"- length: \"{OneLine(length.Quote)}\"");
+        else if (derived is not null)
+            lines.Add($"- length: \"{OneLine(derived.Quote)}\" ({OneLine(derived.Describe())})");
         if (constraints.Language is { } language)
             lines.Add($"- language: {DraftCheckEvaluator.LanguageName(language)}");
         if (constraints.ForbidPlaceholders)

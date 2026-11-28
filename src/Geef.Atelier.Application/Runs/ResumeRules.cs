@@ -52,18 +52,17 @@ public static class ResumeRules
 
     /// <summary>
     /// True when <paramref name="run"/> only has to catch up the final style edit of <paramref name="parent"/>, so that its text is not
-    /// checked again: it asks for no change, it starts from exactly the delivered text of <paramref name="parent"/>, and the report of
-    /// <paramref name="parent"/> has review rounds whose style edit was not applied for another reason than being switched off.
-    /// Without a readable report the run goes through all rounds.
+    /// checked again: it asks for no change, it starts from exactly the delivered text of <paramref name="parent"/>, and the missing
+    /// style edit is the only defect of <paramref name="parent"/> (<see cref="MissesOnlyTheStyleEdit"/>). A run with open points, or
+    /// one whose checks could not all be carried out, or without a readable report goes through all rounds again.
     /// </summary>
     public static bool CatchesUpStyleEditOnly(this RunEntity run, RunEntity parent) =>
         string.IsNullOrWhiteSpace(run.RevisionHint)
         && run.ParentRunId == parent.Id
-        && !string.IsNullOrWhiteSpace(parent.FinalText)
         && string.Equals(run.SeedDraftText, parent.FinalText, StringComparison.Ordinal)
-        && StyleEditCanBeCaughtUp(parent.ReportJson);
+        && parent.MissesOnlyTheStyleEdit();
 
     private static bool StyleEditCanBeCaughtUp(string? reportJson) =>
-        RunReportJson.TryParse(reportJson)?.Review?.Style is { State: StylePassState.NotApplied } style
+        RunReportJson.TryParse(reportJson)?.Review is { FullyChecked: true, Open.Count: 0, Style: { State: StylePassState.NotApplied } style }
         && !string.Equals(style.Reason, StylePassReasons.SwitchedOff, StringComparison.Ordinal);
 }

@@ -139,9 +139,13 @@ public static partial class FindingAcceptance
         return findings;
     }
 
-    /// <summary>The findings and verdicts from the answer of the requirements review about <paramref name="text"/>.</summary>
+    /// <summary>
+    /// The findings and verdicts from the answer of the requirements review about <paramref name="text"/>.
+    /// <paramref name="checkedLength"/> is the length code checks (a rule of the request or the derived band); an <c>extra</c> entry
+    /// that only repeats it is left out, because code alone judges it.
+    /// </summary>
     public static RequirementsOutcome FromRequirements(RequirementsAnswer answer, ReviewRubric rubric, string text,
-        FactMaterial material, bool filesIncluded, int round)
+        FactMaterial material, bool filesIncluded, int round, LengthConstraint? checkedLength = null)
     {
         ArgumentNullException.ThrowIfNull(answer);
         ArgumentNullException.ThrowIfNull(rubric);
@@ -159,7 +163,8 @@ public static partial class FindingAcceptance
                 : new CriterionVerdict(criterion.Id, CriterionVerdictValues.NotJudged, null));
         }
 
-        var extended = AddExtra(answer.Extra ?? [], rubric, text, material, filesIncluded, round, findings, verdicts, tally);
+        var extended = AddExtra(answer.Extra ?? [], rubric, text, material, filesIncluded, round, checkedLength ?? rubric.Length?.Band,
+            findings, verdicts, tally);
         AddCoverage(answer.Coverage ?? [], material, round, findings, tally);
 
         return new RequirementsOutcome(extended, findings, verdicts, EarlierStates(answer.Earlier, text, tally), tally.ToCounters());
@@ -324,7 +329,8 @@ public static partial class FindingAcceptance
             criterionId is not null ? $"requirements:{criterionId}" : CheckKeys.Fingerprint(FindingSource.Requirements, code, passage ?? excerpt ?? missing));
 
     private static ReviewRubric AddExtra(IReadOnlyList<ProposedExtraRequirement> extra, ReviewRubric rubric, string text,
-        FactMaterial material, bool filesIncluded, int round, List<ReviewFinding> findings, List<CriterionVerdict> verdicts, Tally tally)
+        FactMaterial material, bool filesIncluded, int round, LengthConstraint? checkedLength, List<ReviewFinding> findings,
+        List<CriterionVerdict> verdicts, Tally tally)
     {
         if (extra.Count == 0)
             return rubric;
@@ -359,7 +365,8 @@ public static partial class FindingAcceptance
                 continue;
             }
 
-            if (criteria.Any(c => c.Quote is not null && Same(c.Quote, quote)))
+            if (criteria.Any(c => c.Quote is not null && Same(c.Quote, quote))
+                || checkedLength is not null && LengthStatements.IsOnlyThisLength(quote, checkedLength))
             {
                 tally.Dropped++;
                 continue;

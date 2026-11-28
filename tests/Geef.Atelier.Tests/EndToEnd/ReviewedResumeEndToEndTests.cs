@@ -112,6 +112,44 @@ public sealed class ReviewedResumeEndToEndTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task A_run_with_open_points_whose_style_edit_failed_goes_through_the_rounds_again()
+    {
+        await using var host = await StartAsync(postgres);
+        host.Script.SetResponder(ScriptedRole.RequirementsReview, call => call.EarlierIds() is { Count: > 0 } earlier
+            ? Requirements([Met("C1"), Violated("C2", "the closing point")], [.. earlier.Select(id => StillThere(id, "the closing point"))])
+            : null);
+        host.Script.Enqueue(ScriptedRole.StyleEditor, ScriptedAnswer.PaymentRequired());
+        var (_, first) = await host.OrderAsync(User);
+        Assert.Equal((RunStatus.Failed, (RunOutcome?)RunOutcome.DeliveredWithOpenPoints, StylePassState.NotApplied),
+            (first.Status, first.Outcome, first.Report().Review!.Style.State));
+        var before = host.Llm.Calls.Count;
+
+        var second = await ResumeAsync(host, first.Id);
+
+        var roles = host.Roles(before);
+        Assert.Contains(LlmRole.RequirementsReview, roles);
+        Assert.Contains(LlmRole.ReaderReview, roles);
+        Assert.Null(second.Report().Review!.CheckedInVersion);
+    }
+
+    [Fact]
+    public async Task A_run_that_was_not_fully_checked_asks_the_missing_check_again_on_resume()
+    {
+        await using var host = await StartAsync(postgres);
+        host.Script.SetResponder(ScriptedRole.RequirementsReview, _ => ScriptedAnswer.Error(500));
+        host.Script.Enqueue(ScriptedRole.StyleEditor, ScriptedAnswer.PaymentRequired());
+        var (_, first) = await host.OrderAsync(User);
+        Assert.False(first.Report().Review!.FullyChecked);
+        host.Script.SetResponder(ScriptedRole.RequirementsReview, _ => Requirements([Met("C1"), Met("C2")]));
+        var before = host.Llm.Calls.Count;
+
+        var second = await ResumeAsync(host, first.Id);
+
+        Assert.Contains(LlmRole.RequirementsReview, host.Roles(before));
+        Assert.True(second.Report().Review!.FullyChecked);
+    }
+
+    [Fact]
     public async Task A_completed_run_with_its_style_edit_is_not_resumable()
     {
         await using var host = await StartAsync(postgres);

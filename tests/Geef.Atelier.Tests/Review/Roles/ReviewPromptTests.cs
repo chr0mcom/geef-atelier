@@ -23,10 +23,10 @@ public sealed class ReviewPromptTests
     {
         Assert.Equal(
             [
-                "rubric-3 687E23D2D88C5536",
-                "requirements-2 00C654E7C737F196",
+                "rubric-4 A8E27893720A0E6F",
+                "requirements-3 71E45B1A35B2332B",
                 "reader-2 2996B18AB130BA8D",
-                "plan-2 1F2C5EC748F6AB16",
+                "plan-3 3A73D316A2C22C95",
             ],
             new[]
             {
@@ -68,6 +68,27 @@ public sealed class ReviewPromptTests
             if (node.TryGetProperty("items", out var items))
                 Check(items);
         }
+    }
+
+    [Fact]
+    public void Neither_advisor_may_propose_wording_or_reinterpret_what_is_asked()
+    {
+        Assert.Contains("Never propose wording: no example sentences or phrases. Advice never changes, weakens or reinterprets what the request asks for, or when something is due.",
+            StrategyAdvisorPrompts.System, StringComparison.Ordinal);
+        Assert.Contains("Never propose wording: no replacement sentences or phrases in \"do\"", IterationAdvisorPrompts.System, StringComparison.Ordinal);
+        Assert.Contains("A change never changes, weakens or reinterprets what the person asks for, or when something is due.",
+            IterationAdvisorPrompts.System, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_derived_length_is_listed_as_checked_by_code_and_never_judged_by_the_requirements_review()
+    {
+        var length = new DerivedLength(new LengthConstraint(LengthUnit.Words, 330, 450, "etwa 3 Minuten", LengthKind.FixedBand),
+            "at 110–150 words a minute", "etwa 3 Minuten");
+
+        Assert.Equal("<checked_by_code>\n- length: \"etwa 3 Minuten\" (taken as 330–450 words at 110–150 words a minute)\n</checked_by_code>\n",
+            ReviewPromptText.CheckedByCode(OrderConstraints.None, length));
+        Assert.Contains("Code checks the length of the whole text: never report it", RequirementsReviewPrompts.System, StringComparison.Ordinal);
     }
 
     [Fact]

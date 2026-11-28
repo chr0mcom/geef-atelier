@@ -32,6 +32,22 @@ public sealed class FindingAcceptanceTests
         new(id, verdict, evidence, quote, missing, "Begründung.");
 
     [Fact]
+    public void An_extra_entry_that_only_repeats_the_length_code_checks_is_left_out()
+    {
+        const string text = "Liebe Gäste, schön, dass ihr da seid.";
+        var length = new DerivedLength(new LengthConstraint(LengthUnit.Words, 330, 450, "eine Rede von etwa 3 Minuten",
+            LengthKind.FixedBand), "at 110–150 words a minute", "eine Rede von etwa 3 Minuten");
+        var rubric = new ReviewRubric("Rede", null, "Gäste", "Dank", [], false, length, [], [], RubricOrigin.Advisor);
+        var extra = new[] { new ProposedExtraRequirement("eine Rede von etwa 3 Minuten", "Liebe Gäste", null, "Viel zu kurz.") };
+
+        var outcome = FindingAcceptance.FromRequirements(new RequirementsAnswer([], extra, [], []), rubric, text,
+            Material("Bitte eine Rede von etwa 3 Minuten."), true, 1);
+
+        Assert.Empty(outcome.Findings);
+        Assert.Empty(outcome.Rubric.Criteria);
+    }
+
+    [Fact]
     public void Checks_add_the_derived_length_which_never_blocks()
     {
         var length = new DerivedLength(new LengthConstraint(LengthUnit.Words, 330, 450, "drei Minuten"), "at 110–150 words a minute", "drei Minuten");
