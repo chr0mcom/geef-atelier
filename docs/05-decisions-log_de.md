@@ -4163,7 +4163,8 @@ einem Protokoll je Lauf):
    Reparatur. Das folgt dem Urteil zum Kriterium, auch wenn die Meldung des Verstoßes nichts zitiert oder nur sinngemäß. Alles
    andere wird **insgesamt gewogen**: Jede Fassung bekommt über alle ihre Befunde einen Wert, mit 3 für jede nicht bestandene Prüfung
    und jedes verletzte verlangte Kriterium, 2 für jeden anderen offenen blockierenden Punkt und 1 für jeden Faktenpunkt. Ein
-   niedrigerer Wert wird angenommen; die neuen Punkte bleiben offen und gehen in die nächste Überarbeitung. Ein höherer Wert führt
+   niedrigerer Wert wird angenommen (außer bei mehr als zwei zusätzlichen Faktenpunkten, siehe „Bekannte Grenzen“);
+   die neuen Punkte bleiben offen und gehen in die nächste Überarbeitung. Ein höherer Wert führt
    zu einer Reparatur, wenn die Fassung eine Prüfung oder ein Kriterium behoben oder einen Punkt erledigt hat, und sonst zur
    Ablehnung. Bei gleichem Wert wird nur angenommen, wenn mindestens ein früherer Punkt als erledigt bestätigt ist, in geänderten
    Passagen kein neues ernstes Problem steht und es nicht mehr Faktenpunkte sind als vorher. Ausgeliefert wird immer die nach diesen
@@ -4270,7 +4271,7 @@ auch gegen das migrierte Schema.
 erledigt, wenn die gemeldete Passage nicht mehr dasteht, was nicht zeigt, dass der neue Wortlaut stimmt. Die Gewichte des Werts
 sind eine Entscheidung, keine Messwerte: Drei neue Faktenpunkte wiegen so viel wie eine verfehlte Vorgabe; unabhängig davon wird eine
 neue Fassung nie angenommen, wenn sie mehr als zwei Faktenpunkte mehr hat als die bisher beste (sie wird repariert oder
-abgelehnt). Die Zuordnung eines neuen Punkts zu
+abgelehnt), auch bei niedrigerem Wert. Die Zuordnung eines neuen Punkts zu
 geänderten Passagen setzt voraus, dass der Schreiber Unberührtes wörtlich lässt. Das Lektorat braucht OpenRouter; ohne Guthaben
 oder Schlüssel wird jeder Text ohne es geliefert, und das steht dabei. Sehr lange Texte, die in Stücken lektoriert werden, sind
 weniger getestet als kurze.

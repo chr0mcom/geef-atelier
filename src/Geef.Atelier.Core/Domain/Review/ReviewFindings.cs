@@ -297,7 +297,7 @@ public static partial class FindingAcceptance
         {
             case CriterionVerdictValues.Met:
             {
-                var evidence = QuoteMatcher.Locate(text, proposed.EvidenceQuote);
+                var evidence = QuoteMatcher.LocateEvidence(text, proposed.EvidenceQuote);
                 if (evidence.Found || criterion.Forbids)
                     return new CriterionVerdict(criterion.Id, CriterionVerdictValues.Met, evidence.Excerpt);
                 if (!string.IsNullOrWhiteSpace(proposed.EvidenceQuote))

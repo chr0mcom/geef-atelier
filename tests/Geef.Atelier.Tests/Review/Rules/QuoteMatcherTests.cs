@@ -36,29 +36,49 @@ public sealed class QuoteMatcherTests
     }
 
     private const string Speech =
-        "Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Dafür danke ich sehr.\n\n"
+        "Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Dafür danke ich der Stadt sehr.\n\n"
         + "Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.\n\nLicht an!";
 
     [Theory]
     [InlineData("Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.")]
     [InlineData("Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen. Die Stadt hat davon 30.000 Euro als Zuschuss gegeben.")]
     [InlineData("\"Die Stadt hat davon 30.000 Euro als Zuschuss gegeben.\"\nVon unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.")]
-    public void Finds_a_quote_that_joins_sentences_from_different_places_when_each_stands_word_for_word(string quote)
+    public void A_proof_may_join_whole_sentences_from_different_places(string quote)
     {
-        var hit = QuoteMatcher.Locate(Speech, quote);
+        var hit = QuoteMatcher.LocateEvidence(Speech, quote);
 
         Assert.True(hit.Found, quote);
         Assert.False(hit.Exact);
-        Assert.Contains("30.000 Euro", hit.Excerpt);
-        Assert.Contains("12.500 Euro", hit.Excerpt);
+        Assert.Contains("30.000 Euro als Zuschuss gegeben. … Von unseren", hit.Excerpt);
+        Assert.False(QuoteMatcher.Locate(Speech, quote).Found, "only a proof may join sentences");
     }
 
     [Theory]
     [InlineData("Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Von unseren Mitgliedern kamen 15.000 Euro als Spenden zusammen.")]
     [InlineData("Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Außerdem half der Landkreis mit einem Zuschuss.")]
-    [InlineData("Licht an! Dafür danke ich der Stadt.")]
-    public void Does_not_find_a_joined_quote_with_one_sentence_the_text_does_not_hold(string quote) =>
-        Assert.False(QuoteMatcher.Locate(Speech, quote).Found, quote);
+    [InlineData("Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen. Dafür danke ich der Stadt.")]
+    [InlineData("Davon 30.000 Euro als Zuschuss gegeben. Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.")]
+    [InlineData("Die Stadt hat davon 30.000 Euro als Zuschuss. Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.")]
+    public void A_proof_with_one_sentence_the_text_does_not_hold_whole_is_not_found(string quote) =>
+        Assert.False(QuoteMatcher.LocateEvidence(Speech, quote).Found, quote);
+
+    [Theory]
+    [InlineData("Das Abo kostet ca. 500 Euro pro Jahr.")]
+    [InlineData("Die Rede dauert max. 100 Wörter lang.")]
+    [InlineData("Wir treffen uns am 1. Juni im Hof.")]
+    [InlineData("Bitte bringt z. B. Kuchen für alle mit.")]
+    [InlineData("Fragen beantwortet Ihnen Dr. Maier gern persönlich.")]
+    public void A_proof_is_never_spliced_at_an_abbreviation_or_a_number(string quote)
+    {
+        const string text =
+            "Das Abo kostet ca. 300 Euro pro Monat. Ein Kurs kostet 500 Euro pro Jahr.\n\n"
+            + "Die Rede dauert max. 3 Minuten. Der Brief hat 100 Wörter lang zu sein.\n\n"
+            + "Wir treffen uns am 1. Mai oben im alten Rathaus der Stadt. Juni im Hof ist es schöner.\n\n"
+            + "Bitte bringt z. B. Salat mit. B. Kuchen für alle mit Sahne gibt es auch.\n\n"
+            + "Fragen beantwortet Ihnen Dr. Weber. Maier gern persönlich erreicht ihr nie.";
+
+        Assert.False(QuoteMatcher.LocateEvidence(text, quote).Found, quote);
+    }
 
     [Fact]
     public void Takes_the_excerpt_word_for_word_from_the_text()

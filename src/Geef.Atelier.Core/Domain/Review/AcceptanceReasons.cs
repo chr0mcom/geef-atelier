@@ -31,6 +31,8 @@ internal static class AcceptanceReasons
     private const string FactPointsFormat = "Passages the fact check flagged: {0} in the best draft so far, {1} in the new one.";
     private const string NewSeriousOne = "The rewritten passages have 1 new serious problem.";
     private const string NewSeriousFormat = "The rewritten passages have {0} new serious problems.";
+    private const string TooManyFactsFormat =
+        "The new draft has more than {0} additional passages the fact check flagged, so it cannot be used as it is, whatever its score.";
     private const string UnknownOne = "1 earlier point could not be checked again.";
     private const string UnknownFormat = "{0} earlier points could not be checked again.";
 
@@ -50,6 +52,9 @@ internal static class AcceptanceReasons
             AcceptanceRule.FactWeight));
         if (facts.FactPoints is { } points && (points.Before > 0 || points.After > 0))
             reasons.Add(Format(FactPointsFormat, points.Before, points.After));
+        if (facts.FactPoints is { } flagged && flagged.After > flagged.Before + AcceptanceRule.MaxAdditionalFactPoints
+            && facts.ScoreAfter < facts.ScoreBefore)
+            reasons.Add(Format(TooManyFactsFormat, AcceptanceRule.MaxAdditionalFactPoints));
         if (facts.NewSerious > 0)
             reasons.Add(Counted(facts.NewSerious, NewSeriousOne, NewSeriousFormat));
         if (facts.Unknown > 0)

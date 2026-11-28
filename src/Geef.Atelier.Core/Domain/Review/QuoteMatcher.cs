@@ -22,10 +22,7 @@ public static partial class QuoteMatcher
     /// <summary>Most words of a quote that is looked up approximately.</summary>
     public const int MaxApproximateWords = 120;
 
-    /// <summary>
-    /// Most sentences of a quote that joins passages from different places; such a quote counts only when every one of its sentences
-    /// stands word for word in the text.
-    /// </summary>
+    /// <summary>Most sentences a proof that joins passages from different places may hold (<see cref="LocateEvidence"/>).</summary>
     public const int MaxJoinedSentences = 6;
 
     private const string QuoteCharacters = "\"'„“”«»‚‘’‹›";
@@ -61,27 +58,98 @@ public static partial class QuoteMatcher
             return FindParts(text, parts);
         }
 
-        var loose = FindLoosely(text, trimmed);
-        return loose.Item1.Found ? loose : FindSentences(text, trimmed);
+        return FindLoosely(text, trimmed);
     }
 
-    private static (QuoteHit, IReadOnlyList<(int, int)>) FindSentences(string text, string quote)
+    /// <summary>
+    /// Like <see cref="Locate"/>, for the passage a reviewer names as proof that a point is met: such a proof may join sentences from
+    /// different places. It then counts only when every one of them is a whole sentence of <paramref name="text"/>, word for word,
+    /// from its first word to its end mark. Never use it to prove a violation or to take a requirement from a request.
+    /// </summary>
+    public static QuoteHit LocateEvidence(string text, string? quote)
     {
-        var sentences = SentenceBreak().Split(quote).Select(s => s.Trim()).Where(s => s.Any(char.IsLetterOrDigit)).ToList();
-        if (sentences.Count < 2 || sentences.Count > MaxJoinedSentences || !sentences.Any(s => Words(s) >= QuoteVerifier.MinWords))
-            return (NotFound, []);
+        var hit = Locate(text, quote);
+        return hit.Found || string.IsNullOrEmpty(text) || string.IsNullOrWhiteSpace(quote) || quote.Length > MaxQuoteChars
+            ? hit
+            : FindWholeSentences(text, quote.Trim());
+    }
 
-        var ranges = new List<(int Start, int End)>();
+    private static QuoteHit FindWholeSentences(string text, string quote)
+    {
+        var sentences = SentenceBreak().Split(quote).Select(s => s.Trim()).Where(s => s.Length > 0).ToList();
+        if (sentences.Count < 2 || sentences.Count > MaxJoinedSentences)
+            return NotFound;
+
+        var excerpts = new List<(int Start, int End)>();
         foreach (var sentence in sentences)
         {
-            if (FindWords(text, sentence) is not { } range)
-                return (NotFound, []);
-            ranges.Add(range);
+            var bare = sentence.Trim(QuoteCharacters.ToCharArray());
+            if (Words(bare) < QuoteVerifier.MinWords || !".!?".Contains(bare[^1])
+                || FindWords(text, bare) is not { } range || !IsWholeSentence(text, range))
+                return NotFound;
+            excerpts.Add(range);
         }
-        return Result(text, [.. ranges.Distinct().OrderBy(r => r.Start)], false);
+
+        var ordered = excerpts.Distinct().OrderBy(r => r.Start).ToList();
+        var joined = string.Join(" … ", ordered.Select(r => text[r.Start..EndOfSentence(text, r.End)].Trim()));
+        return new QuoteHit(true, joined, ParagraphAt(Paragraphs.Of(text), ordered[0].Start), false);
     }
 
-    [GeneratedRegex(@"(?<=[.!?][""“”»«']?)\s+|\s*[\r\n]+\s*", RegexOptions.CultureInvariant)]
+    private static bool IsWholeSentence(string text, (int Start, int End) range)
+    {
+        var before = range.Start - 1;
+        while (before >= 0 && text[before] != '\n' && (char.IsWhiteSpace(text[before]) || OpeningMarks.Contains(text[before])))
+            before--;
+        var startsClean = before < 0 || text[before] == '\n' || ".!?:".Contains(text[before]) && !EndsAbbreviation(text, before);
+
+        var end = EndOfSentence(text, range.End);
+        var last = end - 1;
+        while (last >= range.Start && QuoteCharacters.Contains(text[last]))
+            last--;
+        if (!startsClean || last < range.Start || !".!?".Contains(text[last]) || EndsAbbreviation(text, last))
+            return false;
+        var after = end;
+        while (after < text.Length && text[after] != '\n' && (char.IsWhiteSpace(text[after]) || OpeningMarks.Contains(text[after])))
+            after++;
+        return after >= text.Length || text[after] == '\n' || char.IsUpper(text[after]);
+    }
+
+    private static int EndOfSentence(string text, int end)
+    {
+        while (end < text.Length && (".!?".Contains(text[end]) || QuoteCharacters.Contains(text[end]) || text[end] is '*' or '_'))
+            end++;
+        return end;
+    }
+
+    private static bool EndsAbbreviation(string text, int dot)
+    {
+        if (text[dot] != '.')
+            return false;
+        var letters = 0;
+        var position = dot - 1;
+        while (position >= 0 && char.IsLetter(text[position]))
+        {
+            letters++;
+            position--;
+        }
+        if (letters > 0)
+            return letters < MinLettersBeforeSentenceEnd;
+        var digits = 0;
+        while (position >= 0 && char.IsDigit(text[position]))
+        {
+            digits++;
+            position--;
+        }
+        return digits is > 0 and <= MaxOrdinalDigits;
+    }
+
+    private const int MinLettersBeforeSentenceEnd = 3;
+
+    private const int MaxOrdinalDigits = 2;
+
+    private const string OpeningMarks = "\"'„“«»‚‘‹*_-#>";
+
+    [GeneratedRegex(@"(?<=[.!?][""“”»«']?)\s+(?=[""„“«»']?\p{Lu})", RegexOptions.CultureInvariant)]
     private static partial Regex SentenceBreak();
 
     private static (int Start, int End)? FindWords(string text, string quote)

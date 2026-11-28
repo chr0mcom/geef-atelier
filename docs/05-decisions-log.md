@@ -4005,7 +4005,8 @@ below answers one of these.
    for that the best version met and the new one breaks, leads to one targeted repair. This follows the verdict about the criterion,
    also when the report of the violation quotes nothing or only paraphrases. Everything else is **weighed as a whole**: each version
    gets one score over all its findings, with 3 for each failed check or violated criterion asked for, 2 for each other open blocking
-   point and 1 for each fact point. A lower score is accepted, and its new points stay open for the next revision. A higher score
+   point and 1 for each fact point. A lower score is accepted (unless it has more than two additional fact points, see
+   “Known limits”), and its new points stay open for the next revision. A higher score
    leads to a repair if the version fixed a check or a criterion or resolved a point, and is rejected otherwise. An equal score is
    accepted only if at least one earlier point is confirmed as resolved, no new serious problem stands in a changed passage and there
    are no more fact points than before. There is at most one repair per line of versions and none beyond the version limit; where
@@ -4106,6 +4107,7 @@ the three scripts, their queries also against the migrated schema.
 **Known limits.** "Fixed" rests on the judgement of the check that raised the point; a point of the fact check counts as resolved
 when the passage it flagged is gone, which does not show that the new wording is right. The weights of the score are a decision, not
 measured values: three new fact points weigh as much as one missed requirement; independently of that, a new
-version is never accepted when it has more than two fact points beyond those of the best one (it is repaired or rejected). Attributing a new point to the changed passages
+version is never accepted when it has more than two fact points beyond those of the best one (it is repaired or rejected), even when its
+score is lower. Attributing a new point to the changed passages
 assumes that the writer leaves untouched passages word for word. The style edit needs OpenRouter; without credit or a key, every
 text is delivered without it and says so. Very long texts that are edited in pieces have been tested less than short ones.
