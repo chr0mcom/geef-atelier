@@ -361,6 +361,23 @@ public sealed class ReviewedPathEndToEndTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task The_input_cap_ends_the_revisions_and_still_lets_the_style_edit_run()
+    {
+        await using var host = await ReviewedEndToEnd.StartAsync(postgres, User,
+            services => services.PostConfigure<ReviewOptions>(o => o.MaxInputCharsPerRun = 20_000));
+
+        var (_, run) = await host.OrderAsync(User);
+
+        Assert.Single(host.WriterCalls());
+        Assert.Empty(host.Llm.CallsFor(LlmRole.IterationAdvisor));
+        Assert.Single(host.Llm.CallsOn(HttpClientNames.LlmStyle));
+        Assert.Single(host.Llm.CallsFor(LlmRole.Fidelity));
+        var review = run.Report().Review!;
+        Assert.Equal((ReviewStopReason.Budget, StylePassState.Applied), (review.Stop, review.Style.State));
+        Assert.True(review.InputChars > 20_000);
+    }
+
+    [Fact]
     public async Task A_run_time_limit_without_room_for_a_revision_goes_straight_to_the_style_edit()
     {
         await using var host = await ReviewedEndToEnd.StartAsync(postgres, User,

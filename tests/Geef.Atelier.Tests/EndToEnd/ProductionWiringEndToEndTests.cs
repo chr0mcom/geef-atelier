@@ -10,6 +10,9 @@ using Geef.Atelier.Core.Persistence.Orders;
 using Geef.Atelier.Core.Persistence.Sources;
 using Geef.Atelier.Infrastructure.Llm;
 using Geef.Atelier.Infrastructure.Pipeline.Assembly;
+using Geef.Atelier.Infrastructure.Pipeline.Review;
+using Geef.Atelier.Infrastructure.Pipeline.Review.Assembly;
+using Geef.Atelier.Infrastructure.Pipeline.Review.Style;
 using Geef.Atelier.Infrastructure.Sources;
 using Geef.Atelier.Tests.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +44,7 @@ public sealed class ProductionWiringEndToEndTests(PostgresFixture postgres)
             services.GetRequiredService<IProviderService>(),
             services.GetRequiredService<ILlmClientResolver>(),
             services.GetRequiredService<IModelCatalog>(),
+            services.GetRequiredService<IStylePassAvailability>(),
         };
 
         Assert.All(consumers, consumer => Assert.Same(configured, PolicyOf(consumer)));
@@ -53,7 +57,7 @@ public sealed class ProductionWiringEndToEndTests(PostgresFixture postgres)
 
         Assert.NotNull(host.Services.GetRequiredService<Geef.Atelier.Web.Services.RunOrchestratorService>());
         Assert.NotNull(host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Geef.Atelier.Infrastructure.Research.TavilyOptions>>().Value);
-        Assert.Single(host.Services.GetServices<Geef.Atelier.Infrastructure.Pipeline.Assembly.IPipelineAssembler>());
+        Assert.Equal([typeof(ReviewedPipelineAssembler), typeof(DirectPipelineAssembler)], Assemblers(host));
     }
 
     [Fact]
@@ -75,11 +79,16 @@ public sealed class ProductionWiringEndToEndTests(PostgresFixture postgres)
 
         Assert.NotNull(orderService);
         Assert.NotNull(host.Services.GetRequiredService<IPipelineAssemblerSelector>());
-        Assert.Single(host.Services.GetServices<IPipelineAssembler>());
-        Assert.Single(host.Services.GetServices<IPipelineAssembler>().OfType<DirectPipelineAssembler>());
+        Assert.Equal([typeof(ReviewedPipelineAssembler), typeof(DirectPipelineAssembler)], Assemblers(host));
+        Assert.Same(host.Services.GetRequiredService<IModelCallGate>(), host.Services.GetRequiredService<IModelCallGate>());
+        Assert.Null(host.Services.GetRequiredService<IStylePassAvailability>().UnavailableReason);
+        Assert.Single(host.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<StylePassStartupCheck>());
 
         Assert.Single(host.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<SourceCleanupBackgroundService>());
     }
+
+    private static IEnumerable<Type> Assemblers(AtelierEndToEndHost host) =>
+        host.Services.GetServices<IPipelineAssembler>().OrderByDescending(a => a.Priority).Select(a => a.GetType()).ToList();
 
     private static IEnvReferencePolicy? PolicyOf(object consumer)
     {

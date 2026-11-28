@@ -23,7 +23,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// <summary>
 /// The fact check of the direct path over the real wiring (contract stage 3, R3 cases 1–10): grounding builds the material and
 /// the mode, the scripted writer and the scripted fact check answer through the faked gateway, the reviewer decides with the
-/// filter of the code, the correction gets fixed sentences, the report (schema 2) and the result say what was checked. Needs the
+/// filter of the code, the correction gets fixed sentences, the report and the result say what was checked. Needs the
 /// grounding and the writer of package R2.
 /// </summary>
 [Collection(EndToEndCollection.Name)]
@@ -143,7 +143,7 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
         Assert.Equal("On", run.FactCheckMode);
         Assert.DoesNotContain("liegen diesem Schreiben bei", run.FinalText);
         var report = await ReportOfAsync(host, orderId);
-        Assert.Equal(2, report.SchemaVersion);
+        Assert.Equal(3, report.SchemaVersion);
         Assert.Equal(FactCheckState.Checked, report.FactCheck!.State);
         Assert.Equal(Photos, Assert.Single(report.FactCheck.Corrected).TextQuote);
         Assert.Contains(report.Corrections!, c => c.Code == FactFindingMetadata.UnsupportedCode && c.QuoteBefore == Photos);
