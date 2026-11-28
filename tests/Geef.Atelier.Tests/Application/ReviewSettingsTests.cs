@@ -10,12 +10,12 @@ namespace Geef.Atelier.Tests.Application;
 
 /// <summary>
 /// The settings of the review rounds: what ships in <c>src/Geef.Atelier.Web/appsettings.json</c> and which values stop the host at start.
-/// The review rounds ship switched off.
+/// The review rounds ship switched on, in the code and in the settings.
 /// </summary>
 public sealed class ReviewSettingsTests
 {
     [Fact]
-    public void The_review_rounds_ship_switched_off_with_the_limits_of_the_code()
+    public void The_review_rounds_ship_switched_on_with_the_limits_of_the_code()
     {
         using var provider = Provider(Shipped().Build());
         provider.GetRequiredService<IStartupValidator>().Validate();
@@ -23,7 +23,8 @@ public sealed class ReviewSettingsTests
         var review = provider.GetRequiredService<IOptions<ReviewOptions>>().Value;
         var defaults = new ReviewOptions();
 
-        Assert.Equal(ReviewMode.Off, review.Mode);
+        Assert.Equal(ReviewMode.On, review.Mode);
+        Assert.Equal(ReviewMode.On, defaults.Mode);
         Assert.Empty(review.ModeOverrides);
         Assert.Equal(
             (defaults.MaxVersions, defaults.MaxModelCalls, defaults.MaxInputCharsPerRun, defaults.AdvisorMaxFileChars, defaults.CoverageFromWords),

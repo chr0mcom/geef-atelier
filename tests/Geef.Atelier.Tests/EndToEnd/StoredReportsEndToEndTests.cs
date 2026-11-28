@@ -48,6 +48,7 @@ public sealed class StoredReportsEndToEndTests(PostgresFixture postgres)
         if (review)
             Assert.Contains("Version 1 of 1 was delivered.", result.Checks!.Checked);
         var answer = await host.CallMcpToolAsync("get_order_result", new { orderId = submission.OrderId.ToString() });
-        Assert.Contains("scripted executor", answer.ToString(), StringComparison.Ordinal);
+        Assert.False(string.IsNullOrWhiteSpace(run.FinalText));
+        Assert.Equal(run.FinalText, answer.GetProperty("text").GetString());
     }
 }

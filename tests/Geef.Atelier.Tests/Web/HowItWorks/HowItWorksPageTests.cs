@@ -35,10 +35,30 @@ public sealed class HowItWorksPageTests : TestContext
     }
 
     [Fact]
-    public void As_shipped_changing_and_looking_things_up_are_on()
+    public void As_shipped_the_checks_revisions_and_final_edit_are_on()
     {
         this.AddTestAuthorization();
         UseShippedSettings();
+
+        var cut = Render();
+
+        foreach (var key in new[] { "reviewed", "styleedit", "change", "research", "questions", "upload" })
+            Assert.Equal("true", cut.Find($"[data-testid='hiw-status-{key}']").GetAttribute("data-on"));
+        Assert.Equal(["ask", "questions", "plan", "write", "check", "improve", "polish", "result"],
+            cut.FindAll("[data-testid='hiw-step']").Select(s => s.GetAttribute("data-step")));
+        Assert.Contains(RevisionLines.ChangeButton, cut.Find("[data-testid='hiw-step-change']").TextContent, StringComparison.Ordinal);
+        Assert.NotEmpty(cut.FindAll("[data-testid='hiw-step-research']"));
+        Assert.NotEmpty(cut.FindAll("[data-testid='hiw-privacy-style']"));
+        Assert.DoesNotContain("It does not change the text.", cut.Find("[data-testid='hiw-step-factcheck']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("for everyone", cut.Find("[data-testid='hiw-status-scope']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_review_rounds_changing_and_looking_things_up_are_on()
+    {
+        this.AddTestAuthorization();
+        UseShippedSettings();
+        Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
 
         var cut = Render();
 
@@ -148,6 +168,7 @@ public sealed class HowItWorksPageTests : TestContext
     [Fact]
     public void Switched_on_for_everyone_every_feature_appears_without_a_change_of_the_page()
     {
+        Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
         Services.Configure<OrderOptions>(o => { o.IntakeMode = IntakeMode.On; o.Revise = ReviseMode.On; });
         Services.Configure<ResearchOptions>(o => o.Mode = ResearchMode.On);
         Services.Configure<DirectOptions>(o => o.FactCheckMode = FactCheckMode.On);
@@ -224,6 +245,7 @@ public sealed class HowItWorksPageTests : TestContext
     [Fact]
     public void The_steps_are_a_numbered_list_and_the_picture_of_where_words_go_has_a_text()
     {
+        Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
         this.AddTestAuthorization();
 
         var cut = Render();
@@ -420,6 +442,8 @@ public sealed class HowItWorksPageTests : TestContext
         Services.Configure<UploadOptions>(shipped.GetSection(UploadOptions.SectionName));
         Services.Configure<UiOptions>(shipped.GetSection(UiOptions.SectionName));
         Services.Configure<SourceOptions>(shipped.GetSection(SourceOptions.SectionName));
+        Services.Configure<ReviewOptions>(shipped.GetSection(ReviewOptions.SectionName));
+        Services.Configure<StylePassOptions>(shipped.GetSection(StylePassOptions.SectionName));
     }
 
     private static string RepoRoot()

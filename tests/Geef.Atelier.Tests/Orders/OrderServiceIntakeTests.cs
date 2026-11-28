@@ -95,7 +95,7 @@ public sealed class OrderServiceIntakeTests(PostgresFixture postgres)
             var run = await host.QueryAsync(db => db.Runs.AsNoTracking().SingleAsync(r => r.Id == submission.RunId));
             Assert.Equal(Request, run.BriefingText);
             Assert.Equal(shadowSnapshot, run.CrewSnapshot);
-            Assert.Equal(SystemCrew.DirectTemplateName, run.CrewTemplateName);
+            Assert.Equal(SystemCrew.ReviewedTemplateName, run.CrewTemplateName);
             Assert.False(await host.QueryAsync(db => db.OrderIntakeShadows.AnyAsync(s => s.OrderId == submission.OrderId)));
             Assert.Equal(0, offSignal.Wakes);
             var view = await host.WithScopeAsync(sp => sp.GetRequiredService<IOrderService>().GetAsync(submission.OrderId, user));

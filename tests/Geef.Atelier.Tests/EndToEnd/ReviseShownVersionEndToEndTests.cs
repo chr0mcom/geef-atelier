@@ -20,6 +20,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// warnings, the files it used and the facts the person did not give. The running version is held open at the writer call, so every
 /// state is reached by the application itself.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class ReviseShownVersionEndToEndTests(PostgresFixture postgres)
@@ -36,7 +37,7 @@ public sealed class ReviseShownVersionEndToEndTests(PostgresFixture postgres)
         """{"text_type":"Einladung","language":"de","understanding":"Eine Einladung zum Elternabend.","is_revision":false,"revision_file":null,"length_scale":"standard","gaps":[{"topic":"date","resolution":"assume","user_can_know":true,"web_researchable":false,"impact":"low","assumption":"Der Abend findet im Mai statt","confidence":"sure","question":null},{"topic":"tone","resolution":"assume","user_can_know":true,"web_researchable":false,"impact":"low","assumption":"Locker und herzlich","confidence":"sure","question":null}],"research_topics":[]}""";
 
     private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres) =>
-        AtelierEndToEndHost.StartAsync(postgres, services =>
+        AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
         {
             services.PostConfigure<OrderOptions>(o =>
             {
@@ -48,7 +49,7 @@ public sealed class ReviseShownVersionEndToEndTests(PostgresFixture postgres)
                 o.PollInterval = TimeSpan.FromMilliseconds(200);
                 o.ContentAssumptions = ContentAssumptionMode.OpenPoints;
             });
-        });
+        }));
 
     private static async Task<Guid> FirstVersionAsync(AtelierEndToEndHost host)
     {

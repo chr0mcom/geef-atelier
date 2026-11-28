@@ -20,6 +20,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// version is clearly longer the result says so on the service and in <c>get_order_result</c>, while the next version of the same length
 /// does not. The writer gets the measured revision sentence unchanged.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class ReviseLongerEndToEndTests(PostgresFixture postgres)
@@ -43,8 +44,8 @@ public sealed class ReviseLongerEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task Longer_needs_details_and_a_clearly_longer_version_says_so_on_every_surface()
     {
-        await using var host = await AtelierEndToEndHost.StartAsync(postgres, services =>
-            services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.On));
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
+            services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.On)));
         host.Script.EnqueueExecutorText(FirstText);
         var submission = await host.SubmitOrderAsync(new SubmitOrderRequest(Request, User, OrderEntry.Web, null));
         await host.WaitForOrderFinishedAsync(submission.OrderId);
@@ -91,8 +92,8 @@ public sealed class ReviseLongerEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task While_changing_is_switched_off_longer_is_answered_that_changing_is_not_available()
     {
-        await using var host = await AtelierEndToEndHost.StartAsync(postgres, services =>
-            services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.Off));
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
+            services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.Off)));
         host.Script.EnqueueExecutorText(FirstText);
         var submission = await host.SubmitOrderAsync(new SubmitOrderRequest(Request, User, OrderEntry.Web, null));
         await host.WaitForOrderFinishedAsync(submission.OrderId);

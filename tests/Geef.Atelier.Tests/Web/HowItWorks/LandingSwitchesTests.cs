@@ -17,10 +17,36 @@ namespace Geef.Atelier.Tests.Web.HowItWorks;
 public sealed class LandingSwitchesTests : TestContext
 {
     [Fact]
-    public void As_shipped_it_offers_questions_changing_and_looking_things_up_and_says_the_fact_check_changes_nothing()
+    public void As_shipped_it_offers_questions_changing_looking_things_up_the_checks_and_the_final_edit()
     {
         this.AddTestAuthorization().SetNotAuthorized();
         UseShippedSettings(Services);
+
+        var cut = RenderComponent<Landing>();
+        var text = cut.Find(".landing").TextContent;
+
+        Assert.Contains("Atelier may ask up to 3 quick questions first.", cut.Find("[data-testid='landing-hero-sub']").TextContent, StringComparison.Ordinal);
+        Assert.Single(cut.FindAll("[data-testid='landing-step-questions']"));
+        Assert.Single(cut.FindAll("[data-testid='landing-step-checks']"));
+        Assert.Single(cut.FindAll("[data-testid='landing-step-polish']"));
+        Assert.Single(cut.FindAll("[data-testid='landing-privacy-style']"));
+        Assert.Equal("Six steps from your words to your text.", cut.Find("#lp-steps-title").TextContent);
+        Assert.Contains(RevisionLines.ChangeButton, cut.Find("[data-testid='landing-step-change']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("never does this when you add files", cut.Find("[data-testid='landing-step-research']").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("It does not change the text.", text, StringComparison.Ordinal);
+        Assert.Contains(OrderCheckLines.Limits, cut.Find("[data-testid='landing-example-checks']").TextContent, StringComparison.Ordinal);
+        Assert.Contains(OrderTimeLines.ReviewedUsual, cut.Find("[data-testid='landing-time']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("about 30 days", cut.Find("[data-testid='landing-privacy-kept']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("up to 10 per request", text, StringComparison.Ordinal);
+        Assert.Contains("150,000 characters", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_review_rounds_it_offers_questions_changing_and_looking_things_up_and_says_the_fact_check_changes_nothing()
+    {
+        this.AddTestAuthorization().SetNotAuthorized();
+        UseShippedSettings(Services);
+        Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
 
         var cut = RenderComponent<Landing>();
         var text = cut.Find(".landing").TextContent;
@@ -49,6 +75,7 @@ public sealed class LandingSwitchesTests : TestContext
     public void With_questions_changing_and_the_fact_check_off_none_of_them_is_offered()
     {
         this.AddTestAuthorization().SetNotAuthorized();
+        Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
         Services.Configure<OrderOptions>(o => { o.IntakeMode = IntakeMode.Shadow; o.Revise = ReviseMode.Off; });
         Services.Configure<DirectOptions>(o => o.FactCheckMode = FactCheckMode.Off);
 
@@ -125,6 +152,7 @@ public sealed class LandingSwitchesTests : TestContext
     public void With_the_fact_check_on_it_says_the_writer_gets_one_more_try_for_some_passages()
     {
         this.AddTestAuthorization().SetNotAuthorized();
+        Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
         Services.Configure<DirectOptions>(o => o.FactCheckMode = FactCheckMode.On);
 
         var cut = RenderComponent<Landing>();

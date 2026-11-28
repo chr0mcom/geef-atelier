@@ -18,6 +18,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// Changing a delivered text asks nobody and looks nothing up, with the intake and the research switched on over the real wiring. Each
 /// test first shows that version 1 really reaches the clarifier (and the search), so that the silence of version 2 means something.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class ReviseNoNewQuestionsEndToEndTests(PostgresFixture postgres)
@@ -38,7 +39,7 @@ public sealed class ReviseNoNewQuestionsEndToEndTests(PostgresFixture postgres)
     private static string UserPrompt(RecordedLlmCall call) => call.Messages.Last(m => m.Role == "user").Content ?? string.Empty;
 
     private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres, ResearchMode research) =>
-        AtelierEndToEndHost.StartAsync(postgres, services =>
+        AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
         {
             services.PostConfigure<OrderOptions>(o =>
             {
@@ -47,7 +48,7 @@ public sealed class ReviseNoNewQuestionsEndToEndTests(PostgresFixture postgres)
             });
             services.PostConfigure<IntakeOptions>(o => o.PollInterval = TimeSpan.FromMilliseconds(200));
             services.PostConfigure<ResearchOptions>(o => o.Mode = research);
-        });
+        }));
 
     private static async Task<Guid> FirstVersionAsync(AtelierEndToEndHost host)
     {

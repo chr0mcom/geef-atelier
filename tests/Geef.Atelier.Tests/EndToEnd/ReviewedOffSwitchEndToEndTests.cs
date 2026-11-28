@@ -36,7 +36,7 @@ public sealed class ReviewedOffSwitchEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task With_the_switch_off_a_run_takes_the_direct_path()
     {
-        await using var host = await AtelierEndToEndHost.StartAsync(postgres);
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath());
 
         await AssertDirectAsync(host, User);
     }
@@ -44,7 +44,8 @@ public sealed class ReviewedOffSwitchEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task An_override_for_one_person_leaves_everyone_else_on_the_direct_path()
     {
-        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.ReviewedFor("someone-else"));
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres,
+            AtelierEndToEndHost.DirectPath(AtelierEndToEndHost.ReviewedFor("someone-else")));
 
         await AssertDirectAsync(host, User);
     }

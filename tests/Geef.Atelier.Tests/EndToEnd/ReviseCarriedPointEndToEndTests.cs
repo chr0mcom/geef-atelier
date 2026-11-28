@@ -17,6 +17,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// <c>get_order_result</c>. The rule only applies while the fact check blocks; in report mode an own blocking passage shows "Ready"
 /// and so does a carried one. A stored report without <c>fromVersion</c> (written before this rule) stays as it was.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class ReviseCarriedPointEndToEndTests(PostgresFixture postgres)
@@ -34,11 +35,11 @@ public sealed class ReviseCarriedPointEndToEndTests(PostgresFixture postgres)
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres, FactCheckMode mode) =>
-        AtelierEndToEndHost.StartAsync(postgres, services =>
+        AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
         {
             services.PostConfigure<DirectOptions>(o => o.FactCheckMode = mode);
             services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.On);
-        });
+        }));
 
     private static string Unbacked(string quote) => JsonSerializer.Serialize(new
     {

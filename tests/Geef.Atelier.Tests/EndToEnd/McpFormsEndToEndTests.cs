@@ -55,7 +55,7 @@ public sealed partial class McpFormsEndToEndTests(PostgresFixture postgres)
     public async Task A_client_with_forms_answers_in_the_form_and_no_replay_answers_again_or_creates_a_second_order()
     {
         var port = FreePort();
-        await using var host = await StartAsync(port, McpElicitationMode.On);
+        await using var host = await StartAsync(port, McpElicitationMode.On, directPath: true);
         host.Script.EnqueueClarifierJson(Clarify($"{AskLength},{AssumeTone}"));
         host.Script.ExecutorText = Words(150);
         var capture = new StateCapture();
@@ -201,7 +201,7 @@ public sealed partial class McpFormsEndToEndTests(PostgresFixture postgres)
     public async Task You_decide_and_empty_questions_stay_open_for_the_writer_as_d081_says()
     {
         var port = FreePort();
-        await using var host = await StartAsync(port, McpElicitationMode.On);
+        await using var host = await StartAsync(port, McpElicitationMode.On, directPath: true);
         host.Script.EnqueueClarifierJson(Clarify($"{AskLength},{AskFormality}"));
         host.Script.ExecutorText = Words(150);
         var forms = new List<ElicitRequestParams>();
@@ -315,9 +315,12 @@ public sealed partial class McpFormsEndToEndTests(PostgresFixture postgres)
         }
     }
 
-    private Task<AtelierEndToEndHost> StartAsync(int port, McpElicitationMode mode, TimeSpan? lifetime = null, McpSkillsMode skills = McpSkillsMode.Off) =>
+    private Task<AtelierEndToEndHost> StartAsync(int port, McpElicitationMode mode, TimeSpan? lifetime = null, McpSkillsMode skills = McpSkillsMode.Off,
+        bool directPath = false) =>
         AtelierEndToEndHost.StartAsync(postgres, services =>
         {
+            if (directPath)
+                services.PostConfigure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
             services.PostConfigure<OrderOptions>(o => o.IntakeMode = IntakeMode.On);
             services.PostConfigure<IntakeOptions>(o => o.PollInterval = TimeSpan.FromMilliseconds(200));
             services.PostConfigure<McpOptions>(o =>

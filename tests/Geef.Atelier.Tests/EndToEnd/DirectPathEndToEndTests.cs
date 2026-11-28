@@ -17,6 +17,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// The direct path over the real wiring: upload, order, orchestrator, writer request to the (faked) cli-proxy, checks,
 /// report.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class DirectPathEndToEndTests(PostgresFixture postgres)
@@ -29,7 +30,7 @@ public sealed class DirectPathEndToEndTests(PostgresFixture postgres)
     private static async Task<(AtelierEndToEndHost Host, Guid OrderId)> SubmitAsync(
         PostgresFixture postgres, string request, Action<ScriptedLlmEndpoint> script, bool withPdf = false)
     {
-        var host = await AtelierEndToEndHost.StartAsync(postgres);
+        var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath());
         script(host.Script);
         var sources = new List<OrderSourceSelection>();
         if (withPdf)

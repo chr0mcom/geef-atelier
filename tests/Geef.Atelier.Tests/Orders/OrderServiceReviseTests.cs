@@ -29,7 +29,8 @@ public sealed class OrderServiceReviseTests(PostgresFixture postgres)
     [Fact]
     public async Task A_change_creates_version_two_seeded_with_the_shown_text_on_the_direct_path()
     {
-        await using var host = await StartAsync(_ => { });
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(
+            services => services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.On)));
         var user = NewUser();
         var submission = await SubmitAsync(host, new SubmitOrderRequest("Write an article.", user, OrderEntry.Web));
         var v1Briefing = "Write an article." + BriefingSections.Separator + ProfileBlock;

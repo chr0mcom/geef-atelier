@@ -13,7 +13,7 @@ public sealed class ReviewOptions
     public const int StyleCallReserve = 4;
 
     /// <summary>Path of new runs.</summary>
-    public ReviewMode Mode { get; set; } = ReviewMode.Off;
+    public ReviewMode Mode { get; set; } = ReviewMode.On;
 
     /// <summary>Mode per user name, overriding <see cref="Mode"/>.</summary>
     public Dictionary<string, ReviewMode> ModeOverrides { get; set; } = new(StringComparer.OrdinalIgnoreCase);

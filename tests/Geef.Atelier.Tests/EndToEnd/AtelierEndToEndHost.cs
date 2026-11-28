@@ -95,9 +95,10 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
     /// <see cref="ReleaseOrchestrator"/>. The intake is off (<c>Orders:IntakeMode=Off</c>) so that
     /// orders run exactly as in stage 1 and no clarifier call lands in <see cref="Llm"/>; intake tests switch it on in
     /// <paramref name="configureServices"/>, which runs last and may replace registrations for a single test. The path with review
-    /// rounds is off (<c>Review:Mode=Off</c>); its tests switch it on for their user with <see cref="ReviewedFor"/>. The switches of stage 3
+    /// rounds is on as it ships (<c>Review:Mode=On</c> from <c>appsettings.json</c>); tests of the direct path, the way back,
+    /// switch it off with <see cref="DirectPath"/>. The switches of stage 3
     /// are off as well (<c>Direct:FactCheckMode=Off</c>, <c>Direct:WriterNotes=false</c>, <c>Intake:ContentAssumptions=Defaults</c>),
-    /// so the direct path runs as in stage 2 unless a test configures <c>DirectOptions</c> or
+    /// so a run asks for no fact check and no writer's notes unless a test configures <c>DirectOptions</c> or
     /// <c>IntakeOptions</c> there. The research of stage 4 is off too (<c>Research:Mode=Off</c>); research tests switch it on there.
     /// With <paramref name="kestrelPort"/> the application listens on that loopback port with the real Kestrel server instead of the
     /// in-memory test server, so that outside programs such as <c>curl</c> can reach it.
@@ -137,7 +138,6 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
             web.UseSetting("Direct:WriterNotes", "false");
             web.UseSetting("Intake:ContentAssumptions", "Defaults");
             web.UseSetting("Research:Mode", "Off");
-            web.UseSetting("Review:Mode", "Off");
 
             web.ConfigureTestServices(services =>
             {
@@ -191,7 +191,8 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
 
     /// <summary>
     /// A <c>configureServices</c> step that sends the orders of <paramref name="users"/> down the path with review rounds
-    /// (<c>Review:ModeOverrides</c>), as the first stage of its rollout does.
+    /// (<c>Review:ModeOverrides</c>), as the first stage of its rollout did. Only needed where the host switches the path off
+    /// for everyone else; the shipped setting already sends every order down it.
     /// </summary>
     public static Action<IServiceCollection> ReviewedFor(params string[] users) => services =>
         services.PostConfigure<ReviewOptions>(options =>
@@ -199,6 +200,16 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
             foreach (var user in users)
                 options.ModeOverrides[user] = ReviewMode.On;
         });
+
+    /// <summary>
+    /// A <c>configureServices</c> step that sends every order down the direct path (<c>Review:Mode = Off</c>), the way back from
+    /// the review rounds. Tests of the direct path use it; <paramref name="then"/> runs after it.
+    /// </summary>
+    public static Action<IServiceCollection> DirectPath(Action<IServiceCollection>? then = null) => services =>
+    {
+        services.PostConfigure<ReviewOptions>(options => options.Mode = ReviewMode.Off);
+        then?.Invoke(services);
+    };
 
     /// <summary>Lets the held orchestrator start polling for pending runs.</summary>
     public void ReleaseOrchestrator() => _gate.Release();

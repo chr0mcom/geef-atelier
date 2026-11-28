@@ -15,6 +15,9 @@ using Geef.Atelier.Core.Domain.Intake;
 using Geef.Atelier.Core.Domain.Orders;
 using Geef.Atelier.Core.Domain.Reports;
 using Geef.Atelier.Core.Domain.Research;
+using Geef.Atelier.Core.Domain.Review;
+using Geef.Atelier.Core.Domain.Review.Style;
+using Geef.Atelier.Infrastructure.Llm;
 using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Domain.Warnings;
 using Geef.Atelier.Core.Persistence.Orders;
@@ -35,6 +38,10 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// group runs the real research service (clarifier → topic gate → Tavily → condenser → dossier) against a scripted Tavily and condenser;
 /// it checks the stored research, the requests that leave the system and the result over MCP.
 /// </summary>
+/// <remarks>
+/// Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered; one test runs
+/// the shipped path with review rounds.
+/// </remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed partial class ResearchEndToEndTests(PostgresFixture postgres)
@@ -91,7 +98,7 @@ public sealed partial class ResearchEndToEndTests(PostgresFixture postgres)
     }
 
     private static Task<AtelierEndToEndHost> StartWithScriptedResearchAsync(PostgresFixture postgres, ScriptedOrderResearchService research) =>
-        AtelierEndToEndHost.StartAsync(postgres, services =>
+        AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
         {
             services.PostConfigure<DirectOptions>(o =>
             {
@@ -99,7 +106,7 @@ public sealed partial class ResearchEndToEndTests(PostgresFixture postgres)
                 o.WriterNotes = true;
             });
             services.AddSingleton<IOrderResearchService>(research);
-        });
+        }));
 
     [Fact]
     public async Task Scripted_W1_reaches_writer_and_fact_check_after_the_files_and_the_report_is_marked()
@@ -233,9 +240,11 @@ public sealed partial class ResearchEndToEndTests(PostgresFixture postgres)
 
     private static string FirstPage(RecordedLlmCall call) => PageId().Match(UserPrompt(call)).Groups[1].Value;
 
-    private static Task<AtelierEndToEndHost> StartWithServiceAsync(PostgresFixture postgres, TavilyStub tavily) =>
+    private static Task<AtelierEndToEndHost> StartWithServiceAsync(PostgresFixture postgres, TavilyStub tavily, bool directPath = true) =>
         AtelierEndToEndHost.StartAsync(postgres, services =>
         {
+            if (directPath)
+                services.PostConfigure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
             services.PostConfigure<OrderOptions>(o => o.IntakeMode = IntakeMode.On);
             services.PostConfigure<IntakeOptions>(o => o.PollInterval = TimeSpan.FromMilliseconds(200));
             services.PostConfigure<DirectOptions>(o => o.FactCheckMode = FactCheckMode.Report);
@@ -287,6 +296,30 @@ public sealed partial class ResearchEndToEndTests(PostgresFixture postgres)
         Assert.Equal((Passage, PageUrl), (entry.Quote, entry.Url));
         Assert.Equal(entry.Quote, PageText.Substring(entry.Start, entry.Length));
         Assert.True((await ReportAsync(host, (await FirstRunAsync(host, orderId)).Id)).LookedUp);
+    }
+
+    [Fact]
+    public async Task On_the_shipped_path_the_looked_up_passage_reaches_the_planning_advisor_the_writer_and_every_fact_check()
+    {
+        var tavily = new TavilyStub();
+        await using var host = await StartWithServiceAsync(postgres, tavily, directPath: false);
+        host.Script.EnqueueClarifierJson(Clarify($"\"{Topic}\""));
+        host.Script.PassagesResponder = call => Picks((1, FirstPage(call), Passage));
+
+        var orderId = await SubmitAsync(host);
+
+        Assert.Single(tavily.Bodies);
+        var run = await FirstRunAsync(host, orderId);
+        Assert.Equal(SystemCrew.ReviewedTemplateName, run.CrewTemplateName);
+        Assert.Contains("[W1.1] " + Passage, UserPrompt(Assert.Single(host.Llm.CallsFor(LlmRole.StrategyAdvisor))), StringComparison.Ordinal);
+        Assert.All(host.Llm.CallsFor(LlmRole.Executor), writer => Assert.Contains("[W1.1] " + Passage, WriterInput(writer), StringComparison.Ordinal));
+        var checks = FactCalls(host).ToList();
+        Assert.True(checks.Count >= 2, $"{checks.Count} fact checks");
+        Assert.All(checks, check => Assert.Contains("[W1.1] " + Passage, UserPrompt(check), StringComparison.Ordinal));
+        var report = await ReportAsync(host, run.Id);
+        Assert.True(report.LookedUp);
+        Assert.Equal(StylePassState.Applied, report.Review!.Style.State);
+        Assert.All(host.Llm.CallsOn(HttpClientNames.LlmStyle), edit => Assert.DoesNotContain("[W1.1]", edit.RawBody, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -24,6 +24,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// change without a text makes the same change again to the shown version (review E5B, B3), and on any other run resumes it as before; it is
 /// refused for a change that already has its own text and for one followed by a later version with a text, and no run is created then.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class ReviseEndToEndTests(PostgresFixture postgres)
@@ -41,7 +42,7 @@ public sealed class ReviseEndToEndTests(PostgresFixture postgres)
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres, FactCheckMode mode = FactCheckMode.Off, bool notes = false) =>
-        AtelierEndToEndHost.StartAsync(postgres, services =>
+        AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
         {
             services.PostConfigure<DirectOptions>(o =>
             {
@@ -49,7 +50,7 @@ public sealed class ReviseEndToEndTests(PostgresFixture postgres)
                 o.WriterNotes = notes;
             });
             services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.On);
-        });
+        }));
 
     private static string Findings(params object[] findings) => JsonSerializer.Serialize(new { findings }, Json);
 

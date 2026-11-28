@@ -94,7 +94,8 @@ public sealed class OrderChangeTests : TestContext
         Assert.Equal("What should change?", cut.Find("label[for='order-change-text']").TextContent);
         Assert.Equal("For example: The meeting is on 5 May, not 12 May. Or: Add that parking is free.", cut.Find("[data-testid='order-change-text']").GetAttribute("placeholder"));
         Assert.Equal("2000", cut.Find("[data-testid='order-change-text']").GetAttribute("maxlength"));
-        Assert.Equal("The writer is asked to make only this change. “Show changes” then shows what was changed.", cut.Find("[data-testid='order-change-promise']").TextContent);
+        Assert.Equal("The writer is asked to make only this change. The final style edit at the end can also reword other passages; the result says how many. “Show changes” then shows what was changed.",
+            cut.Find("[data-testid='order-change-promise']").TextContent);
         Assert.Equal("Make the change", cut.Find("[data-testid='order-change-make']").TextContent.Trim());
         Assert.Equal("Cancel", cut.Find("[data-testid='order-change-cancel']").TextContent);
         var markup = cut.Markup;
@@ -103,6 +104,17 @@ public sealed class OrderChangeTests : TestContext
         cut.Find("[data-testid='order-change-cancel']").Click();
         Assert.Empty(cut.FindAll("[data-testid='order-change-card']"));
         Assert.Single(cut.FindAll("[data-testid='order-change-open']"));
+    }
+
+    [Fact]
+    public void Without_review_rounds_the_card_names_no_final_style_edit()
+    {
+        Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
+        var cut = Render(Delivered());
+
+        cut.Find("[data-testid='order-change-open']").Click();
+
+        Assert.Equal("The writer is asked to make only this change. “Show changes” then shows what was changed.", cut.Find("[data-testid='order-change-promise']").TextContent);
     }
 
     [Fact]

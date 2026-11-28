@@ -27,7 +27,7 @@ public sealed class RunServiceOrderLinkTests(PostgresFixture postgres)
 
         var resumedRun = await RunAsync(host, resumed);
         Assert.Equal((first.OrderId, 2), (resumedRun.OrderId!.Value, resumedRun.OrderVersion!.Value));
-        Assert.Equal(SystemCrew.DirectTemplateName, resumedRun.CrewTemplateName);
+        Assert.Equal(SystemCrew.ReviewedTemplateName, resumedRun.CrewTemplateName);
         Assert.Equal(1, await host.QueryAsync(db => db.Orders.CountAsync(o => o.CreatedByUser == user)));
     }
 

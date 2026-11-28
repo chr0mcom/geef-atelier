@@ -42,9 +42,11 @@ public sealed class IntakeEndToEndTests(PostgresFixture postgres)
     private const string AskResearchable =
         """{"topic":"facts","resolution":"ask","user_can_know":true,"web_researchable":true,"impact":"high","assumption":"Gegründet vor einigen Jahren","confidence":"unsure","question":{"text":"Wann wurde die Firma gegründet?","options":["Vor 1990","Nach 1990"]}}""";
 
-    private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres, IntakeMode mode, TimeSpan? timeout = null) =>
+    private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres, IntakeMode mode, TimeSpan? timeout = null, bool directPath = false) =>
         AtelierEndToEndHost.StartAsync(postgres, services =>
         {
+            if (directPath)
+                services.PostConfigure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
             services.PostConfigure<OrderOptions>(o => o.IntakeMode = mode);
             services.PostConfigure<IntakeOptions>(o =>
             {
@@ -78,7 +80,7 @@ public sealed class IntakeEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task A_sparse_order_asks_the_length_and_the_answer_becomes_the_brief_and_the_length_check()
     {
-        await using var host = await StartAsync(postgres, IntakeMode.On);
+        await using var host = await StartAsync(postgres, IntakeMode.On, directPath: true);
         host.Script.EnqueueClarifierJson(Clarify(AskLength));
         host.Script.ExecutorText = Words(150);
 
@@ -107,7 +109,7 @@ public sealed class IntakeEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task A_complete_order_starts_without_stopping()
     {
-        await using var host = await StartAsync(postgres, IntakeMode.On);
+        await using var host = await StartAsync(postgres, IntakeMode.On, directPath: true);
         host.Script.EnqueueClarifierJson(Clarify($"{DerivedAudience},{AssumeTone}"));
         host.Script.ExecutorText = Words(150);
         var seen = new List<OrderState>();
@@ -186,7 +188,7 @@ public sealed class IntakeEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task Shadow_mode_starts_at_once_and_only_records_the_shadow_row()
     {
-        await using var host = await StartAsync(postgres, IntakeMode.Shadow);
+        await using var host = await StartAsync(postgres, IntakeMode.Shadow, directPath: true);
         host.Script.EnqueueClarifierJson(Clarify(AskLength));
         host.Script.ExecutorText = Words(150);
 

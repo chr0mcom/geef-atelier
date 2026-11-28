@@ -25,7 +25,7 @@ public sealed class OrderServiceTests(PostgresFixture postgres)
     [Fact]
     public async Task DirectOrderCreatesTheRunWithTheDirectSnapshotInOneStep()
     {
-        await using var host = await AtelierEndToEndHost.StartAsync(postgres);
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath());
         var user = NewUser();
         var source = await IntakeAsync(host, user, "notes.md", "Meeting notes: delivery moves to May. " + Guid.NewGuid());
 
@@ -165,7 +165,7 @@ public sealed class OrderServiceTests(PostgresFixture postgres)
             var view = (await service.GetAsync(submission.OrderId, user))!;
             Assert.Equal("Write a thank-you note to the team.", view.Title);
             Assert.Equal(OrderDisplayState.Queued, view.Display.State);
-            Assert.Equal(["files", "write", "check", "done"], view.Progress.Steps.Select(s => s.Key));
+            Assert.Equal(["files", "plan", "write", "check", "polish", "verify", "done"], view.Progress.Steps.Select(s => s.Key));
             Assert.Equal("facts.md", Assert.Single(view.Sources).FileName);
             Assert.Equal(1, Assert.Single(view.Runs).Version);
 

@@ -1,3 +1,4 @@
+using Geef.Atelier.Core.Configuration;
 using System.Net;
 using Geef.Atelier.Application.Orders;
 using Geef.Atelier.Core.Domain;
@@ -16,6 +17,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// orchestrator, the direct path with the writer request to the (faked) cli-proxy, and the result over
 /// <c>GET /orders/{id}/export/md</c>.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class WebOrderChainEndToEndTests(PostgresFixture postgres)
@@ -27,7 +29,7 @@ public sealed class WebOrderChainEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task Upload_order_direct_path_and_export_work_as_one_chain()
     {
-        await using var host = await AtelierEndToEndHost.StartAsync(postgres);
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath());
         host.Script.ExecutorText = ResultText;
         var username = "chain-" + Guid.NewGuid().ToString("N")[..6];
         using var client = await host.CreateSignedInClientAsync(username);

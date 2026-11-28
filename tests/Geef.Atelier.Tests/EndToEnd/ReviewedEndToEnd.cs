@@ -20,8 +20,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Geef.Atelier.Tests.EndToEnd;
 
 /// <summary>
-/// What the end-to-end tests of the path with review rounds share: a host with the settings as they ship (fact check in report mode,
-/// writer's notes on) and review rounds for one user, orders through the real order service and the stored run with its iterations,
+/// What the end-to-end tests of the path with review rounds share: a host with the settings as they ship (review rounds on, fact
+/// check in report mode, writer's notes on) and changing a text on, orders through the real order service and the stored run with its iterations,
 /// findings, warnings and costs.
 /// </summary>
 internal static class ReviewedEndToEnd
@@ -34,7 +34,6 @@ internal static class ReviewedEndToEnd
         Action<IServiceCollection>? configure = null) =>
         AtelierEndToEndHost.StartAsync(postgres, services =>
         {
-            AtelierEndToEndHost.ReviewedFor(user)(services);
             services.PostConfigure<DirectOptions>(o =>
             {
                 o.FactCheckMode = FactCheckMode.Report;

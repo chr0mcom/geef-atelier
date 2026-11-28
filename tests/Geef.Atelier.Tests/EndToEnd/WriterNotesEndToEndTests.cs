@@ -19,6 +19,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// the stored iterations or the exports, the length check counts the text without it, and a file that contains the start marker never
 /// cuts the text.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class WriterNotesEndToEndTests(PostgresFixture postgres)
@@ -32,7 +33,7 @@ public sealed class WriterNotesEndToEndTests(PostgresFixture postgres)
         "<!-- atelier-notes\n{\"assumptions\": [\"" + string.Join(' ', Enumerable.Repeat("Annahme", assumptionWords)) + "\"], \"open_points\": [], \"quotes\": []}\n-->";
 
     private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres) =>
-        AtelierEndToEndHost.StartAsync(postgres, services => services.Configure<DirectOptions>(o => o.WriterNotes = true));
+        AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services => services.Configure<DirectOptions>(o => o.WriterNotes = true)));
 
     [Fact]
     public async Task The_block_never_reaches_the_stored_text_the_iterations_or_the_exports()

@@ -26,6 +26,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// filter of the code, the correction gets fixed sentences, the report and the result say what was checked. Needs the
 /// grounding and the writer of package R2.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
@@ -35,7 +36,7 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     private static Task<AtelierEndToEndHost> StartAsync(PostgresFixture postgres, FactCheckMode mode, bool notes = false, bool intake = false, TimeSpan? limit = null) =>
-        AtelierEndToEndHost.StartAsync(postgres, services =>
+        AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
         {
             services.PostConfigure<DirectOptions>(o =>
             {
@@ -55,7 +56,7 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
             });
             if (intake)
                 services.PostConfigure<OrderOptions>(o => o.IntakeMode = IntakeMode.On);
-        });
+        }));
 
     private static string Findings(params object[] findings) => JsonSerializer.Serialize(new { findings }, Json);
 

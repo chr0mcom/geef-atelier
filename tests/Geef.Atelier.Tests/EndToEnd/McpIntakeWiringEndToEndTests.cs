@@ -44,7 +44,7 @@ public sealed class McpIntakeWiringEndToEndTests(PostgresFixture postgres)
     [Fact]
     public async Task Questions_come_back_from_the_real_worker_and_answer_order_starts_the_run_with_the_answers()
     {
-        await using var host = await StartAsync(IntakeMode.On);
+        await using var host = await StartAsync(IntakeMode.On, directPath: true);
         host.Script.EnqueueClarifierJson(Clarify($"{AskLength},{AssumeTone},{AssumeDate}"));
         host.Script.ExecutorText = Words(150);
 
@@ -136,7 +136,7 @@ public sealed class McpIntakeWiringEndToEndTests(PostgresFixture postgres)
     public async Task A_clarifier_error_starts_the_order_with_the_request_and_a_warning()
     {
         var timeout = TimeSpan.FromSeconds(10);
-        await using var host = await StartAsync(IntakeMode.On, timeout);
+        await using var host = await StartAsync(IntakeMode.On, timeout, directPath: true);
         host.Script.EnqueueClarifierError(503);
         host.Script.EnqueueClarifierError(503);
         host.Script.EnqueueClarifierError(503);
@@ -154,7 +154,7 @@ public sealed class McpIntakeWiringEndToEndTests(PostgresFixture postgres)
     public async Task A_clarifier_slower_than_the_limit_starts_the_order_with_the_request_and_a_warning()
     {
         var timeout = TimeSpan.FromSeconds(2);
-        await using var host = await StartAsync(IntakeMode.On, timeout);
+        await using var host = await StartAsync(IntakeMode.On, timeout, directPath: true);
         host.Script.EnqueueClarifierDelay(TimeSpan.FromSeconds(30));
         host.Script.ExecutorText = Words(150);
 
@@ -222,9 +222,11 @@ public sealed class McpIntakeWiringEndToEndTests(PostgresFixture postgres)
         Assert.DoesNotContain(AnswerBlock, Assert.Single(host.Llm.CallsFor(LlmRole.Executor)).Messages.Last(m => m.Role == "user").Content);
     }
 
-    private Task<AtelierEndToEndHost> StartAsync(IntakeMode mode, TimeSpan? timeout = null) =>
+    private Task<AtelierEndToEndHost> StartAsync(IntakeMode mode, TimeSpan? timeout = null, bool directPath = false) =>
         AtelierEndToEndHost.StartAsync(postgres, services =>
         {
+            if (directPath)
+                services.PostConfigure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
             services.PostConfigure<OrderOptions>(o => o.IntakeMode = mode);
             services.PostConfigure<IntakeOptions>(o =>
             {

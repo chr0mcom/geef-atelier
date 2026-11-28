@@ -19,6 +19,7 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// server, <c>get_order_status</c>, <c>get_order_result</c>, <c>list_orders</c> and the export – shows the same state, the same shown
 /// version and the same open points.
 /// </summary>
+/// <remarks>Runs on the direct path (<c>Review:Mode = Off</c>), the way back from the review rounds, so that it stays covered.</remarks>
 [Collection(EndToEndCollection.Name)]
 [Trait("Category", "EndToEnd")]
 public sealed class ReviseWholeFlowEndToEndTests(PostgresFixture postgres)
@@ -130,7 +131,7 @@ public sealed class ReviseWholeFlowEndToEndTests(PostgresFixture postgres)
     [InlineData(true)]
     public async Task Every_place_shows_the_same_state_version_and_open_points_from_version_one_to_a_third_version_that_did_not_finish(bool stopped)
     {
-        await using var host = await AtelierEndToEndHost.StartAsync(postgres, services =>
+        await using var host = await AtelierEndToEndHost.StartAsync(postgres, AtelierEndToEndHost.DirectPath(services =>
         {
             services.PostConfigure<DirectOptions>(o =>
             {
@@ -138,7 +139,7 @@ public sealed class ReviseWholeFlowEndToEndTests(PostgresFixture postgres)
                 o.WriterNotes = true;
             });
             services.PostConfigure<OrderOptions>(o => o.Revise = ReviseMode.On);
-        });
+        }));
 
         host.Script.ExecutorText = WithNotes(FirstText, Point);
         host.Script.EnqueueFactCheckJson(Unbacked(Carried));
