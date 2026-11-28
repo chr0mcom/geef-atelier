@@ -583,6 +583,26 @@ public sealed class AcceptanceRuleTests
         Assert.Equal([late], result.ForBoth);
     }
 
+    [Theory]
+    [InlineData(2, false, RoundDecision.Accepted)]
+    [InlineData(3, false, RoundDecision.Repair)]
+    [InlineData(5, true, RoundDecision.Rejected)]
+    public void Several_fixed_requirements_never_pay_for_more_than_two_new_fact_points(int added, bool repairUsed, RoundDecision expected)
+    {
+        var fixedPoints = Enumerable.Range(1, 3)
+            .Select(i => Finding($"F{i}", FindingSource.Requirements, "Ihr Termin ist verschoben.",
+                FindingDisposition.Blocking, FindingImpact.High, $"C{i}"))
+            .ToList();
+        var status = fixedPoints.ToDictionary(f => f.Id, _ => FindingStatus.Resolved);
+        var invented = Enumerable.Range(1, added).Select(i => $"Zusatz {i}: Dafür gab es eine eigene Urkunde.").ToList();
+        var found = invented.Select((s, i) => Fact($"F{20 + i}", s)).ToArray();
+
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised + "\n\n" + string.Join("\n\n", invented), fixedPoints, status, found,
+            repairUsed: repairUsed));
+
+        Assert.Equal(expected, result.Decision);
+    }
+
     private static (string Before, List<ReviewFinding> Earlier) Inventions(int count)
     {
         var sentences = Enumerable.Range(1, count)

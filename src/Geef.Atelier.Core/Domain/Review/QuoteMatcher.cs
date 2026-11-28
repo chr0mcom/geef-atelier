@@ -22,6 +22,12 @@ public static partial class QuoteMatcher
     /// <summary>Most words of a quote that is looked up approximately.</summary>
     public const int MaxApproximateWords = 120;
 
+    /// <summary>
+    /// Most sentences of a quote that joins passages from different places; such a quote counts only when every one of its sentences
+    /// stands word for word in the text.
+    /// </summary>
+    public const int MaxJoinedSentences = 6;
+
     private const string QuoteCharacters = "\"'„“”«»‚‘’‹›";
 
     private static readonly QuoteHit NotFound = new(false, null, -1, false);
@@ -55,8 +61,28 @@ public static partial class QuoteMatcher
             return FindParts(text, parts);
         }
 
-        return FindLoosely(text, trimmed);
+        var loose = FindLoosely(text, trimmed);
+        return loose.Item1.Found ? loose : FindSentences(text, trimmed);
     }
+
+    private static (QuoteHit, IReadOnlyList<(int, int)>) FindSentences(string text, string quote)
+    {
+        var sentences = SentenceBreak().Split(quote).Select(s => s.Trim()).Where(s => s.Any(char.IsLetterOrDigit)).ToList();
+        if (sentences.Count < 2 || sentences.Count > MaxJoinedSentences || !sentences.Any(s => Words(s) >= QuoteVerifier.MinWords))
+            return (NotFound, []);
+
+        var ranges = new List<(int Start, int End)>();
+        foreach (var sentence in sentences)
+        {
+            if (FindWords(text, sentence) is not { } range)
+                return (NotFound, []);
+            ranges.Add(range);
+        }
+        return Result(text, [.. ranges.Distinct().OrderBy(r => r.Start)], false);
+    }
+
+    [GeneratedRegex(@"(?<=[.!?][""“”»«']?)\s+|\s*[\r\n]+\s*", RegexOptions.CultureInvariant)]
+    private static partial Regex SentenceBreak();
 
     private static (int Start, int End)? FindWords(string text, string quote)
     {

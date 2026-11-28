@@ -4268,7 +4268,9 @@ auch gegen das migrierte Schema.
 
 **Bekannte Grenzen.** „Behoben“ beruht auf dem Urteil der Prüfung, die den Punkt erhoben hat; ein Punkt der Faktenprüfung gilt als
 erledigt, wenn die gemeldete Passage nicht mehr dasteht, was nicht zeigt, dass der neue Wortlaut stimmt. Die Gewichte des Werts
-sind eine Entscheidung, keine Messwerte: Drei neue Faktenpunkte wiegen so viel wie eine verfehlte Vorgabe. Die Zuordnung eines neuen Punkts zu
+sind eine Entscheidung, keine Messwerte: Drei neue Faktenpunkte wiegen so viel wie eine verfehlte Vorgabe; unabhängig davon wird eine
+neue Fassung nie angenommen, wenn sie mehr als zwei Faktenpunkte mehr hat als die bisher beste (sie wird repariert oder
+abgelehnt). Die Zuordnung eines neuen Punkts zu
 geänderten Passagen setzt voraus, dass der Schreiber Unberührtes wörtlich lässt. Das Lektorat braucht OpenRouter; ohne Guthaben
 oder Schlüssel wird jeder Text ohne es geliefert, und das steht dabei. Sehr lange Texte, die in Stücken lektoriert werden, sind
 weniger getestet als kurze.

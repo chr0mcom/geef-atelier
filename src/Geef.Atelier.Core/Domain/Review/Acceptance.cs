@@ -87,6 +87,12 @@ public static partial class AcceptanceRule
     public const int FactWeight = 1;
 
     /// <summary>
+    /// Most fact points a new text may have beyond those of the best draft, whatever else it fixes; with more it is repaired or
+    /// rejected, so that several fixed requirements never pay for a batch of new unsupported statements.
+    /// </summary>
+    public const int MaxAdditionalFactPoints = 2;
+
+    /// <summary>
     /// Share of the words of the best version below which a revision lost a large share of the text, unless the plan asks for a
     /// shorter text. When the best version is longer than the length asked for, the share counts from the highest accepted length.
     /// </summary>
@@ -354,9 +360,14 @@ public static partial class AcceptanceRule
         {
             decision = input.RepairUsed ? RoundDecision.Rejected : RoundDecision.Repair;
         }
-        else if (after.Score < before.Score)
+        else if (after.Score < before.Score && after.Facts <= before.Facts + MaxAdditionalFactPoints)
         {
             decision = RoundDecision.Accepted;
+        }
+        else if (after.Score < before.Score)
+        {
+            regressions = regressions.Union(counting).ToList();
+            decision = input.RepairUsed ? RoundDecision.Rejected : RoundDecision.Repair;
         }
         else if (after.Score > before.Score)
         {

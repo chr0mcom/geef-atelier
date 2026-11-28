@@ -35,6 +35,31 @@ public sealed class QuoteMatcherTests
         Assert.True(QuoteMatcher.Locate(Text, hit.Excerpt).Exact, "the excerpt is found again: " + hit.Excerpt);
     }
 
+    private const string Speech =
+        "Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Dafür danke ich sehr.\n\n"
+        + "Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.\n\nLicht an!";
+
+    [Theory]
+    [InlineData("Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.")]
+    [InlineData("Von unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen. Die Stadt hat davon 30.000 Euro als Zuschuss gegeben.")]
+    [InlineData("\"Die Stadt hat davon 30.000 Euro als Zuschuss gegeben.\"\nVon unseren Mitgliedern kamen 12.500 Euro als Spenden zusammen.")]
+    public void Finds_a_quote_that_joins_sentences_from_different_places_when_each_stands_word_for_word(string quote)
+    {
+        var hit = QuoteMatcher.Locate(Speech, quote);
+
+        Assert.True(hit.Found, quote);
+        Assert.False(hit.Exact);
+        Assert.Contains("30.000 Euro", hit.Excerpt);
+        Assert.Contains("12.500 Euro", hit.Excerpt);
+    }
+
+    [Theory]
+    [InlineData("Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Von unseren Mitgliedern kamen 15.000 Euro als Spenden zusammen.")]
+    [InlineData("Die Stadt hat davon 30.000 Euro als Zuschuss gegeben. Außerdem half der Landkreis mit einem Zuschuss.")]
+    [InlineData("Licht an! Dafür danke ich der Stadt.")]
+    public void Does_not_find_a_joined_quote_with_one_sentence_the_text_does_not_hold(string quote) =>
+        Assert.False(QuoteMatcher.Locate(Speech, quote).Found, quote);
+
     [Fact]
     public void Takes_the_excerpt_word_for_word_from_the_text()
     {

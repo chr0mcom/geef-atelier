@@ -4105,6 +4105,7 @@ the three scripts, their queries also against the migrated schema.
 
 **Known limits.** "Fixed" rests on the judgement of the check that raised the point; a point of the fact check counts as resolved
 when the passage it flagged is gone, which does not show that the new wording is right. The weights of the score are a decision, not
-measured values: three new fact points weigh as much as one missed requirement. Attributing a new point to the changed passages
+measured values: three new fact points weigh as much as one missed requirement; independently of that, a new
+version is never accepted when it has more than two fact points beyond those of the best one (it is repaired or rejected). Attributing a new point to the changed passages
 assumes that the writer leaves untouched passages word for word. The style edit needs OpenRouter; without credit or a key, every
 text is delivered without it and says so. Very long texts that are edited in pieces have been tested less than short ones.
