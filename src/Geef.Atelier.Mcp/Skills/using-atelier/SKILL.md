@@ -50,15 +50,17 @@ Atelier may answer with state needs_input and at most three short questions, eac
 
 ## 4. Wait
 
-Then the order runs in the background, typically for 1 to 10 minutes. Call get_order_status with waitSeconds (up to the
-longest wait its description names) to wait for a change instead of sleeping or polling in a loop of your own. When done is
-true, call get_order_result.
+It runs in the background. Short texts take 2 to 10 minutes, long ones with files up to about an hour. Call
+get_order_status with waitSeconds (up to the longest wait its description names) to wait for a change instead of sleeping
+or polling in a loop of your own. When done is true, call get_order_result. Check for up to 45 minutes; after the first
+check, say their text will be waiting in My work. The person can come back for it later.
 
 ## 5. Show the result
 
 Give the person the text from get_order_result as it is, together with what was checked (checks), the open points and the
-assumptions. Do not say more was checked than checks says, and do not fill in placeholders or open points yourself. If no
-text was written, say so and do not write one yourself. The details are in [references/result.md](references/result.md).
+assumptions. Do not say more was checked than checks says, and do not fill in placeholders or open points yourself.
+If review.styleEdit is not applied, say so. If no text was written, say so and do not write one yourself. The details are
+in [references/result.md](references/result.md).
 
 ## 6. Change a finished text
 

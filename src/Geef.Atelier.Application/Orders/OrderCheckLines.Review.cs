@@ -145,8 +145,23 @@ public static partial class OrderCheckLines
             hideDetails ? [] : [.. review.NotFollowed.Select(NotFollowedPoint)],
             hideDetails ? 0 : review.NotFollowedMore,
             StyleView(review, hideDetails, firstVersionWords),
-            hideDetails ? ReviewHiddenNote : null);
+            hideDetails ? ReviewHiddenNote : null,
+            Facts(review));
     }
+
+    private static OrderReviewFacts Facts(RunReportReview review) => new(
+        review.VersionsWritten,
+        review.DeliveredVersion,
+        review.FullyChecked,
+        review.Stop,
+        review.Style.State,
+        review.Style.State == StylePassState.NotApplied ? StyleReason(review.Style.Reason) : null,
+        review.Style.RewordedOutsideChange,
+        review.Style.WordsBefore,
+        review.Style.WordsAfter,
+        review.ModelCalls);
+
+    private static string StyleReason(string? code) => KnownStyleReason(code) ?? StyleReasonUnknown;
 
     /// <summary>The summary line of the plan: how many points it has and how many of them the person asked for in so many words.</summary>
     public static string PlanSummary(ReportRubric rubric)

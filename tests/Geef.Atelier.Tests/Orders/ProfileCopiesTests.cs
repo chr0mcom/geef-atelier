@@ -148,6 +148,66 @@ public sealed class ProfileCopiesTests
         return events.Select(e => System.Text.Json.JsonSerializer.Serialize(e, e.GetType(), SinkOptions)).ToList();
     }
 
+    [Theory]
+    [InlineData("requirements-check")]
+    [InlineData("reader-check")]
+    [InlineData("style-check")]
+    public void What_a_model_check_of_the_review_rounds_reported_leaves_a_stored_event(string category)
+    {
+        var finding = new Geef.Sdk.Results.Finding
+        {
+            ReviewerName = "r", Fingerprint = "x", Message = "The signature should name Alexa.", Severity = Geef.Sdk.Results.FindingSeverity.Error,
+            Category = category, ArtifactReference = "draft",
+            Metadata = new Dictionary<string, object> { [FactFindingMetadata.Quote] = "Name: Alex Beispiel." },
+        };
+        var review = new Geef.Sdk.Results.ReviewResult
+        {
+            ReviewerName = "r", Decision = Geef.Sdk.Results.ReviewDecision.Rejected, Findings = [finding], Duration = TimeSpan.Zero,
+        };
+        var payload = System.Text.Json.JsonSerializer.Serialize(
+            new Geef.Sdk.Events.ReviewerCompletedEvent("r", 1, review, DateTimeOffset.UtcNow), SinkOptions);
+
+        var cleaned = ProfileCopies.WithoutProfileInEvent(payload, Profile)!;
+
+        Assert.DoesNotContain("The signature should name", cleaned, StringComparison.Ordinal);
+        Assert.DoesNotContain("Alex Beispiel", cleaned, StringComparison.Ordinal);
+        Assert.Contains(ProfileCopies.HiddenReviewPoint, cleaned, StringComparison.Ordinal);
+        Assert.Null(ProfileCopies.WithoutProfileInEvent(cleaned, Profile));
+    }
+
+    [Fact]
+    public void The_advice_of_an_advisor_leaves_a_stored_event()
+    {
+        const string payload = """{"Response":{"AdviceText":"Sign with the name from the details of Alexa.","Outcome":0}}""";
+
+        var cleaned = ProfileCopies.WithoutProfileInEvent(payload, Profile)!;
+
+        Assert.DoesNotContain("Sign with the name", cleaned, StringComparison.Ordinal);
+        Assert.Null(ProfileCopies.WithoutProfileInEvent(cleaned, Profile));
+    }
+
+    [Fact]
+    public void The_review_rounds_of_a_report_lose_every_text_a_checking_model_wrote()
+    {
+        var report = ReviewViewData.Report();
+
+        var json = RunReportJson.Serialize(ProfileCopies.WithoutProfile(report, Profile));
+
+        foreach (var written in new[]
+        {
+            "Neighbours", "Says the party is on Saturday.", "Nobody knows the time.", "Say the day first.", "The place is missing.",
+            "The end sounds abrupt.", "A greeting would help.", "The note is short on purpose.", "Add where the party is.",
+        })
+        {
+            Assert.DoesNotContain(written, json, StringComparison.Ordinal);
+        }
+
+        var review = RunReportJson.TryParse(json)!.Review!;
+        Assert.Equal(report.Review!.Rubric!.Criteria.Count, review.Rubric!.Criteria.Count);
+        Assert.Equal(report.Review.Open.Count, review.Open.Count);
+        Assert.Equal(report.Review.Style.State, review.Style.State);
+    }
+
     [Fact]
     public void Every_sdk_event_that_can_carry_the_briefing_loses_the_profile_and_keeps_the_request()
     {

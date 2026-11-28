@@ -33,15 +33,19 @@ namespace Geef.Atelier.Tests.Mcp;
 /// so one tool list hash and one instructions hash remain for each of the two states, taken again once; the instructions hashes are those
 /// that were taken without the older tools before. In the same stage <c>submit_order</c> lost the sentence about <c>extraCareful</c> and the
 /// parameter itself while "Extra careful" is offered to nobody (the default); with it offered, both come back.
+/// All four hashes were taken again once for the review rounds (D-093): <c>get_order_result</c> answers with <c>review</c> and its
+/// description gained <see cref="Geef.Atelier.Mcp.Tools.GetOrderResultTool.ReviewRule"/>, <c>revise_order</c> says that the final
+/// style step can also reword other passages, and <c>submit_order</c>, <c>get_order_status</c> and step 4 of the instructions give the
+/// measured times and how long to keep checking; step 5 asks to say when the final style edit was not applied.
 /// </summary>
 public sealed class McpTicketsOffBaselineTests
 {
-    private const string ToolsHash = "d3bbf029e664982befaf3055632a64ffffc40c4abaea5078da2f1ce82ede4b8a";
+    private const string ToolsHash = "59ebaa2a16992f0ff6c13462d025f1fa60fb35fa0a1c8d657aac50dcfe0a2691";
     private const string InstructionsHash = InstructionsWithoutLegacyHash;
-    private const string ToolsBeforeAboutMeHash = "42c62f5b2bb9e313e9f03e03b7ed66147d8ef36afdedb1c614dd210239a62044";
+    private const string ToolsBeforeAboutMeHash = "d8ab6a2378300d90cd35834d22e4f9b7f45ac288b5b5e3de73431e725aba8f3e";
     private const string InstructionsBeforeAboutMeHash = InstructionsWithoutLegacyBeforeAboutMeHash;
-    private const string InstructionsWithoutLegacyHash = "f9c6023635e5f6d73305154507755c8c36d483ba989488706b9c0920d52d04d1";
-    private const string InstructionsWithoutLegacyBeforeAboutMeHash = "75aab43d645c8fadd9927f53851a12f8a53df7c86ef70114d03af033ccd7e09a";
+    private const string InstructionsWithoutLegacyHash = "1a7b050b5857a41e81b5121f87364e879edf0576c49479f9249a35c9e84719ad";
+    private const string InstructionsWithoutLegacyBeforeAboutMeHash = "5a5573c4cf301af4575e8d62131bedde378d83d550af143aef50dde893763261";
 
     [Fact]
     public void Without_tickets_the_tool_list_is_unchanged()

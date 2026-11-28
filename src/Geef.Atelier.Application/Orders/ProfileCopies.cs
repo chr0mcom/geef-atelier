@@ -24,17 +24,57 @@ public static class ProfileCopies
     public const string HiddenReviewPoint = "What this check reported is hidden here because it may repeat the About me details of the person who ordered this text.";
 
     /// <summary>Categories of the findings of the model checks of the review rounds that see the About me details.</summary>
-    private static readonly string[] ReviewCategories = ["requirements-check", "reader-check", "style-check"];
+    public static IReadOnlyList<string> ReviewCategories { get; } = ["requirements-check", "reader-check", "style-check"];
 
     /// <summary>
-    /// <paramref name="report"/> without what its fact check took from <paramref name="profile"/>: every reason is replaced by
-    /// <see cref="HiddenReason"/>, instructions with origin <see cref="InstructionOrigin.Memory"/> and material passages found in the
-    /// profile part (or, in older reports without a part, standing in <paramref name="profile"/>) by <see cref="HiddenPassage"/>.
-    /// A report without a fact check comes back unchanged.
+    /// <paramref name="report"/> without what its checks took from <paramref name="profile"/>. In the fact check every reason is
+    /// replaced by <see cref="HiddenReason"/>, instructions with origin <see cref="InstructionOrigin.Memory"/> and material passages
+    /// found in the profile part (or, in older reports without a part, standing in <paramref name="profile"/>) by
+    /// <see cref="HiddenPassage"/>. In the review rounds every text the checking models wrote is dropped or replaced by
+    /// <see cref="HiddenReviewPoint"/>, and passages that stand in the profile by <see cref="HiddenPassage"/>. A report without both
+    /// comes back unchanged.
     /// </summary>
     public static RunReport WithoutProfile(RunReport report, string? profile)
     {
         ArgumentNullException.ThrowIfNull(report);
+        var cleaned = report.Review is { } review ? report with { Review = WithoutProfile(review, profile) } : report;
+        return WithoutProfileInFactCheck(cleaned, profile);
+    }
+
+    private static RunReportReview WithoutProfile(RunReportReview review, string? profile)
+    {
+        string? Passage(string? quote) => HiddenQuote(quote, profile);
+        ReportPoint Point(ReportPoint p) => p with { Problem = HiddenReviewPoint, Excerpt = Passage(p.Excerpt), Missing = null };
+        return review with
+        {
+            Rubric = review.Rubric is { } rubric
+                ? rubric with
+                {
+                    TextType = string.Empty,
+                    Reader = string.Empty,
+                    Purpose = string.Empty,
+                    Criteria = rubric.Criteria.Select(c => c with { Requirement = HiddenReviewPoint, Quote = Passage(c.Quote) }).ToList(),
+                    Risks = [],
+                    Advice = [],
+                }
+                : null,
+            Rounds = review.Rounds.Select(r => r with { Changes = [], EditorNote = null }).ToList(),
+            Open = review.Open.Select(Point).ToList(),
+            NotResolved = review.NotResolved.Select(Point).ToList(),
+            NotFollowed = review.NotFollowed.Select(n => n with { Problem = HiddenReviewPoint, Reason = HiddenReviewPoint }).ToList(),
+            Style = review.Style with
+            {
+                Classification = null,
+                Violations = review.Style.Violations.Select(v => v with { Original = Passage(v.Original), Found = Passage(v.Found) }).ToList(),
+                Removed = review.Style.Removed.Select(r => Passage(r)!).ToList(),
+                FactsRemovedByEdit = review.Style.FactsRemovedByEdit.Select(r => Passage(r)!).ToList(),
+                NotesAboutRemovedText = [],
+            },
+        };
+    }
+
+    private static RunReport WithoutProfileInFactCheck(RunReport report, string? profile)
+    {
         if (report.FactCheck is not { } factCheck)
             return report;
         FactFinding Clean(FactFinding f) => f with
@@ -88,8 +128,10 @@ public static class ProfileCopies
     /// it as in <see cref="BriefingSections.WithoutProfile"/>, every other copy of <paramref name="profile"/> word for word becomes
     /// <see cref="BriefingSections.ProfileHiddenNote"/>, and in every finding of the fact check (category <c>fact-check</c>) the
     /// reason becomes <see cref="HiddenReason"/>, an instruction with origin <c>Memory</c> and every quote that stands in the profile
-    /// <see cref="HiddenPassage"/>. Without <paramref name="profile"/>, the profile of a block in the payload is used. <c>null</c> when
-    /// nothing changes or the payload is no JSON.
+    /// <see cref="HiddenPassage"/>. In every finding of a model check of the review rounds (<see cref="ReviewCategories"/>) the reason
+    /// becomes <see cref="HiddenReviewPoint"/> and a quote that stands in the profile <see cref="HiddenPassage"/>, and the advice of
+    /// an advisor becomes <see cref="HiddenReviewPoint"/>. Without <paramref name="profile"/>, the profile of a block in the payload
+    /// is used. <c>null</c> when nothing changes or the payload is no JSON.
     /// </summary>
     public static string? WithoutProfileInEvent(string? payloadJson, string? profile)
     {
@@ -194,6 +236,10 @@ public static class ProfileCopies
             case JsonObject obj:
                 if (Text(obj, "Category") == FactFindingMetadata.FindingCategory)
                     changed |= CleanFinding(obj, profile);
+                else if (Text(obj, "Category") is { } category && ReviewCategories.Contains(category))
+                    changed |= CleanReviewFinding(obj, profile);
+                if (!string.IsNullOrEmpty(Text(obj, "AdviceText")))
+                    changed |= Replace(obj, "AdviceText", _ => HiddenReviewPoint);
                 foreach (var child in obj.Select(p => p.Value).OfType<JsonNode>().ToList())
                     changed |= CleanNode(child, profile);
                 break;
@@ -215,6 +261,14 @@ public static class ProfileCopies
             foreach (var key in new[] { FactFindingMetadata.Quote, FactFindingMetadata.Material, FactFindingMetadata.Material2 })
                 changed |= Replace(metadata, key, v => HiddenQuote(v, profile) ?? v);
         }
+        return changed;
+    }
+
+    private static bool CleanReviewFinding(JsonObject finding, string? profile)
+    {
+        var changed = Replace(finding, "Message", _ => HiddenReviewPoint);
+        if (Child(finding, "Metadata") is JsonObject metadata)
+            changed |= Replace(metadata, FactFindingMetadata.Quote, v => HiddenQuote(v, profile) ?? v);
         return changed;
     }
 

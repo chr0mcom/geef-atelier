@@ -33,6 +33,7 @@ namespace Geef.Atelier.Mcp.Models;
 /// <param name="FromAboutMe">What the writer got from the person's About me details with this version (sent, not necessarily used), as topics: <c>sender</c>, <c>signature</c>, <c>formality</c>, <c>language</c>. Tell the person, and that they can change or delete it under About me for their next requests; a change of this text keeps what it was written with. <c>null</c> when nothing did, and for anyone but the person who ordered the text.</param>
 /// <param name="GivenAnswers">The answers given to Atelier's questions before writing and the corrections of assumptions, each with who gave it (<see cref="GivenAnswerDto"/>); <c>origin</c> <c>form</c> means the person chose it in a form shown by their app. <c>null</c> when there are none, and for anyone but the person who ordered the text.</param>
 /// <param name="AboutMeMissing">Topics (<c>sender</c>, <c>signature</c>, <c>formality</c>, <c>language</c>) that Atelier had to assume or leave open for this text while the person has nothing on them under About me. Offer the person to tell you once; with their own words call profile (sender → name, signature → signature, formality → formality, language → language), which fills only empty fields. Never fill them in yourself and never take them from the text. <c>null</c> when there are none, and for anyone but the person who ordered the text.</param>
+/// <param name="Review">How a text with review rounds was checked and what became of the final style edit (<see cref="OrderReviewDto"/>). <c>null</c> for texts written without review rounds.</param>
 public sealed record OrderResultDto(
     string OrderId,
     string State,
@@ -61,4 +62,5 @@ public sealed record OrderResultDto(
     IReadOnlyList<string>? UnansweredQuestions = null,
     IReadOnlyList<string>? FromAboutMe = null,
     IReadOnlyList<string>? AboutMeMissing = null,
-    IReadOnlyList<GivenAnswerDto>? GivenAnswers = null);
+    IReadOnlyList<GivenAnswerDto>? GivenAnswers = null,
+    OrderReviewDto? Review = null);

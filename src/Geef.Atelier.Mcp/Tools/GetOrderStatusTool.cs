@@ -24,7 +24,8 @@ public static class GetOrderStatusTool
         "The answer has the state (preparing, needs_input, queued, working, delivered, delivered_with_open_points, failed, stopped), " +
         "the current step in plain English, the elapsed seconds, the outcome of the current run once it has ended and warnings. " +
         "After revise_order, version is the new version and the state is that of the new version. " +
-        "With needs_input it answers at once and repeats the questions: ask the person, then call answer_order.";
+        "With needs_input it answers at once and repeats the questions: ask the person, then call answer_order. " +
+        OrderTimeLines.AssistantComeBack;
 
     /// <summary>The description with the default of <see cref="OrderOptions.MaxWaitSeconds"/>; the server uses <see cref="Describe"/> with the configured value.</summary>
     public static string ToolDescription { get; } = Describe(new OrderOptions().MaxWaitSeconds);

@@ -3,6 +3,7 @@ using Geef.Atelier.Core.Domain.FactCheck;
 using Geef.Atelier.Core.Domain.Intake;
 using Geef.Atelier.Core.Domain.Orders;
 using Geef.Atelier.Core.Domain.Profiles;
+using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Sources;
 
 namespace Geef.Atelier.Mcp.Models;
@@ -28,6 +29,28 @@ internal static class OrderWireNames
         SourceUsageMode.FullTextWithMap => "full_text_with_map",
         SourceUsageMode.Excluded => "excluded",
         _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null),
+    };
+
+    public static string ToWire(this ReviewStopReason reason) => reason switch
+    {
+        ReviewStopReason.Clean => "clean",
+        ReviewStopReason.MaxVersions => "max_versions",
+        ReviewStopReason.NoProgress => "no_progress",
+        ReviewStopReason.Budget => "work_limit",
+        ReviewStopReason.RevisionFailed => "revision_failed",
+        ReviewStopReason.ReviewersUnavailable => "checks_unavailable",
+        _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, null),
+    };
+
+    public const string StyleEditApplied = "applied";
+
+    public static string ToWire(this StylePassState state) => state switch
+    {
+        StylePassState.Applied => StyleEditApplied,
+        StylePassState.PartlyApplied => "partly_applied",
+        StylePassState.AppliedNoChange => "applied_no_change",
+        StylePassState.NotApplied => "not_applied",
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
     };
 
     public const string OriginUser = "user";

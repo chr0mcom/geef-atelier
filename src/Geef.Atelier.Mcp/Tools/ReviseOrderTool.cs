@@ -13,9 +13,14 @@ namespace Geef.Atelier.Mcp.Tools;
 [McpServerToolType]
 public static class ReviseOrderTool
 {
+    /// <summary>The final style edit is not limited to the change; the report names how many other passages it reworded.</summary>
+    public const string FinalStyleStepRule =
+        "The final style step can also reword other passages, and the report names the number (checks, and review.rewordedOutsideChange).";
+
     public const string ToolDescription =
         "Changes the text of a finished order of the person and writes it as a new version. Atelier asks the writer to make only this change; " +
         "it does not check that nothing else changed, so do not promise that: the person can compare the versions (Show changes in the web app, or export_order with version). " +
+        FinalStyleStepRule + " " +
         "Only the person who ordered the text can change it. " +
         "Pass the person's words about the change in change, word for word as they said them: do not rephrase, shorten, translate or add to them, " +
         "and add no changes of your own. For a simple wish you can pass quick instead of change or together with it. " +

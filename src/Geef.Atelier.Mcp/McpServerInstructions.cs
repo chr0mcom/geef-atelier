@@ -1,4 +1,5 @@
 using System.Globalization;
+using Geef.Atelier.Application.Orders;
 using Geef.Atelier.Core.Configuration;
 
 namespace Geef.Atelier.Mcp;
@@ -48,6 +49,9 @@ public static class McpServerInstructions
         "or whose content does not match the contentType. If a file is too large to pass as an argument, ask the person to start the order " +
         "in the Atelier web app and add the file there.\n";
 
+    /// <summary>Part of step 5: the person learns when the final style edit did not happen in full.</summary>
+    public const string StyleEditRule = "If review.styleEdit is not applied, say so.";
+
     /// <summary>Step 6: the details of changing a text are in the description of <c>revise_order</c>.</summary>
     public const string ReviseStep =
         "6. If the person wants a finished text changed, call revise_order with their words in change, as they said them. " +
@@ -63,12 +67,13 @@ public static class McpServerInstructions
         "then set origin to \"client\". Answers from the person get origin \"user\". Never guess an answer. " +
         "If no person is available to answer, call answer_order with skip=true. " +
         "If revisionFile is set, tell the person that Atelier will improve that file unless they ask for a new text.\n" +
-        "4. Then the order runs in the background, typically for 1 to 10 minutes. " +
+        "4. " + OrderTimeLines.AssistantUsual + " " +
         "Call get_order_status with waitSeconds (up to {0}) to wait for a change instead of sleeping or polling in a loop of your own. " +
-        "When done is true, call get_order_result.\n" +
+        "When done is true, call get_order_result. " + OrderTimeLines.AssistantComeBack + "\n" +
         "5. Give the person the text from get_order_result as it is, together with what was checked (checks), the open points " +
         "(the placeholders to fill in, open checks, passages that may not be backed, problems in their files, points the writer left open and the questions the person did not answer) " +
         "and the assumptions. Do not say more was checked than checks says, and do not fill in placeholders or open points yourself. " +
+        StyleEditRule + " " +
         "If no text was written, say so and do not write one yourself. lookedUp shows what web pages say, not checked facts. " +
         "Follow the description of get_order_result for changed versions.\n" +
         ReviseStep +

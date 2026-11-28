@@ -102,6 +102,7 @@ public sealed class AccountStoreTests(PostgresFixture fixture)
         var report = new RunReport(2, RunReport.DirectKind, OrderConstraints.None, [], [], [], 1, 1, null, [], WriterNotesStatus.Off, WriterNotes.Empty, [], 0,
             new FactCheckSummary(FactCheckMode.Report, FactCheckScope.Full, FactCheckState.OpenPoints, [fromProfile], [], [], 1, "m", false, "fact-check-1"), null, []);
         var findingId = Guid.NewGuid();
+        var reviewFindingId = Guid.NewGuid();
         await using (var db = fixture.NewContext())
         {
             var iterationId = Guid.NewGuid();
@@ -110,6 +111,11 @@ public sealed class AccountStoreTests(PostgresFixture fixture)
             {
                 Id = findingId, IterationId = iterationId, ReviewerName = "source-fact-check", Severity = FindingSeverity.Minor,
                 Message = "Breaks: " + Marker, CreatedAt = DateTimeOffset.UtcNow, Category = FactFindingMetadata.FindingCategory, Quote = "Name: " + Marker,
+            });
+            db.Findings.Add(new FindingEntity
+            {
+                Id = reviewFindingId, IterationId = iterationId, ReviewerName = "requirements-review", Severity = FindingSeverity.Major,
+                Message = "The signature should name " + Marker, CreatedAt = DateTimeOffset.UtcNow, Category = "requirements-check", Quote = "Name: " + Marker,
             });
             db.Events.Add(new EventEntity
             {
@@ -131,6 +137,8 @@ public sealed class AccountStoreTests(PostgresFixture fixture)
             Assert.Equal("Wir freuen uns sehr auf Sie!", Assert.Single(RunReportJson.TryParse(run.ReportJson)!.FactCheck!.Open).TextQuote);
             var finding = await db.Findings.AsNoTracking().SingleAsync(f => f.Id == findingId);
             Assert.Equal((ProfileCopies.HiddenReason, ProfileCopies.HiddenPassage), (finding.Message, finding.Quote));
+            var reviewed = await db.Findings.AsNoTracking().SingleAsync(f => f.Id == reviewFindingId);
+            Assert.Equal((ProfileCopies.HiddenReviewPoint, ProfileCopies.HiddenPassage), (reviewed.Message, reviewed.Quote));
             var stored = await db.Events.AsNoTracking().SingleAsync(e => e.RunId == runId);
             Assert.DoesNotContain(Marker, stored.PayloadJson, StringComparison.Ordinal);
             Assert.Contains(ProfileCopies.HiddenReason, stored.PayloadJson, StringComparison.Ordinal);

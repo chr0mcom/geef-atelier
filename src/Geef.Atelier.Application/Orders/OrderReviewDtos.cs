@@ -1,3 +1,5 @@
+using Geef.Atelier.Core.Domain.Review;
+
 namespace Geef.Atelier.Application.Orders;
 
 /// <summary>
@@ -6,6 +8,7 @@ namespace Geef.Atelier.Application.Orders;
 /// <see cref="OrderCheckLines.Review"/>, so that web and MCP say the same. <see cref="CheckedInLine"/> is set for a version that only
 /// caught up the style edit: the plan and the rounds are then those of the earlier version. <see cref="HiddenNote"/> is set when the
 /// texts that may repeat the About me details of the person are left out because the viewer is not that person.
+/// <see cref="Facts"/> holds the numbers and states behind the sentences, for answers that are read by programs.
 /// </summary>
 public sealed record OrderReviewView(
     OrderReviewPlan? Plan,
@@ -17,7 +20,25 @@ public sealed record OrderReviewView(
     IReadOnlyList<OrderReviewNotFollowed> NotFollowed,
     int NotFollowedMore,
     OrderStyleEditView StyleEdit,
-    string? HiddenNote = null);
+    string? HiddenNote = null,
+    OrderReviewFacts? Facts = null);
+
+/// <summary>
+/// The numbers and states of the review rounds. <see cref="StyleEditReason"/> is the fixed plain-English reason why the final style
+/// edit was not used, otherwise <c>null</c>. <see cref="RewordedOutsideChange"/> counts the passages the final style edit reworded
+/// outside a requested change. <see cref="ModelCalls"/> counts the model calls of the new roles of the run.
+/// </summary>
+public sealed record OrderReviewFacts(
+    int VersionsWritten,
+    int DeliveredVersion,
+    bool FullyChecked,
+    ReviewStopReason Stop,
+    StylePassState StyleEdit,
+    string? StyleEditReason,
+    int RewordedOutsideChange,
+    int WordsBeforeStyleEdit,
+    int WordsAfterStyleEdit,
+    int ModelCalls);
 
 /// <summary>
 /// The plan the text was checked against. <see cref="Summary"/> says how many points it has; the other texts are what the planning

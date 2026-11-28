@@ -35,7 +35,7 @@ internal sealed class AccountStore(AtelierDbContext db, IAtelierUserRepository u
     /// <summary>
     /// The runs of <paramref name="username"/> lose every copy of the profile: the block in the briefing, the briefing in the stored
     /// pipeline events (<c>PipelineStartedEvent.Input</c> and any other text that holds the block or the profile word for word), and
-    /// what the fact check took from it into the report (<see cref="ProfileCopies.WithoutProfile"/>), into the stored findings
+    /// what the checks took from it into the report (<see cref="ProfileCopies.WithoutProfile"/>), into the stored findings
     /// (reasons and quotes, <see cref="ProfileCopies.Hidden"/>) and into the events (<see cref="ProfileCopies.WithoutProfileInEvent"/>).
     /// Runs whose briefing lost its block earlier are cleaned again with the profile still held in their events, so copies an earlier
     /// version left behind are removed as well.
@@ -60,21 +60,23 @@ internal sealed class AccountStore(AtelierDbContext db, IAtelierUserRepository u
             if (!string.Equals(without, run.BriefingText, StringComparison.Ordinal))
                 await db.Runs.Where(r => r.Id == run.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.BriefingText, without), ct);
 
-            if (RunReportJson.TryParse(run.ReportJson) is { FactCheck: not null } report)
+            if (RunReportJson.TryParse(run.ReportJson) is { } report && (report.FactCheck is not null || report.Review is not null))
             {
                 var json = RunReportJson.Serialize(ProfileCopies.WithoutProfile(report, profile));
                 await db.Runs.Where(r => r.Id == run.Id).ExecuteUpdateAsync(s => s.SetProperty(r => r.ReportJson, json), ct);
             }
 
+            var categories = ProfileCopies.ReviewCategories.Append(FactFindingMetadata.FindingCategory).ToList();
             var findings = await db.Findings
-                .Where(f => f.Category == FactFindingMetadata.FindingCategory && db.Iterations.Any(i => i.Id == f.IterationId && i.RunId == run.Id))
-                .Select(f => new { f.Id, f.Quote })
+                .Where(f => f.Category != null && categories.Contains(f.Category) && db.Iterations.Any(i => i.Id == f.IterationId && i.RunId == run.Id))
+                .Select(f => new { f.Id, f.Quote, f.Category })
                 .ToListAsync(ct);
             foreach (var finding in findings)
             {
                 var quote = ProfileCopies.HiddenQuote(finding.Quote, profile);
+                var message = finding.Category == FactFindingMetadata.FindingCategory ? ProfileCopies.HiddenReason : ProfileCopies.HiddenReviewPoint;
                 await db.Findings.Where(f => f.Id == finding.Id).ExecuteUpdateAsync(s => s
-                    .SetProperty(f => f.Message, ProfileCopies.HiddenReason)
+                    .SetProperty(f => f.Message, message)
                     .SetProperty(f => f.Quote, quote), ct);
             }
 

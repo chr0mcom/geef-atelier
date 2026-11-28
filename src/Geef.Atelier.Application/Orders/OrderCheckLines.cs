@@ -315,17 +315,7 @@ public static partial class OrderCheckLines
                 style.UnverifiedDifferences > 0 ? StyleAppliedUnverifiedFormat : StyleAppliedFormat, style.WordsBefore, style.WordsAfter),
             StylePassState.PartlyApplied => string.Format(CultureInfo.InvariantCulture, StylePartlyAppliedFormat, style.WordsBefore, style.WordsAfter),
             StylePassState.AppliedNoChange => StyleUnchanged,
-            _ => string.Format(CultureInfo.InvariantCulture, StyleNotUsedFormat, style.Reason switch
-            {
-                StylePassReasons.SwitchedOff => StyleReasonSwitchedOff,
-                StylePassReasons.NotConfigured => StyleReasonNotConfigured,
-                StylePassReasons.Credit => StyleReasonCredit,
-                StylePassReasons.Service => StyleReasonService,
-                StylePassReasons.Time => StyleReasonTime,
-                StylePassReasons.Rejected => StyleReasonRejected,
-                StylePassReasons.Unverified => StyleReasonUnverified,
-                _ => StyleReasonUnknown,
-            }),
+            _ => string.Format(CultureInfo.InvariantCulture, StyleNotUsedFormat, StyleReason(style.Reason)),
         };
         if (style is { State: StylePassState.PartlyApplied, UnverifiedDifferences: > 0 })
             yield return StylePartlyUnverified;

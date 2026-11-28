@@ -1,4 +1,5 @@
 using Geef.Atelier.Application.Orders;
+using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Reports;
 using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Review.Style;
@@ -176,8 +177,20 @@ public sealed class OrderReviewViewTests
     [Fact]
     public void The_time_sentences_come_from_one_place()
     {
-        Assert.Equal("Usually 5 to 15 minutes for a short text, and up to 45 minutes for a long one.", OrderTimeLines.Progress(true));
+        Assert.Equal("Usually 2 to 10 minutes for a short text. A long text with files can take up to about an hour.", OrderTimeLines.Progress(true));
         Assert.Equal(OrderTimeLines.DirectProgress, OrderTimeLines.Progress(false));
         Assert.Equal(OrderTimeLines.DirectExplained, OrderTimeLines.Explained(false));
+    }
+
+    [Fact]
+    public void The_time_sentences_stay_within_the_shipped_limits()
+    {
+        var longest = RoundPlanner.LongestRun(new ReviewOptions(), new StylePassOptions(), new DirectOptions());
+
+        Assert.True(longest <= TimeSpan.FromMinutes(OrderTimeLines.LongTextUpToMinutes), longest.ToString());
+        Assert.True(TimeSpan.FromMinutes(OrderTimeLines.AssistantKeepsCheckingMinutes) <= longest, longest.ToString());
+        Assert.Contains($"{OrderTimeLines.ShortTextFromMinutes} to {OrderTimeLines.ShortTextToMinutes} minutes", OrderTimeLines.AssistantUsual, StringComparison.Ordinal);
+        Assert.Contains($"up to {OrderTimeLines.AssistantKeepsCheckingMinutes} minutes", OrderTimeLines.AssistantComeBack, StringComparison.Ordinal);
+        Assert.Contains("about an hour", OrderTimeLines.AssistantUsual, StringComparison.Ordinal);
     }
 }

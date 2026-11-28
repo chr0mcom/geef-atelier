@@ -25,7 +25,7 @@ public static class SubmitOrderTool
         "If Atelier needs to know something only the person can tell, the answer has state needs_input and up to three short questions with answer options: " +
         "ask the person, then call answer_order. " +
         "Otherwise the order is already being written: call get_order_status with waitSeconds, then get_order_result. " +
-        "The text is usually ready in 1–5 minutes.";
+        OrderTimeLines.AssistantUsual;
 
     /// <summary>The description while <c>Uploads:Tickets</c> is <c>On</c>: files go through <c>prepare_attachment</c> and <c>uploadIds</c>, Base64 only for very small text files.</summary>
     public const string TicketToolDescription =
@@ -36,7 +36,7 @@ public static class SubmitOrderTool
         "If Atelier needs to know something only the person can tell, the answer has state needs_input and up to three short questions with answer options: " +
         "ask the person, then call answer_order. " +
         "Otherwise the order is already being written: call get_order_status with waitSeconds, then get_order_result. " +
-        "The text is usually ready in 1–5 minutes.";
+        OrderTimeLines.AssistantUsual;
 
     /// <summary>
     /// Parameter of the removed variant "Extra careful" (D-087). It is never part of the input schema; it only exists so that a client with
