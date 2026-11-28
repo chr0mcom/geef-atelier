@@ -30,6 +30,7 @@ public sealed class CrewServiceResolvesSnapshotModelsTests
 
     [Theory]
     [InlineData(SystemCrew.DirectTemplateName)]
+    [InlineData(SystemCrew.ReviewedTemplateName)]
     public async Task SnapshotIsBuiltFromTheCodeOnlyProfilesOfTheTemplate(string templateName)
     {
         var (service, _) = Build();
@@ -40,6 +41,19 @@ public sealed class CrewServiceResolvesSnapshotModelsTests
         Assert.Equal(templateName, resolved.Snapshot.TemplateName);
         Assert.Equal(template.ExecutorProfileName, resolved.Snapshot.Executor.Name);
         Assert.Equal(template.ReviewerProfileNames, resolved.Snapshot.Reviewers.Select(r => r.Name));
+        Assert.Equal(template.RoleProfileNames, resolved.Snapshot.Roles?.Select(r => r.Name));
+    }
+
+    [Fact]
+    public async Task SnapshotCarriesTheConcreteModelForEveryRole()
+    {
+        var (service, _) = Build();
+
+        var resolved = await service.ResolveCodeTemplateSnapshotAsync(SystemCrew.ReviewedTemplate);
+
+        Assert.Equal(
+            [OpusConcrete, OpusConcrete, ModelMatrix.StyleEditorModel],
+            resolved.Snapshot.Roles!.Select(r => r.Model));
     }
 
     [Fact]

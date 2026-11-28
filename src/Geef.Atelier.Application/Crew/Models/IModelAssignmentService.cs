@@ -37,15 +37,17 @@ public interface IModelAssignmentService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Returns <paramref name="snapshot"/> with every managed actor (writer and check profiles with a model slot) bound to its assigned
-    /// model. Actors without a slot are returned unchanged. Never throws because of catalog problems.
+    /// Returns <paramref name="snapshot"/> with every managed actor (writer and check profiles with a model slot, and every role) bound
+    /// to its assigned model. Roles are assigned one by one without excluding the writer's model. Actors without a slot are returned
+    /// unchanged. Never throws because of catalog problems.
     /// </summary>
     Task<CrewSnapshot> ApplyAsync(CrewSnapshot snapshot, CancellationToken ct = default) =>
         ApplyAsync(snapshot, new List<ModelAssignmentWarning>(), ct);
 
     /// <summary>
     /// Like <see cref="ApplyAsync(CrewSnapshot, CancellationToken)"/>, and adds one entry to
-    /// <paramref name="warnings"/> for every assignment that fell back or breaks model plurality.
+    /// <paramref name="warnings"/> for every assignment that fell back or breaks model plurality. The style editor adds none: it has
+    /// exactly one model, and a run without it reports that in its own words.
     /// </summary>
     Task<CrewSnapshot> ApplyAsync(CrewSnapshot snapshot, ICollection<ModelAssignmentWarning> warnings, CancellationToken ct = default);
 }

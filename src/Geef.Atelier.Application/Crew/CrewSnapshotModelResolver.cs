@@ -17,7 +17,7 @@ namespace Geef.Atelier.Application.Crew;
 public static class CrewSnapshotModelResolver
 {
     /// <summary>
-    /// Returns a snapshot whose writer and check models are resolved to concrete ids.
+    /// Returns a snapshot whose writer, check and role models are resolved to concrete ids.
     /// Unknown ids and ids that are not aliases are kept unchanged. Never throws: an unavailable
     /// catalog degrades to the unresolved snapshot rather than failing the run.
     /// </summary>
@@ -40,10 +40,24 @@ public static class CrewSnapshotModelResolver
             });
         }
 
+        List<RoleProfile>? roles = null;
+        if (snapshot.Roles is not null)
+        {
+            roles = new List<RoleProfile>(snapshot.Roles.Count);
+            foreach (var role in snapshot.Roles)
+            {
+                roles.Add(role with
+                {
+                    Model = await ResolveAsync(modelCatalog, role.Provider, role.Model, cancellationToken),
+                });
+            }
+        }
+
         return snapshot with
         {
             Executor = executor,
             Reviewers = reviewers,
+            Roles = roles,
         };
     }
 

@@ -235,7 +235,7 @@ public sealed class ModelAssignmentInvariantTests
     [Fact]
     public void EveryCandidateListHasAnUnpaidCandidateAndOnlyReviewerSlotsHavePaidOnes()
     {
-        foreach (var slot in Enum.GetValues<ModelSlot>())
+        foreach (var slot in Enum.GetValues<ModelSlot>().Where(s => s != ModelSlot.StyleEditor))
         {
             foreach (var domain in Enum.GetValues<ModelDomain>())
             {
@@ -244,6 +244,17 @@ public sealed class ModelAssignmentInvariantTests
                 if (!slot.IsReviewerRole())
                     Assert.DoesNotContain(candidates, c => c.IsPaid);
             }
+        }
+    }
+
+    [Fact]
+    public void TheStyleEditorIsTheOneSlotWithOnlyAPaidCandidate()
+    {
+        foreach (var domain in Enum.GetValues<ModelDomain>())
+        {
+            Assert.Equal(
+                [new ModelCandidate(ModelMatrix.OpenRouter, ModelMatrix.StyleEditorModel)],
+                ModelMatrix.CandidatesFor(ModelSlot.StyleEditor, domain));
         }
     }
 

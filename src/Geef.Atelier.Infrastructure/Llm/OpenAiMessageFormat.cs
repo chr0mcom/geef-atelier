@@ -55,6 +55,8 @@ internal static class OpenAiMessageFormat
             DocumentMode    = request.DocumentMode ? true : null,
             Document        = request.DocumentMode ? request.Document : null,
             ContextDocument = request.DocumentMode ? request.ContextDocument : null,
+            Provider        = BuildProvider(request.ProviderPreferences),
+            Usage           = request.IncludeUsage ? new UsageRequestDto() : null,
         };
 
         return JsonSerializer.Serialize(body, WriteOptions);
@@ -84,6 +86,9 @@ internal static class OpenAiMessageFormat
             ToolName          = firstCall is null ? null : firstCall.Function?.Name ?? string.Empty,
             ToolArgumentsJson = firstCall is null ? null : firstCall.Function?.Arguments ?? string.Empty,
             FinishReason      = choice.FinishReason ?? string.Empty,
+            Refusal           = ReadText(message.Refusal),
+            Provider          = ReadText(api.Provider),
+            CostUsd           = ReadCost(usage?.Cost),
             TokenUsage        = new LlmTokenUsage
             {
                 InputTokens       = usage?.PromptTokens     ?? 0,
@@ -93,6 +98,25 @@ internal static class OpenAiMessageFormat
             }
         };
     }
+
+    private static ProviderRequestDto? BuildProvider(LlmProviderPreferences? preferences) =>
+        preferences is null
+            ? null
+            : new ProviderRequestDto
+            {
+                Only           = preferences.Only,
+                AllowFallbacks = preferences.AllowFallbacks,
+                Zdr            = preferences.Zdr,
+                DataCollection = preferences.DataCollection,
+            };
+
+    private static string? ReadText(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.String } element && element.GetString() is { } text && !string.IsNullOrWhiteSpace(text)
+            ? text
+            : null;
+
+    private static decimal? ReadCost(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.Number } element && element.TryGetDecimal(out var cost) && cost >= 0 ? cost : null;
 
     private static object? BuildToolChoice(string? toolChoice) => toolChoice switch
     {
@@ -138,6 +162,22 @@ internal static class OpenAiMessageFormat
         [JsonPropertyName("document_mode")]    public bool? DocumentMode { get; set; }
         [JsonPropertyName("document")]         public string? Document { get; set; }
         [JsonPropertyName("context_document")] public string? ContextDocument { get; set; }
+        // OpenRouter routing and cost reporting — null (omitted) unless the caller asks for them.
+        [JsonPropertyName("provider")]         public ProviderRequestDto? Provider { get; set; }
+        [JsonPropertyName("usage")]            public UsageRequestDto? Usage { get; set; }
+    }
+
+    private sealed class ProviderRequestDto
+    {
+        [JsonPropertyName("only")]            public IReadOnlyList<string> Only { get; set; } = [];
+        [JsonPropertyName("allow_fallbacks")] public bool AllowFallbacks { get; set; }
+        [JsonPropertyName("zdr")]             public bool Zdr { get; set; }
+        [JsonPropertyName("data_collection")] public string? DataCollection { get; set; }
+    }
+
+    private sealed class UsageRequestDto
+    {
+        [JsonPropertyName("include")] public bool Include { get; set; } = true;
     }
 
     private sealed class MessageDto
@@ -163,6 +203,7 @@ internal static class OpenAiMessageFormat
     {
         [JsonPropertyName("choices")] public ChoiceDto[]? Choices { get; init; }
         [JsonPropertyName("usage")]   public UsageDto? Usage { get; init; }
+        [JsonPropertyName("provider")] public JsonElement? Provider { get; init; }
     }
 
     private sealed class ChoiceDto
@@ -175,6 +216,7 @@ internal static class OpenAiMessageFormat
     {
         [JsonPropertyName("content")]    public string? Content { get; init; }
         [JsonPropertyName("tool_calls")] public ToolCallDto[]? ToolCalls { get; init; }
+        [JsonPropertyName("refusal")]    public JsonElement? Refusal { get; init; }
     }
 
     private sealed class ToolCallDto
@@ -192,6 +234,7 @@ internal static class OpenAiMessageFormat
     {
         [JsonPropertyName("prompt_tokens")]     public int PromptTokens { get; init; }
         [JsonPropertyName("completion_tokens")] public int CompletionTokens { get; init; }
+        [JsonPropertyName("cost")]              public JsonElement? Cost { get; init; }
         [JsonPropertyName("prompt_tokens_details")]     public TokenDetailsDto? PromptTokensDetails { get; init; }
         [JsonPropertyName("completion_tokens_details")] public TokenDetailsDto? CompletionTokensDetails { get; init; }
     }
