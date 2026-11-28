@@ -1,6 +1,6 @@
 # Wächter für hängende Läufe und Proxy-Störungen
 
-Stand: 2026-11-27 · Skript: `scripts/atelier-watch.sh` · Tests: `cli-proxy/tests/test_atelier_watch_script.py`
+Stand: 2026-11-28 · Skript: `scripts/atelier-watch.sh` · Tests: `cli-proxy/tests/test_atelier_watch_script.py`
 
 Diese Anleitung beschreibt die Bedienung, nicht einen bestimmten Server. Werte in spitzen Klammern
 (`<state-dir>`, `<watch-user>`, `<repo>`) stehen für die Einstellungen des Betreibers; die Standardwerte
@@ -15,6 +15,21 @@ Umgebung überschreiben.
 | `proxy` | `GET $GATEWAY/health` des cli-proxy nicht antwortet, `status` nicht `ok` ist, `degraded` `true` ist oder ein Backend ohne Reserve-Kennzeichen einen offenen Failover-Breaker (`open_until` gesetzt) bzw. `healthy: false` meldet |
 | `container-<name>` | ein Container aus `WATCH_CONTAINERS` (Standard: Web-App und cli-proxy) nicht läuft oder sein Healthcheck nicht `healthy` meldet |
 | `state-dir` | das Zustandsverzeichnis `<state-dir>` nicht beschreibbar ist (volle Platte, Rechte) oder in diesem Lauf ein Zustand nicht geschrieben werden konnte |
+
+### Prüfrunden und Abschluss-Lektorat
+
+Diese Prüfungen betrachten nur Läufe mit Prüfrunden (`"CrewTemplateName" = 'reviewed'`). „Wiederholt“ heißt: Die letzten drei Läufe (`REPEAT_RUNS`) tragen alle denselben Befund. Bei weniger Läufen ist die Prüfung ok. Gemeldet wird nur beim Zustandswechsel; ein weiterer Lauf mit demselben Befund löst keine neue Meldung aus.
+
+| Prüfung | Problem, wenn … | betrachtete Läufe |
+|---|---|---|
+| `review-style` | alle einen Lektorats-Ausfall tragen (`style.not_applied`, `style.rejected`, `style.unverified`, `style.not_configured`, `style.no_credit`); ein teilweise angewendetes Lektorat ist kein Ausfall | die letzten fertigen (`Completed`) |
+| `review-unchanged` | alle das Lektorat mit `applied_no_change` beendet haben (Text unverändert zurück) | die letzten fertigen |
+| `review-advisor` | alle `advisor.plan_failed` tragen | die letzten beendeten (`Completed` oder `Failed`) |
+| `review-reviewers` | alle `review.reviewer_failed` tragen | die letzten beendeten |
+| `style-credit` | **sofort beim ersten Lauf** mit `style.no_credit`. Die Meldung nennt „Guthaben“. Entwarnung erst, wenn danach ein Lauf das Lektorat angewendet hat (auch teilweise oder unverändert) | der jüngste Lauf mit einem der beiden Merkmale |
+| `review-data` | die Abfrage scheitert oder ihr die Kennzeile `#watch-review-ok` fehlt. Dann bleiben die fünf Prüfungen darüber unberührt: Offene Alarme bleiben offen, nichts gilt als ok | – |
+
+**Guthaben:** Ist das OpenRouter-Guthaben aufgebraucht, liefert Atelier weiter Texte, nur ohne das Abschluss-Lektorat. Von selbst fällt das nur an der Warnung am Ergebnis auf; deshalb meldet `style-credit` schon beim ersten Mal. Nach dem Auffüllen schließt sich der Alarm mit dem nächsten Lauf, der das Lektorat ausführt.
 
 Jede Prüfung kennt drei Ergebnisse: **ok**, **Problem** und **unklar**. Unklar heißt, dass sich die Daten nicht lesen ließen:
 
@@ -69,9 +84,9 @@ DRY_RUN=1 scripts/atelier-watch.sh          # prüfen, Meldungen nur ausgeben, n
 STUCK_MINUTES=90 scripts/atelier-watch.sh   # andere Schwelle für hängende Läufe
 ```
 
-Weitere Variablen: `STATE_DIR`, `LOG`, `GATEWAY`, `PG_CONTAINER`, `WATCH_CONTAINERS`, `REMIND_SECONDS`, `WATCH_INTERVAL`, `WATCH_FALLBACK_DIR`, `ALARM_CMD`.
+Weitere Variablen: `STATE_DIR`, `LOG`, `GATEWAY`, `PG_CONTAINER`, `WATCH_CONTAINERS`, `REPEAT_RUNS`, `REMIND_SECONDS`, `WATCH_INTERVAL`, `WATCH_FALLBACK_DIR`, `ALARM_CMD`.
 
-`STUCK_MINUTES`, `REMIND_SECONDS` und `WATCH_INTERVAL` müssen positive ganze Zahlen sein (höchstens sechs Stellen, ohne führende Null). Jeder andere Wert, etwa `60'` aus einer verrutschten Cron-Zeile, wird verworfen: Das Skript schreibt eine Warnung ins Log und nimmt den Standard (60 Minuten, 21600 Sekunden bzw. 300 Sekunden). Der Wert gelangt nie ungeprüft in die SQL-Abfrage oder eine Rechnung der Shell.
+`STUCK_MINUTES`, `REPEAT_RUNS`, `REMIND_SECONDS` und `WATCH_INTERVAL` müssen positive ganze Zahlen sein (höchstens sechs Stellen, ohne führende Null). Jeder andere Wert, etwa `60'` aus einer verrutschten Cron-Zeile, wird verworfen: Das Skript schreibt eine Warnung ins Log und nimmt den Standard (60 Minuten, 3 Läufe, 21600 Sekunden bzw. 300 Sekunden). Der Wert gelangt nie ungeprüft in die SQL-Abfrage oder eine Rechnung der Shell.
 
 ## Tests
 
@@ -79,4 +94,4 @@ Weitere Variablen: `STATE_DIR`, `LOG`, `GATEWAY`, `PG_CONTAINER`, `WATCH_CONTAIN
 cd cli-proxy && python3 -m pytest -q tests/test_atelier_watch_script.py
 ```
 
-Die Tests laufen mit Attrappen für `docker`, `curl` und den Melder; sie fassen weder Docker noch die Datenbank noch den echten Melder an. Eine volle Platte wird mit einer `mktemp`-Attrappe nachgestellt, deren Temp-Datei auf `/dev/full` zeigt (Schreiben scheitert mit „No space left on device“); ein nicht beschreibbares Zustandsverzeichnis mit Modus 500 (dieser Test wird als root übersprungen).
+Die Abfragen selbst prüft `OperationScriptQueryTests` (.NET) gegen das migrierte Schema. Die Python-Tests laufen mit Attrappen für `docker`, `curl` und den Melder; sie fassen weder Docker noch die Datenbank noch den echten Melder an. Eine volle Platte wird mit einer `mktemp`-Attrappe nachgestellt, deren Temp-Datei auf `/dev/full` zeigt (Schreiben scheitert mit „No space left on device“); ein nicht beschreibbares Zustandsverzeichnis mit Modus 500 (dieser Test wird als root übersprungen).

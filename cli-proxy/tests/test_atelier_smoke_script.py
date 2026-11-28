@@ -30,6 +30,10 @@ DOCKER_FAKE = r"""
 """
 
 
+GOOD_REVIEW = {"versionsWritten": 2, "deliveredVersion": 2, "fullyChecked": True, "stop": "clean", "styleEdit": "applied",
+               "styleEditReason": None, "wordsBeforeStyleEdit": 210, "wordsAfterStyleEdit": 160, "modelCalls": 12}
+
+
 def _outcome(s):
     """Outcome erst, wenn der Status terminal ist und weitere ``outcome_delay`` Abfragen vergangen sind (Abschlussschritte)."""
     if s.get("hang") or s.get("never_outcome"):
@@ -171,7 +175,7 @@ class FakeAtelier(BaseHTTPRequestHandler):
                     final = _outcome(s) is not None
                     payload = {"orderId": "order-1", "state": s.get("final_state", "delivered"),
                                "text": s.get("final_text", "Der Smoke-Test läuft.") if final else "VORLÄUFIG vor dem Abschlussschritt",
-                               "note": s.get("note")}
+                               "note": s.get("note"), "review": s.get("review", GOOD_REVIEW)}
                     if "result_payload" in s:
                         payload = s["result_payload"]
                 res = {"content": [{"type": "text", "text": json.dumps(payload)}], "isError": False}
@@ -272,7 +276,10 @@ def test_happy_path_one_line_and_no_secrets(sandbox, server):
     assert len(lines) == 1 and lines[0].startswith("SMOKE OK: Auftrag order-1 Converged")
     assert "offene Punkte" not in lines[0] and "Rückfragen" not in lines[0]
     assert set(scenario["submitted"]) == {"request"}
-    assert len(scenario["submitted"]["request"]) < 200
+    request = scenario["submitted"]["request"]
+    assert "in der heutigen schnelllebigen Zeit" in request and "Gartenvereins Sonnenhang" in request
+    assert len(request) < 600
+    assert "Fassungen 2 (geliefert 2), 12 Modellaufrufe, Lektorat applied (210 → 160 Wörter)" in lines[0]
     assert [c["method"] for c in scenario["calls"]][:2] == ["initialize", "notifications/initialized"]
     assert set(scenario["tools"]) == {"submit_order", "get_order_status", "get_order_result"}
     assert set(scenario["waits"]) == {25}
@@ -366,6 +373,55 @@ def test_bad_run_exits_1(sandbox, server, scenario_update, expected):
     r = run(sandbox, write_env(sandbox / "s.env", base=f"http://127.0.0.1:{httpd.server_port}"))
     assert r.returncode == 1, r.stdout
     assert "FEHLER (lauf)" in r.stdout and expected in r.stdout
+
+
+@pytest.mark.parametrize(
+    ("review", "expected"),
+    [
+        (None, "keine Prüfrunden im Ergebnis (review fehlt)"),
+        ({**GOOD_REVIEW, "styleEdit": "not_applied", "styleEditReason": "the service for it has no credit left on this server"},
+         "Abschluss-Lektorat not_applied (the service for it has no credit left on this server) statt applied"),
+        ({**GOOD_REVIEW, "styleEdit": "partly_applied"}, "Abschluss-Lektorat partly_applied statt applied"),
+        ({**GOOD_REVIEW, "styleEdit": "applied_no_change", "wordsAfterStyleEdit": 210},
+         "Abschluss-Lektorat applied_no_change statt applied"),
+        ({**GOOD_REVIEW, "wordsAfterStyleEdit": 210}, "nach dem Lektorat nicht weniger Wörter (210 → 210)"),
+        ({**GOOD_REVIEW, "wordsAfterStyleEdit": 230}, "nach dem Lektorat nicht weniger Wörter (210 → 230)"),
+    ],
+)
+def test_a_run_without_the_applied_and_shorter_style_edit_fails(sandbox, server, review, expected):
+    httpd, scenario = server
+    scenario["review"] = review
+    r = run(sandbox, write_env(sandbox / "s.env", base=f"http://127.0.0.1:{httpd.server_port}"))
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert r.stdout.startswith("SMOKE FEHLER (lauf)") and expected in r.stdout
+
+
+def test_a_failed_style_edit_still_reports_versions_calls_and_duration(sandbox, server):
+    httpd, scenario = server
+    scenario["review"] = {**GOOD_REVIEW, "styleEdit": "not_applied"}
+    r = run(sandbox, write_env(sandbox / "s.env", base=f"http://127.0.0.1:{httpd.server_port}"))
+    assert r.returncode == 1
+    assert " nach " in r.stdout and "Fassungen 2 (geliefert 2), 12 Modellaufrufe" in r.stdout
+
+
+def test_default_timeout_is_2700_seconds():
+    assert 'cfg.get("ATELIER_SMOKE_TIMEOUT", "2700")' in SCRIPT.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("review", "expected"),
+    [
+        ([1], "review von get_order_result ist kein JSON-Objekt"),
+        ({**GOOD_REVIEW, "modelCalls": "12"}, "review.modelCalls von get_order_result ist keine nichtnegative ganze Zahl"),
+        ({**GOOD_REVIEW, "wordsAfterStyleEdit": True}, "review.wordsAfterStyleEdit von get_order_result"),
+        ({**GOOD_REVIEW, "styleEdit": 3}, "review.styleEdit von get_order_result ist kein Text"),
+    ],
+)
+def test_an_unreadable_review_is_an_unexpected_response(sandbox, server, review, expected):
+    httpd, scenario = server
+    scenario["review"] = review
+    r = run(sandbox, write_env(sandbox / "s.env", base=f"http://127.0.0.1:{httpd.server_port}"))
+    _assert_unexpected(r, expected)
 
 
 def test_delivered_with_open_points_passes_and_says_so(sandbox, server):

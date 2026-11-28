@@ -102,6 +102,13 @@ FAKES = {
         }
         case $1 in
           exec)
+            if [[ ${@: -1} == *'"Runs"'* ]]; then
+              printf '%s\n' "${@: -1}" >> "$FAKE_DIR/runs.sql"
+              [[ -n ${FAKE_PSQL_FAIL:-} ]] && { echo "Error response from daemon: container is not running" >&2; exit 1; }
+              if [[ -n ${FAKE_PSQL_OUTPUT:-} ]]; then printf '%s\n' "$FAKE_PSQL_OUTPUT"
+              else echo "#open-runs ${FAKE_OPEN_RUNS:-0}"; fi
+              exit 0
+            fi
             shift 2
             if [[ $1 == sh ]]; then
               if [[ -n ${FAKE_BUSY_CALLS:-} ]]; then
@@ -1349,3 +1356,44 @@ def test_multiline_top_level_model_fails_safe(sb):
     assert "umgestellt" not in sb.alarms
     assert "toml_model:" in sb.logtext
     assert not sb.leftovers()
+
+
+# Kein Austausch, solange in Geef.Atelier ein Lauf wartet oder läuft (Zustand, keine Uhrzeit)
+
+@pytest.mark.parametrize(
+    ("env", "reason"),
+    [
+        ({"FAKE_OPEN_RUNS": "1"}, "1 Atelier-Lauf/Läufe Pending oder Running"),
+        ({"FAKE_OPEN_RUNS": "3", "FORCE": "1"}, "3 Atelier-Lauf/Läufe Pending oder Running"),
+        ({"FAKE_PSQL_FAIL": "1"}, "offene Atelier-Läufe nicht prüfbar (Exit 1"),
+        ({"FAKE_PSQL_OUTPUT": "0"}, "unerwartete Antwort: 0"),
+        ({"FAKE_PSQL_OUTPUT": "#open-runs 0\nWARNING: x"}, "unerwartete Antwort"),
+    ],
+)
+def test_open_or_unreadable_atelier_runs_keep_the_running_container(sb, env, reason):
+    sb.set_container(claude="2.1.300")
+    _host_outdated(sb)
+    r = sb.run(FAKE_RUNNING_BEFORE="running-before", **env)
+    _assert_swap_refused(sb, r, reason)
+    _assert_host_synced(sb)
+
+
+def test_without_open_runs_the_container_is_replaced_after_one_read_only_check(sb):
+    sb.set_container(claude="2.1.300")
+    r = sb.run()
+    assert r.returncode == 0, sb.logtext
+    assert "compose up -d --no-deps cli-proxy" in sb.docker_log
+    assert sb.read("runs.sql").count("select '#open-runs ' || count(*)") == 1
+    assert "\"Status\" in ('Pending', 'Running')" in sb.read("runs.sql")
+    lines = sb.docker_log.splitlines()
+    check = next(i for i, line in enumerate(lines) if "geef-atelier-postgres" in line)
+    assert "default_transaction_read_only=on" in lines[check]
+    build = next(i for i, line in enumerate(lines) if line.startswith("compose build"))
+    swap = next(i for i, line in enumerate(lines) if line.startswith("compose up"))
+    assert build < check < swap
+
+
+def test_the_run_check_never_waits_and_uses_no_time_of_day(sb):
+    text = SCRIPT.read_text(encoding="utf-8")
+    body = text[text.index("atelier_runs_check() {"):text.index("# Letzte Prüfung zwischen Build")]
+    assert "sleep" not in body and "date " not in body and "interval" not in body

@@ -39,6 +39,12 @@ FAKES = {
         printf '%s\n' "$*" >> "$FAKE_DIR/docker.argv"
         case $1 in
           exec)
+            if [[ ${@: -1} == *'"RunWarnings"'* ]]; then
+              [[ -n ${FAKE_REVIEW_FAIL:-}${FAKE_PSQL_FAIL:-} ]] && { echo "psql: error: connection refused" >&2; exit 2; }
+              [[ -z ${FAKE_REVIEW_NO_SENTINEL:-} ]] && echo '#watch-review-ok'
+              cat "$FAKE_DIR/review_rows" 2>/dev/null
+              exit 0
+            fi
             [[ -n ${FAKE_PSQL_FAIL:-} ]] && { echo "psql: error: connection refused" >&2; exit 2; }
             [[ -z ${FAKE_PSQL_NO_SENTINEL:-} ]] && echo '#watch-ok'
             cat "$FAKE_DIR/stuck_runs" 2>/dev/null
@@ -92,6 +98,15 @@ class Sandbox:
             f.unlink(missing_ok=True)
         else:
             f.write_text(value + "\n")
+
+    def set_reviews(self, ended=(), done=None, credit: str | None = None) -> None:
+        """Zeilen der Abfrage zu den Prüfrunden: je Lauf (Status, Lektorats-Zustand, Warn-Codes), neueste zuerst."""
+        lines = [f"ended|{i:08x}|{s}|{style}|{codes}" for i, (s, style, codes) in enumerate(ended)]
+        done = [r for r in ended if r[0] == "Completed"] if done is None else done
+        lines += [f"done|{i:08x}|{s}|{style}|{codes}" for i, (s, style, codes) in enumerate(done)]
+        if credit:
+            lines.append(f"credit|0000abcd|{credit}")
+        (self.fake / "review_rows").write_text("".join(line + "\n" for line in lines))
 
     def set_stuck(self, *lines: str) -> None:
         (self.fake / "stuck_runs").write_text("".join(line + "\n" for line in lines))
@@ -638,3 +653,116 @@ def test_healthy_run_does_not_create_fallback_dir(sb):
     sb.run()
     assert not sb.fallback.exists()
     assert "Schreibfehler" not in sb.logtext
+
+
+# Prüfrunden: wiederholte Ausfälle und Guthaben
+
+OK_RUN = ("Completed", "Applied", "")
+FAILED_STYLE = ("Completed", "NotApplied", "style.not_applied")
+
+
+def _alarms_for(sb, key):
+    return [a for a in sb.alarms if f"({key})" in a]
+
+
+@pytest.mark.parametrize(
+    ("key", "run", "expected"),
+    [
+        ("review-style", ("Completed", "NotApplied", "style.rejected"), "Abschluss-Lektorat ist wiederholt ausgefallen"),
+        ("review-style", ("Completed", "NotApplied", "review.reviewer_failed,style.unverified"), "wiederholt ausgefallen"),
+        ("review-style", ("Completed", "NotApplied", "style.not_configured"), "wiederholt ausgefallen"),
+        ("review-unchanged", ("Completed", "AppliedNoChange", ""), "applied_no_change"),
+        ("review-advisor", ("Failed", "-", "advisor.plan_failed"), "advisor.plan_failed"),
+        ("review-reviewers", ("Completed", "Applied", "review.reviewer_failed"), "review.reviewer_failed"),
+    ],
+)
+def test_three_runs_with_the_same_failure_alert_once_and_recover(sb, key, run, expected):
+    sb.set_reviews([run, run, run])
+    r = sb.run()
+    assert r.returncode == 1, sb.logtext
+    alarms = _alarms_for(sb, key)
+    assert len(alarms) == 1 and "Problem" in alarms[0] and expected in alarms[0], sb.alarms
+
+    sb.set_reviews([run, run, run])
+    sb.run()
+    assert len(_alarms_for(sb, key)) == 1
+
+    sb.set_reviews([OK_RUN, run, run])
+    sb.run()
+    assert _alarms_for(sb, key)[-1].count("Wieder in Ordnung") == 1
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [FAILED_STYLE, FAILED_STYLE],
+        [FAILED_STYLE, FAILED_STYLE, OK_RUN],
+        [("Completed", "PartlyApplied", "style.partly_applied")] * 3,
+        [("Completed", "NotApplied", "")] * 3,
+    ],
+)
+def test_two_failures_a_mixed_streak_or_a_partial_edit_stay_quiet(sb, rows):
+    sb.set_reviews(rows)
+    r = sb.run()
+    assert r.returncode == 0, sb.logtext
+    assert sb.alarms == []
+
+
+def test_style_streak_counts_completed_runs_only(sb):
+    sb.set_reviews([("Failed", "-", ""), FAILED_STYLE, FAILED_STYLE], done=[FAILED_STYLE, FAILED_STYLE, FAILED_STYLE])
+    sb.run()
+    assert _alarms_for(sb, "review-style")
+
+
+def test_no_credit_alerts_at_the_first_run_and_closes_only_after_an_edit_ran(sb):
+    sb.set_reviews([("Completed", "NotApplied", "style.no_credit")], credit="no_credit")
+    r = sb.run()
+    assert r.returncode == 1, sb.logtext
+    alarms = _alarms_for(sb, "style-credit")
+    assert len(alarms) == 1 and "Guthaben" in alarms[0] and "0000abcd" in alarms[0]
+    assert not _alarms_for(sb, "review-style")
+
+    sb.set_reviews([("Failed", "-", ""), ("Completed", "NotApplied", "style.no_credit")], credit="no_credit")
+    sb.run()
+    assert len(_alarms_for(sb, "style-credit")) == 1
+
+    sb.set_reviews([OK_RUN], credit="applied")
+    sb.run()
+    assert "Wieder in Ordnung (style-credit)" in _alarms_for(sb, "style-credit")[-1]
+
+
+@pytest.mark.parametrize("env", [{"FAKE_REVIEW_FAIL": "1"}, {"FAKE_REVIEW_NO_SENTINEL": "1"}])
+def test_unreadable_review_data_is_unclear_and_never_closes_an_open_alarm(sb, env):
+    sb.set_reviews([FAILED_STYLE] * 3, credit="no_credit")
+    sb.run()
+    before = len(sb.alarms)
+    sb.set_reviews([], credit=None)
+    r = sb.run(**env)
+    assert r.returncode == 1
+    new = sb.alarms[before:]
+    assert len(new) == 1 and "Unklar (review-data)" in new[0], new
+    assert (sb.state / "review-style.state").exists() and (sb.state / "style-credit.state").exists()
+
+
+def test_noise_lines_in_the_review_query_are_ignored(sb):
+    sb.set_reviews([FAILED_STYLE] * 3)
+    with (sb.fake / "review_rows").open("a") as fh:
+        fh.write("WARNING: something\ndone|nothex|Completed|-|x; rm -rf /\n")
+    sb.run()
+    assert _alarms_for(sb, "review-style")
+
+
+def test_review_query_is_read_only_limited_and_uses_only_reviewed_runs(sb):
+    sb.run()
+    argv = sb.read("docker.argv")
+    assert "default_transaction_read_only=on" in argv
+    assert "\"CrewTemplateName\" = 'reviewed'" in argv and "limit 3" in argv and "#watch-review-ok" in argv
+    assert "interval" in argv
+
+
+@pytest.mark.parametrize("value", ["0", "3; drop table", "x"])
+def test_invalid_repeat_runs_falls_back_with_warning(sb, value):
+    r = sb.run(REPEAT_RUNS=value)
+    assert r.returncode == 0, sb.logtext
+    assert "Warnung: REPEAT_RUNS=" in sb.logtext
+    assert "drop table" not in sb.read("docker.argv")

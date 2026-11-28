@@ -7,13 +7,18 @@
 #      Smoke-Client (Consent-Seite lesen, ihr Formular mit dem Antiforgery-Feld absenden) und Tausch gegen ein
 #      Zugriffstoken. Zugangsdaten nur aus der Datei $ATELIER_SMOKE_ENV
 #      (Standard .smoke.env im Wurzelverzeichnis des Repositorys, Modus 0600, gitignored). Werte werden nie ausgegeben.
-#   3. Auftrag über den MCP-Endpunkt (/mcp, Werkzeug submit_order, Standardweg): ein Ein-Satz-Auftrag. Stellt Atelier
+#   3. Auftrag über den MCP-Endpunkt (/mcp, Werkzeug submit_order, Standardweg): eine kurze Rundmail an einen erfundenen
+#      Verein, absichtlich wortreich formuliert, damit das Abschluss-Lektorat etwas zu streichen hat. Stellt Atelier
 #      Rückfragen (state needs_input), überspringt das Skript sie mit answer_order(skip=true).
 #   4. Warten mit get_order_status (waitSeconds), bis done gesetzt ist und ein outcome vorliegt (der Text ist erst mit
 #      gesetztem outcome endgültig), höchstens ATELIER_SMOKE_TIMEOUT Sekunden.
-#   5. Erst dann get_order_result lesen und prüfen: outcome Converged oder DeliveredWithOpenPoints und Text vorhanden
-#      ist bestanden; outcome Failed oder Aborted, fehlender Text oder Zeitlimit ohne outcome ist gescheitert.
-#   6. Eine Ergebniszeile auf stdout und Exit-Code.
+#   5. Erst dann get_order_result lesen und prüfen: bestanden nur, wenn outcome Converged oder DeliveredWithOpenPoints ist,
+#      ein Text vorliegt, das Ergebnis die Prüfrunden enthält (review), das Abschluss-Lektorat angewendet wurde
+#      (review.styleEdit = applied) und der gelieferte Text weniger Wörter hat als der geprüfte vor dem Lektorat.
+#      outcome Failed oder Aborted, fehlender Text, fehlende Prüfrunden, ein nicht angewendetes Lektorat oder Zeitlimit
+#      ohne outcome ist gescheitert. Die Rauchprobe setzt also Review:Mode und StylePass:Mode = On für das Smoke-Konto
+#      und einen OpenRouter-Schlüssel mit Guthaben voraus.
+#   6. Eine Ergebniszeile auf stdout mit Fassungen, Modellaufrufen und Dauer, dazu der Exit-Code.
 #
 # Exit-Code: 0 = bestanden, 1 = Lauf gescheitert oder Zeitlimit, 2 = Smoke-Konto fehlt, ist unvollständig oder unzulässig
 #            konfiguriert (nichts geprüft außer /health), 3 = /health, Anmeldung oder MCP-Aufruf gescheitert,
@@ -71,7 +76,13 @@ import urllib.request
 
 ENV_FILE = sys.argv[1]
 REQUIRED = ("ATELIER_SMOKE_USER", "ATELIER_SMOKE_PASSWORD", "ATELIER_SMOKE_CLIENT_ID")
-REQUEST = "Schreibe genau einen kurzen deutschen Satz, der bestätigt, dass der Atelier-Smoke-Test läuft."
+REQUEST = (
+    "Es ist ja bekanntlich in der heutigen schnelllebigen Zeit wichtiger denn je, miteinander im Gespräch zu bleiben. "
+    "Schreibe mir deshalb bitte eine rundum gelungene und herzliche Rundmail an die Mitglieder unseres erfundenen "
+    "Gartenvereins Sonnenhang, gern in dem feierlichen, wortreichen Ton solcher Rundschreiben, mit einer Einstimmung und "
+    "einem Schlusswort. Die Fakten: Arbeitseinsatz am Samstag, 14. Juni, um 10 Uhr am Vereinshaus, Handschuhe mitbringen, "
+    "Rückmeldung bis zum 10. Juni an Frau Berger."
+)
 VERBOSE = os.environ.get("ATELIER_SMOKE_VERBOSE") == "1"
 
 
@@ -125,7 +136,7 @@ if _base.scheme == "http" and _host not in ALLOWED_HTTP_HOSTS:
            f"das Passwort ginge im Klartext über das Netz. http:// ist nur für {', '.join(ALLOWED_HTTP_HOSTS)} erlaubt, "
            "sonst https:// verwenden.", 2)
 try:
-    TIMEOUT = int(cfg.get("ATELIER_SMOKE_TIMEOUT", "1500"))
+    TIMEOUT = int(cfg.get("ATELIER_SMOKE_TIMEOUT", "2700"))
     WAIT = min(50, max(0, int(cfg.get("ATELIER_SMOKE_WAIT", "25"))))
     POLL = max(0, int(cfg.get("ATELIER_SMOKE_POLL", "2")))
 except ValueError:
@@ -159,6 +170,45 @@ def as_outcome(value, what):
     if text and text not in KNOWN_OUTCOMES:
         raise UnexpectedResponse(f"{what} hat den unbekannten Wert {text[:40]!r}")
     return text
+
+
+def as_count(value, what):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise UnexpectedResponse(f"{what} ist keine nichtnegative ganze Zahl")
+    return value
+
+
+def read_review(final):
+    """Kennzahlen aus review von get_order_result; None, wenn das Ergebnis keine Prüfrunden enthält."""
+    value = final.get("review")
+    if value is None:
+        return None
+    review = as_dict(value, "review von get_order_result")
+    numbers = {key: as_count(review.get(key), f"review.{key} von get_order_result")
+               for key in ("versionsWritten", "deliveredVersion", "modelCalls", "wordsBeforeStyleEdit", "wordsAfterStyleEdit")}
+    numbers["styleEdit"] = as_text(review.get("styleEdit"), "review.styleEdit von get_order_result")
+    numbers["styleEditReason"] = as_text(review.get("styleEditReason"), "review.styleEditReason von get_order_result")
+    return numbers
+
+
+def review_problems(review):
+    if review is None:
+        return ["keine Prüfrunden im Ergebnis (review fehlt)"]
+    if review["styleEdit"] != "applied":
+        reason = f" ({review['styleEditReason'][:120]})" if review["styleEditReason"] else ""
+        return [f"Abschluss-Lektorat {review['styleEdit'][:40] or '?'}{reason} statt applied"]
+    before, after = review["wordsBeforeStyleEdit"], review["wordsAfterStyleEdit"]
+    if after >= before:
+        return [f"nach dem Lektorat nicht weniger Wörter ({before} → {after})"]
+    return []
+
+
+def review_summary(review):
+    if review is None:
+        return ""
+    return (f", Fassungen {review['versionsWritten']} (geliefert {review['deliveredVersion']}), "
+            f"{review['modelCalls']} Modellaufrufe, Lektorat {review['styleEdit'][:40] or '?'} "
+            f"({review['wordsBeforeStyleEdit']} → {review['wordsAfterStyleEdit']} Wörter)")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -376,18 +426,22 @@ def main():
     final_state = as_text(final.get("state"), "state von get_order_result") or state
     text = as_text(final.get("text"), "text von get_order_result")
     note = as_text(final.get("note"), "note von get_order_result")
+    review = read_review(final)
     problems = []
     if outcome not in SUCCESS_OUTCOMES:
         problems.append(f"outcome {outcome} (Zustand {final_state})")
     if not text:
         problems.append("kein Text")
+    if not problems:
+        problems = review_problems(review)
     if problems:
         if note:
             problems.append(f"Hinweis: {note[:160]}")
-        result(f"FEHLER (lauf): Auftrag {order_id} nach {elapsed} s: {'; '.join(problems)}", 1)
+        result(f"FEHLER (lauf): Auftrag {order_id} nach {elapsed} s: {'; '.join(problems)}{review_summary(review)}", 1)
     open_points = "" if outcome == "Converged" else f", Zustand {final_state}, offene Punkte"
     asked = ", Rückfragen übersprungen" if skipped else ""
-    result(f"OK: Auftrag {order_id} {outcome} in {elapsed} s, {len(text)} Zeichen Text (submit_order){asked}{open_points}", 0)
+    result(f"OK: Auftrag {order_id} {outcome} in {elapsed} s, {len(text)} Zeichen Text (submit_order)"
+           f"{review_summary(review)}{asked}{open_points}", 0)
 
 try:
     main()

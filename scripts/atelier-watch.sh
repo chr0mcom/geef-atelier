@@ -9,6 +9,17 @@
 #   proxy           GET $GATEWAY/health des cli-proxy: nicht erreichbar, "status" != ok, "degraded": true oder ein
 #                   Backend (ohne Reserve) mit offenem Failover-Breaker ("open_until" gesetzt) bzw. "healthy": false.
 #   container-<n>   docker inspect je Container: läuft nicht oder Healthcheck != healthy.
+#   Läufe mit Prüfrunden ("CrewTemplateName" = 'reviewed'), eine lesende Abfrage für alle fünf Prüfungen. „Wiederholt“ heißt:
+#   die letzten REPEAT_RUNS (3) Läufe tragen alle denselben Befund; bei weniger Läufen ist die Prüfung ok.
+#     review-style      die letzten fertigen Läufe (Completed) tragen alle einen Lektorats-Ausfall (style.not_applied,
+#                       style.rejected, style.unverified, style.not_configured oder style.no_credit)
+#     review-unchanged  die letzten fertigen Läufe: das Lektorat gab den Text unverändert zurück (applied_no_change)
+#     review-advisor    die letzten beendeten Läufe (Completed oder Failed) tragen alle advisor.plan_failed
+#     review-reviewers  die letzten beendeten Läufe tragen alle review.reviewer_failed
+#     style-credit      „Guthaben“, sofort beim ersten Lauf mit style.no_credit; Entwarnung erst, wenn danach ein Lauf das
+#                       Lektorat angewendet hat (auch teilweise oder unverändert)
+#     review-data       die Abfrage dafür scheitert oder liefert nicht die Kennzeile `#watch-review-ok`; dann bleiben die
+#                       fünf Prüfungen unberührt (offene Alarme bleiben offen, nichts wird als ok gewertet)
 #
 # Drei Ergebnisse je Prüfung: ok, problem und unklar (Status `unknown`). Unklar heißt: Die Daten ließen sich nicht lesen
 # (/health liefert HTTP 200, aber kein JSON-Objekt; die DB-Abfrage scheitert oder liefert nicht die Kennzeile `#watch-ok`;
@@ -32,7 +43,7 @@
 # Standard 00, 06, 12 und 18 Uhr UTC), also höchstens eine Meldung je Prüfung und Fenster: lieber eine zu wenig als
 # eine Flut.
 #
-# Zahlen aus der Umgebung (STUCK_MINUTES, REMIND_SECONDS, WATCH_INTERVAL, WATCH_NOW) und aus Zustandsdateien werden vor jeder Verwendung
+# Zahlen aus der Umgebung (STUCK_MINUTES, REPEAT_RUNS, REMIND_SECONDS, WATCH_INTERVAL, WATCH_NOW) und aus Zustandsdateien werden vor jeder Verwendung
 # als ganze Zahl geprüft; ungültige Werte fallen mit Warnung im Log auf den Standard zurück und gelangen nie in SQL oder
 # in eine Shell-Arithmetik.
 #
@@ -40,7 +51,7 @@
 #          DRY_RUN=1 scripts/atelier-watch.sh   prüfen, Meldungen nur ausgeben, nichts senden, keinen Zustand schreiben
 # Exit-Code: 0 = alles in Ordnung, 1 = mindestens ein Problem (gemeldet oder schon bekannt), 2 = Lauf nicht möglich.
 # Testbar: sourcebar (`main` nur bei direktem Aufruf). Per Umgebung überschreibbar: STATE_DIR, LOG, GATEWAY, PG_CONTAINER,
-#          WATCH_CONTAINERS, STUCK_MINUTES, REMIND_SECONDS, WATCH_INTERVAL, WATCH_FALLBACK_DIR (Ersatzablage),
+#          WATCH_CONTAINERS, STUCK_MINUTES, REPEAT_RUNS, REMIND_SECONDS, WATCH_INTERVAL, WATCH_FALLBACK_DIR (Ersatzablage),
 #          WATCH_NOW (Epoche, nur für Tests), WATCH_PATH (PATH) und
 #          ALARM_CMD (Standard wie beim Selfupdate: `hermes send --to telegram`, Text als letztes Argument).
 #          Tests: cli-proxy/tests/test_atelier_watch_script.py (Attrappen für docker, curl und den Melder).
@@ -52,6 +63,7 @@ GATEWAY=${GATEWAY:-http://localhost:8090}
 PG_CONTAINER=${PG_CONTAINER:-geef-atelier-postgres}
 WATCH_CONTAINERS=${WATCH_CONTAINERS:-geef-atelier-web geef-atelier-cli-proxy}
 STUCK_MINUTES=${STUCK_MINUTES:-60}
+REPEAT_RUNS=${REPEAT_RUNS:-3}
 REMIND_SECONDS=${REMIND_SECONDS:-21600}
 ALARM_CMD=${ALARM_CMD:-hermes send --to telegram}
 WATCH_INTERVAL=${WATCH_INTERVAL:-300}
@@ -72,6 +84,10 @@ validate_settings() {
   if ! is_positive_int "$STUCK_MINUTES"; then
     log "Warnung: STUCK_MINUTES='${STUCK_MINUTES:0:40}' ist keine positive ganze Zahl, nutze 60."
     STUCK_MINUTES=60
+  fi
+  if ! is_positive_int "$REPEAT_RUNS"; then
+    log "Warnung: REPEAT_RUNS='${REPEAT_RUNS:0:40}' ist keine positive ganze Zahl, nutze 3."
+    REPEAT_RUNS=3
   fi
   if ! is_positive_int "$REMIND_SECONDS"; then
     log "Warnung: REMIND_SECONDS='${REMIND_SECONDS:0:40}' ist keine positive ganze Zahl, nutze 21600."
@@ -123,6 +139,82 @@ check_runs() {
   RESULT_STATUS=problem
   RESULT_SIG=$(awk '{print $1}' <<< "$out" | sort | tr '\n' ' ')
   RESULT_DETAIL="$n Lauf/Läufe länger als $STUCK_MINUTES min im Status Running: $list"
+}
+
+# Liest in einer Abfrage, was die Prüfungen zu den Läufen mit Prüfrunden brauchen, nach REVIEW_ROWS. Rückgabe 0 nur bei
+# vorhandener Kennzeile; sonst steht in RESULT_* ein unklares Ergebnis für die Prüfung review-data.
+load_review_rows() {
+  local sql out rc=0 runs
+  REVIEW_ROWS=""
+  RESULT_STATUS=unknown; RESULT_SIG=unreadable; RESULT_DETAIL="Ergebnis der Abfrage zu den Prüfrunden nicht lesbar"
+  is_positive_int "$REPEAT_RUNS" || { RESULT_DETAIL="Schwellwert REPEAT_RUNS ungültig, Abfrage nicht ausgeführt"; return 1; }
+  runs="left(r.\"Id\"::text, 8) || '|' || r.\"Status\" || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,style,state}', '-') || '|'
+       || coalesce((select string_agg(distinct w.\"Code\", ',') from \"RunWarnings\" w where w.\"RunId\" = r.\"Id\"), '')
+       from \"Runs\" r where r.\"CrewTemplateName\" = 'reviewed' and r.\"CompletedAt\" is not null"
+  sql="select '#watch-review-ok'
+       union all (select 'ended|' || $runs and r.\"Status\" in ('Completed', 'Failed') order by r.\"CompletedAt\" desc limit $REPEAT_RUNS)
+       union all (select 'done|' || $runs and r.\"Status\" = 'Completed' order by r.\"CompletedAt\" desc limit $REPEAT_RUNS)
+       union all (select 'credit|' || left(r.\"Id\"::text, 8) || '|' || case when exists (select 1 from \"RunWarnings\" w
+         where w.\"RunId\" = r.\"Id\" and w.\"Code\" = 'style.no_credit') then 'no_credit' else 'applied' end
+         from \"Runs\" r where r.\"CrewTemplateName\" = 'reviewed' and r.\"CompletedAt\" is not null
+         and (exists (select 1 from \"RunWarnings\" w where w.\"RunId\" = r.\"Id\" and w.\"Code\" = 'style.no_credit')
+              or r.\"ReportJson\"::jsonb #>> '{review,style,state}' in ('Applied', 'PartlyApplied', 'AppliedNoChange'))
+         order by r.\"CompletedAt\" desc limit 1)"
+  out=$(docker exec "$PG_CONTAINER" sh -c 'PGOPTIONS="-c default_transaction_read_only=on" psql -X -q -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$1"' sh "$sql" 2>&1) || rc=$?
+  if (( rc != 0 )); then
+    RESULT_SIG=query-failed
+    RESULT_DETAIL="Abfrage zu den Prüfrunden fehlgeschlagen (Exit $rc): $(head -1 <<< "$out" | cut -c1-200)"
+    return 1
+  fi
+  if ! grep -qx '#watch-review-ok' <<< "$out"; then
+    RESULT_DETAIL="Ergebnis der Abfrage zu den Prüfrunden nicht lesbar (Kennzeile fehlt): $(head -1 <<< "$out" | cut -c1-200)"
+    return 1
+  fi
+  REVIEW_ROWS=$(grep -E '^((ended|done)\|[0-9a-f]{8}\|(Completed|Failed)\|([A-Za-z]+|-)\|[a-z0-9_.,-]*|credit\|[0-9a-f]{8}\|(no_credit|applied))$' <<< "$out")
+  RESULT_STATUS=ok; RESULT_SIG=""; RESULT_DETAIL="Daten zu den Prüfrunden lesbar"
+}
+
+# Problem, wenn die letzten REPEAT_RUNS Läufe der Auswahl $1 (ended oder done) alle auf das awk-Muster $2 (Zeile
+# art|id|status|lektorat|codes) passen. $3 beschreibt das Problem, $4 das ok.
+check_streak() {
+  local kind=$1 pattern=$2 problem=$3 fine=$4 rows total hits ids
+  rows=$(grep -E "^$kind\|" <<< "$REVIEW_ROWS")
+  total=$(grep -c . <<< "$rows")
+  hits=$(awk -F'|' "$pattern" <<< "$rows" | grep -c .)
+  if (( total >= REPEAT_RUNS && hits == total )); then
+    ids=$(awk -F'|' '{printf "%s%s", (NR>1?", ":""), $2}' <<< "$rows")
+    RESULT_STATUS=problem; RESULT_SIG=repeated; RESULT_DETAIL="$problem (die letzten $total Läufe: $ids)"
+  else
+    RESULT_STATUS=ok; RESULT_SIG=""; RESULT_DETAIL=$fine
+  fi
+}
+
+check_credit() {
+  local row id kind
+  row=$(grep -E '^credit\|' <<< "$REVIEW_ROWS" | head -1)
+  IFS='|' read -r _ id kind <<< "$row"
+  if [[ $kind == no_credit ]]; then
+    RESULT_STATUS=problem; RESULT_SIG=no-credit
+    RESULT_DETAIL="Guthaben aufgebraucht: Beim Abschluss-Lektorat (Lauf $id) hatte der Dienst kein Guthaben (style.no_credit). Texte werden ohne Lektorat geliefert, bis das OpenRouter-Guthaben aufgefüllt ist."
+  else
+    RESULT_STATUS=ok; RESULT_SIG=""; RESULT_DETAIL="Guthaben: das letzte Abschluss-Lektorat wurde ausgeführt"
+  fi
+}
+
+check_reviews() {
+  local readable=0
+  load_review_rows && readable=1
+  evaluate review-data
+  (( readable )) || return 0
+  check_streak done '$5 ~ /(^|,)style\.(not_applied|rejected|unverified|not_configured|no_credit)(,|$)/' \
+    "Das Abschluss-Lektorat ist wiederholt ausgefallen" "Abschluss-Lektorat nicht wiederholt ausgefallen"; evaluate review-style
+  check_streak done '$4 == "AppliedNoChange"' \
+    "Das Abschluss-Lektorat gab wiederholt den Text unverändert zurück (applied_no_change)" "Abschluss-Lektorat ändert Texte"; evaluate review-unchanged
+  check_streak ended '$5 ~ /(^|,)advisor\.plan_failed(,|$)/' \
+    "Die Planung ist wiederholt ausgefallen (advisor.plan_failed)" "Planung nicht wiederholt ausgefallen"; evaluate review-advisor
+  check_streak ended '$5 ~ /(^|,)review\.reviewer_failed(,|$)/' \
+    "Prüfer sind wiederholt ausgefallen (review.reviewer_failed)" "Prüfer nicht wiederholt ausgefallen"; evaluate review-reviewers
+  check_credit; evaluate style-credit
 }
 
 check_proxy() {
@@ -409,6 +501,7 @@ main() {
 
   local name
   check_runs; evaluate runs
+  check_reviews
   check_proxy; evaluate proxy
   for name in $WATCH_CONTAINERS; do check_container "$name"; evaluate "container-$name"; done
   check_state_dir; evaluate state-dir
