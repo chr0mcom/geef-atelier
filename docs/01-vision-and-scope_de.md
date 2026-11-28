@@ -2,14 +2,16 @@
 
 *[English](01-vision-and-scope.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-27 (D-091: Etappe 8d, der Umfang entspricht dem aktuellen Produkt: nur der Standardweg, kein Zusammenstellen von Teams, kein Lernen, keine Wissensbasis; zuvor 2026-11-26: Leitfäden je Zielgruppe und die Seite „How it works“; D-077; D-068: höchstens drei kurze Rückfragen mit Klickantworten vor dem Lauf, nie währenddessen; 22. Mai 2026, D-054)*
+*Letzte Aktualisierung: 2026-11-28 (D-093: Prüfrunden mit Beratern und Abschluss-Lektorat; davor 2026-11-27: D-091: Etappe 8d, der Umfang entspricht dem aktuellen Produkt: nur der Standardweg, kein Zusammenstellen von Teams, kein Lernen, keine Wissensbasis; zuvor 2026-11-26: Leitfäden je Zielgruppe und die Seite „How it works“; D-077; D-068: höchstens drei kurze Rückfragen mit Klickantworten vor dem Lauf, nie währenddessen; 22. Mai 2026, D-054)*
 
 ## Vision
 
 **Geef.Atelier** ist eine Text-Manufaktur: Aus dem Anliegen und den Dateien einer Person wird ein fertiger Text, und das
 Atelier sagt ehrlich, was geprüft wurde und was noch offen ist. Ein Anliegen wird ein **Auftrag**; höchstens drei kurze
-Fragen kommen vor dem Start; ein Schreibaufruf bekommt die Dateien im Volltext; danach folgen automatische Prüfungen und
-eine Faktenprüfung durch ein anderes Modell, mit höchstens einer Korrektur. Einen zweiten, langsameren Weg gibt es nicht. Die
+Fragen kommen vor dem Start; ein Berater plant, was der Text erfüllen muss; ein Schreibaufruf bekommt die Dateien im Volltext;
+mehrere getrennte Prüfungen lesen das Ergebnis, es wird dort überarbeitet, wo sie etwas Änderungswürdiges finden, und erneut
+geprüft, und ein Abschluss-Lektorat streicht die typischen Wendungen von KI-Texten (D-093). Es gibt einen Weg für alle, ohne Wahl
+zwischen schnell und gründlich. Die
 Leitfäden [12](12-user-guide_de.md) bis [15](15-developer-guide_de.md) beschreiben das Produkt je Zielgruppe.
 
 Die ursprüngliche Vision war eine Maschine, die für jedes Werkstück eine Crew aus KI-Rollen zusammenstellt. Diese
@@ -34,7 +36,7 @@ den EventSink und die Middleware.
 - Mehrbenutzer-Hosting auf eigenem Docker-Server: DB-basierte Benutzerverwaltung (BCrypt), Aufträge und Läufe pro Nutzer isoliert, Admin-Override per expliziten Umschaltern
 - Web-UI (Blazor Server) für Aufträge: Startseite, „My work“, Auftragsseite, „About me“
 - MCP-Server-Schnittstelle, damit KI-Assistenten (Claude Desktop, Claude Code, Custom-Agents) Aufträge erteilen und Ergebnisse abholen können, mit statischem Bearer-Token oder dem selbst gehosteten OAuth 2.1
-- LLM-Provider: die Kommandozeilen-Werkzeuge Claude Code und Codex, mit eigenen Konten angemeldet, über einen lokalen Proxy; weitere OpenAI-kompatible Anbieter wie OpenRouter gibt es, geschrieben wird aber über den Proxy (D-066). Die Prüfungen laufen bewusst auf anderen Modellen als der Schreiber
+- LLM-Provider: die Kommandozeilen-Werkzeuge Claude Code und Codex, mit eigenen Konten angemeldet, über einen lokalen Proxy; weitere OpenAI-kompatible Anbieter wie OpenRouter gibt es, geschrieben und geprüft wird aber über den Proxy (D-066); das Abschluss-Lektorat läuft über OpenRouter (D-093). Die Prüfungen laufen bewusst auf anderen Modellen als der Schreiber
 - Dateien als Quellen: Upload von PDF, Word, Markdown oder reinem Text, auch über ein Upload-Ticket aus einem KI-Assistenten; der Schreiber bekommt sie im Volltext
 - Web-Recherche für Aufträge ohne Dateien, wo eingeschaltet (Tavily), gezeigt als Stellen anderer Webseiten, nicht als geprüfte Tatsachen
 - Fire-and-Forget-Workflow: Auftrag erteilen, später nachsehen, Ergebnis abholen. **Vor** dem Schreiben sind höchstens drei kurze Rückfragen mit fertigen Antworten zum Anklicken erlaubt, immer überspringbar (D-068); während des Schreibens gibt es keinen Eingriff

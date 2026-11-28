@@ -30,13 +30,13 @@ The documentation evolves alongside the brainstorming and is updated after every
 | [03-walking-skeleton-plan.md](03-walking-skeleton-plan.md) | The original 10-step build plan (historical; skeleton completed) | Historical |
 | [04-mcp-integration.md](04-mcp-integration.md) | MCP server: tools, auth (bearer + OAuth 2.1), transport | Living |
 | [05-decisions-log.md](05-decisions-log.md) | Chronological, append-only log of all architecture decisions (D-001 ff.) | Historical |
-| [06-reviewer-calibration.md](06-reviewer-calibration.md) | Severity taxonomy and convergence policy; the parts about the old review loop are marked as historical (removed in D-091) | Living |
+| [06-reviewer-calibration.md](06-reviewer-calibration.md) | Severity taxonomy and convergence policy; the parts about the old review loop are marked as historical (removed in D-091); calibration of the review rounds of today (D-093) | Living |
 | [07-design-system.md](07-design-system.md) | Theme system, typography, component inventory (as of design translation PS-3) | Living |
-| [08-crew-system.md](08-crew-system.md) | What remains of the crew system: the one setup in code, crew snapshot, model matrix, reviewers of the direct path; the removed parts are listed (D-091) | Living |
+| [08-crew-system.md](08-crew-system.md) | What remains of the crew system: the two setups in code (`reviewed` with its roles, D-093, and `direct`), crew snapshot, model matrix; the removed parts are listed (D-091) | Living |
 | [09-endpoint-reference.md](09-endpoint-reference.md) | Reference of all externally reachable HTTP endpoints (MCP, OAuth, Web/Account) | Living |
 | [10-tool-system.md](10-tool-system.md) | Short note: the tool system was removed in stage 8d (D-091); the allow list for environment variables still applies | Note |
 | [11-specialization-packs.md](11-specialization-packs.md) | Short note: specialization packs were removed in stage 8d (D-091) | Note |
-| [ops/atelier-smoke.md](ops/atelier-smoke.md), [ops/atelier-watch.md](ops/atelier-watch.md) | Operations: mini run after deploy, watcher for stuck runs (German only) | Living |
+| [ops/atelier-smoke.md](ops/atelier-smoke.md), [ops/atelier-watch.md](ops/atelier-watch.md) | Operations: mini run after deploy, which also proves the review rounds and the final style edit; watcher for stuck runs, repeated failures of the checks and the style edit, and missing OpenRouter credit (German only) | Living |
 
 > **Internal working directories (not in the public repository):**
 > `docs/prompts/` (step-specific build prompts) and `docs/reports/` (persistent
@@ -52,9 +52,9 @@ of that process are the unpublished working folders named above.
 
 ## Status
 
-- **Phase:** in production. Atelier writes every text on one way: the order with the direct path (D-068 to D-077). The variant "Extra careful" was removed after its measurement (second addendum to D-087). The older crew system and everything only it used (workshop, tools, learning, knowledge base, finishing steps, advisors, packs) were removed in stage 8d (D-091).
+- **Phase:** in production. Atelier writes every text on one way: the order with review rounds, advisors and a final style edit (D-093); the direct path (D-068 to D-077) stays as the way back behind `Review:Mode = Off`. The variant "Extra careful" was removed after its measurement (second addendum to D-087). The older crew system and everything only it used (workshop, tools, learning, knowledge base, finishing steps, advisors, packs) were removed in stage 8d (D-091).
 - **Last updated:** 2026-11-28
-- **Current state & next steps:** see the [project README](../README.md) (implementation status) and the [decisions log](05-decisions-log.md) (chronological decision history, most recently D-092: the database was cleaned up into one baseline migration, after stage 8d, D-091, removed the rest of the older way of working). Documents mark what was removed.
+- **Current state & next steps:** see the [project README](../README.md) (implementation status) and the [decisions log](05-decisions-log.md) (chronological decision history, most recently D-093: review rounds with advisors and a final style edit are the standard way). Documents mark what was removed.
 
 ## Conventions
 

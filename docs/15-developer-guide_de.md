@@ -2,18 +2,20 @@
 
 ***Deutsch** · [English](15-developer-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-27 (D-092: eine Baseline-Migration und der Startschutz; zweiter Zusatz zu D-087: eine Aufstellung, „Extra careful“ entfernt; D-091: Stufe 8d, ein Pipeline-Assembler, zehn MCP-Werkzeuge und fünf Stummel, Altdaten und spätere Datenbankbereinigung; davor Recherche für alle eingeschaltet und ihre Sperren, Zusatz zu D-074; About me am Ergebnis, D-083)*
+*Letzte Aktualisierung: 2026-11-28 (D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg, Direktweg als Rückweg; davor 2026-11-27: D-092: eine Baseline-Migration und der Startschutz; zweiter Zusatz zu D-087: eine Aufstellung, „Extra careful“ entfernt; D-091: Stufe 8d, ein Pipeline-Assembler, zehn MCP-Werkzeuge und fünf Stummel, Altdaten und spätere Datenbankbereinigung; davor Recherche für alle eingeschaltet und ihre Sperren, Zusatz zu D-074; About me am Ergebnis, D-083)*
 
 Dieser Leitfaden ist für Entwicklerinnen und Entwickler und für alle, die Atelier selbst betreiben. Er gibt die Karte des heutigen
 Systems und verweist auf die ausführlichen Dokumente. Die Einrichtungsbefehle stehen im [README](../README_de.md); die Gründe
-hinter jeder Regel im [Entscheidungslog](05-decisions-log_de.md) (zuletzt D-092, Datenbank aufgeräumt).
+hinter jeder Regel im [Entscheidungslog](05-decisions-log_de.md) (zuletzt D-093, Prüfrunden und Abschluss-Lektorat).
 
 ## Das System in einem Bild
 
 Seit dem Umbau im November 2026 (D-068) ist der **Auftrag** die Einheit, die eine Person sieht. Läufe bleiben darunter das
-technische Protokoll (ein Lauf je Version). Standard ist der **Direktweg**: klären, nachschlagen (`Research:Mode`, ausgeliefert `On`), ein
-Schreibaufruf mit den Dateien im Volltext, Prüfungen, höchstens eine Korrektur. Das ist die einzige Art zu schreiben; die ältere
-Prüfschleife und alles, was nur sie nutzte, wurden in Stufe 8d entfernt (D-091).
+technische Protokoll (ein Lauf je Version). Ausgeliefert ist der **Weg mit Prüfrunden** (`reviewed`, D-093): klären,
+nachschlagen (`Research:Mode`, ausgeliefert `On`), ein Planungsberater, ein Schreibaufruf mit den Dateien im Volltext, mehrere
+Prüfungen, Überarbeitungen, die dieselben Prüfungen erneut prüfen, und ein Abschluss-Lektorat über OpenRouter. Der
+**Direktweg** (ein Schreibaufruf, Prüfungen, höchstens eine Korrektur) ist der Rückweg (`Review:Mode = Off`). Die ältere
+Prüfschleife und alles, was nur sie nutzte, wurden in Stufe 8d entfernt (D-091); die heutige Schleife ist ein neuer Entwurf.
 
 ```mermaid
 flowchart TB
@@ -29,12 +31,14 @@ flowchart TB
     IW -->|"keine Fragen"| R["Lauf (Pending)"]
     OS -->|"ohne Klärung"| R
     R --> O["RunOrchestratorService"]
-    O --> PA["IPipelineAssemblerSelector<br/>DirectPipelineAssembler (der einzige)"]
-    PA --> G["OrderGroundingStep<br/>Dateien im Volltext, Recherche W1, Briefing"]
-    G --> X["Schreiber (Dokumentmodus,<br/>Failover nur auf<br/>dasselbe Modell)"]
-    X --> C["DeterministicChecksReviewer<br/>SourceFactCheckReviewer"]
-    C -->|"blockierend, einmal"| X
-    C --> REP["RunReport (Runs.ReportJson)"]
+    O --> PA["IPipelineAssemblerSelector<br/>ReviewedPipelineAssembler (ausgeliefert)<br/>DirectPipelineAssembler (Rückweg)"]
+    PA --> G["Grounding<br/>Dateien im Volltext, Recherche W1, Briefing"]
+    G --> AD["Planungsberater (reviewed)"]
+    AD --> X["Schreiber (Dokumentmodus,<br/>Failover nur auf<br/>dasselbe Modell)"]
+    X --> C["Prüfungen; reviewed: Fakten, Vorgaben,<br/>Erstleser und Code"]
+    C -->|"überarbeiten oder reparieren, erneut geprüft<br/>(direct: höchstens eine Korrektur)"| X
+    C --> S["Abschluss-Lektorat (reviewed)<br/>Wächter + Inhaltstreue"]
+    S --> REP["RunReport (Runs.ReportJson)"]
     REP --> RES["OrderCheckLines / OrderResultRules<br/>dieselben Sätze für Web und MCP"]
 ```
 
@@ -45,6 +49,8 @@ flowchart TB
 | Aufträge, Zustände, Versionen | `Application/Orders/OrderService.cs`, `Core/Domain/Orders/OrderStateResolver.cs` |
 | Fragen vor dem Start | `Infrastructure/Intake/LlmClarifier.cs`, `Core/Domain/Intake/QuestionGate.cs`, `Application/Intake/OrderIntakeService.cs` |
 | Dateien | `Infrastructure/Sources/SourceIntakeService.cs` (Extraktion im Kindprozess), `Infrastructure/Sources/UploadTicketService.cs` |
+| Prüfrunden | `Infrastructure/Pipeline/Review/` (Assembler in `Review/Assembly/`), Regeln ohne Modell in `Core/Domain/Review/`, Schalter `ReviewOptions`, `StylePassOptions` |
+| Abschluss-Lektorat | `Infrastructure/Pipeline/Review/Style/` (Prompt `lektorat.de.md`, per Hash geprüft), Client `llm-style` in `Infrastructure/Llm/` |
 | Direktweg | `Infrastructure/Pipeline/Assembly/DirectPipelineAssembler.cs`, `Infrastructure/Pipeline/Direct/` |
 | Die Aufstellung und die Modelle | `Core/Domain/Crew/SystemCrew.cs`, `Core/Domain/Crew/Models/ModelMatrix.cs`, `Application/Crew/Models/ModelAssignmentService.cs`, `Infrastructure/Crew/ModelCatalog.cs` |
 | Läufe ausführen | `Web/Services/RunOrchestratorService.cs` |
@@ -60,17 +66,18 @@ flowchart TB
 
 Alle Pfade liegen unter `src/Geef.Atelier.*`.
 
-## Eine Art zu schreiben, eine Aufstellung
+## Zwei Aufstellungen im Code
 
-`SystemCrew` enthält eine Aufstellung, die nur im Code steht: `direct` (Schreiber, `DeterministicChecksReviewer`,
-`SourceFactCheckReviewer`, höchstens eine Korrektur). Jede LLM-Rolle trägt einen `ModelSlot`; das konkrete Modell wird je Lauf aus
+`SystemCrew` enthält zwei Aufstellungen, die nur im Code stehen: `reviewed` (ausgeliefert,
+[08-crew-system_de.md](08-crew-system_de.md#aufstellung-reviewed-prüfrunden-d-093)) und `direct` (Schreiber,
+`DeterministicChecksReviewer`, `SourceFactCheckReviewer`, höchstens eine Korrektur). Jede LLM-Rolle trägt einen `ModelSlot`; das konkrete Modell wird je Lauf aus
 `ModelMatrix` und dem Live-Katalog zugewiesen (D-066) und im Snapshot des Laufs eingefroren. Das Grounding eines Laufs ist nur
 `OrderGroundingStep` (die Dateien des Auftrags und, falls nachgeschlagen wurde, die Stellen) und die Web-Recherche
 (`OrderResearchService` mit dem Tavily-Client; `Research:*`, `Tavily:Endpoint`, `Tavily:ApiKey`). Ein Start ohne Suchschlüssel
 schreibt eine Warnung ins Log, und die Recherche endet dann ohne Suche.
 
-`PipelineAssemblerSelector` fragt die registrierten Assembler; der einzige produktive, `DirectPipelineAssembler`, nimmt `direct`
-an. Ein Lauf, den keiner annimmt, scheitert mit „This task was set up in a way this version cannot run. Please start it again.“
+`PipelineAssemblerSelector` fragt die registrierten Assembler: `ReviewedPipelineAssembler` nimmt `reviewed` an,
+`DirectPipelineAssembler` nimmt `direct` an. Ein Lauf, den keiner annimmt, scheitert mit „This task was set up in a way this version cannot run. Please start it again.“
 
 ## MCP-Werkzeuge
 
@@ -120,6 +127,12 @@ die Seite auf.
   ersetzt nur die HTTP-Gegenstellen (D-067). Jeder neue Pipeline-Weg bekommt hier einen Test.
 - **Browser:** Playwright-Tests in `tests/Geef.Atelier.Tests/Web/E2E` (`WebTestHost`); mit `ATELIER_SCREENSHOT_DIR` legen einige
   davon Bildschirmfotos ab.
+- **Prüfrunden:** Die Regeln in `Core/Domain/Review` sind rein und ohne Modell getestet, darunter eine Simulation der
+  Annahmeregel, ein Terminierungstest und die Zeitrechnung (`RunTimeBudgetTests`: Kein Lauf mit den ausgelieferten Grenzen
+  überschreitet die Laufzeitgrenze). Der Ende-zu-Ende-Host läuft mit den ausgelieferten Schaltern; Tests des Direktwegs schalten
+  die Runden mit `AtelierEndToEndHost.DirectPath()` aus, damit der Rückweg abgedeckt bleibt.
+- **Betriebsskripte:** `cli-proxy/tests` prüft Rauchprobe, Wächter und Selfupdate gegen Attrappen;
+  `OperationScriptQueryTests` lässt ihre Datenbankabfragen gegen das migrierte Schema laufen.
 - **Messwerkzeuge:** `tools/Eval` (blinder Paarvergleich), `tools/IntakeEval` (Klärer), `tools/FactCheckEval` (Faktenprüfung),
   `tools/ResearchEval` (Recherche). Eine Änderung an Prompt oder Schema von Klärer, Faktenprüfer oder Stellenauswahl macht die
   gespeicherte Messung ungültig; für Klärer und Faktenprüfer werden Tests mit Eingabe-Hashes rot, bis neu gemessen ist.

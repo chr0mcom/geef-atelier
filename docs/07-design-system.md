@@ -2,7 +2,7 @@
 
 *[Deutsch](07-design-system_de.md) · **English***
 
-*Last updated: 2026-11-27 (D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
+*Last updated: 2026-11-28 (D-093: components of the review rounds; before that 2026-11-27: D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
 
 The Atelier design system was ported from an HTML mockup into the Blazor Server app (PS-3); the mockup is no longer part of the repository. This guide describes tokens, themes, typography, the component inventory and the mock stubs for future development.
 
@@ -116,6 +116,13 @@ Implementation: `Geef.Atelier.Web.Display.ReviewerDisplay.ToDisplay(name)`.
 | `MainLayout.razor` | Sticky nav, no sidebar |
 | `NavMenu.razor` | Flat links, no Bootstrap |
 | `UserMenu.razor` | Dropdown with ThemeSwitcher |
+
+### Components of the review rounds (D-093)
+
+| File | Description |
+|-------|-------------|
+| `UI/Orders/OrderReviewDetails.razor` | Inside "What was checked": the plan (advice folded), every round with every check and its state, what the writer was asked for, the comparison with the version before, open, unresolved and not followed points, and the final style edit |
+| `UI/Orders/FinalEditCatchUp.razor` | Button to make only the missing final style edit, on the order page (owner only) and the run page |
 
 ## Mock stubs (.coming-soon)
 

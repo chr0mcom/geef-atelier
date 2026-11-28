@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](12-user-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-27 („Extra careful“ entfernt, ein Weg zu schreiben, auch für lange Texte, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Aufträge; davor „Tell Atelier once“ mit seiner Zusage, Zusatz zu D-083; Nachschlagen im Web für alle eingeschaltet, Zusatz zu D-074)*
+*Letzte Aktualisierung: 2026-11-28 (Prüfrunden mit Beratern und Abschluss-Lektorat, D-093; davor 2026-11-27: „Extra careful“ entfernt, ein Weg zu schreiben, auch für lange Texte, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Aufträge; davor „Tell Atelier once“ mit seiner Zusage, Zusatz zu D-083; Nachschlagen im Web für alle eingeschaltet, Zusatz zu D-074)*
 
 Dieser Leitfaden ist für alle, die Atelier im Browser nutzen. Technisches Wissen ist nicht nötig. Die Seite **How it works**
 (`/how-it-works`, auch ohne Anmeldung erreichbar) zeigt dasselbe in kurz, zusammen mit den Funktionen, die gerade für dich
@@ -10,18 +10,21 @@ eingeschaltet sind. Die Oberfläche selbst ist englisch (Entscheidung D-062); di
 
 ## Was Atelier tut
 
-Du sagst, was du geschrieben brauchst. Atelier schreibt es, prüft, was es prüfen kann, und sagt dir, was noch offen ist. Was du
-verschickst, entscheidest du.
+Du sagst, was du geschrieben brauchst. Atelier plant es, schreibt es, lässt es von mehreren getrennten Prüfungen lesen,
+verbessert es, wo sie etwas Änderungswürdiges finden, prüft erneut, überarbeitet am Ende die Formulierungen und sagt dir, was noch
+offen ist. Was du verschickst, entscheidest du.
 
 ```mermaid
 flowchart LR
     A["Du fragst<br/>(ein Satz, Dateien, wenn du welche hast)"] --> B{"Fehlt etwas<br/>Wichtiges?"}
     B -- "ja" --> C["Bis zu 3 kurze Fragen<br/>mit Antworten zum Anklicken<br/>(überspringbar)"]
-    B -- "nein" --> D
-    C --> D["Der Schreiber entwirft den Text<br/>Lücken bleiben in [Klammern]"]
-    D --> E["Automatische Prüfungen"]
-    E -- "klares Problem" --> D2["Ein weiterer Versuch"] --> F
-    E -- "in Ordnung" --> F["Dein Text<br/>+ was geprüft wurde<br/>+ offene Punkte<br/>+ Annahmen"]
+    B -- "nein" --> P
+    C --> P["Ein Plan: was dein Text erfüllen muss"]
+    P --> D["Der Schreiber entwirft den Text<br/>Lücken bleiben in [Klammern]"]
+    D --> E["Mehrere getrennte Prüfungen"]
+    E -- "etwas zu verbessern" --> D2["Verbessern, dann erneut prüfen<br/>(nur eine bessere Fassung ersetzt die vorige)"] --> E
+    E -- "fertig oder Grenze erreicht" --> S["Abschluss-Lektorat<br/>mit dem geprüften Text verglichen"]
+    S --> F["Dein Text<br/>+ was geprüft wurde<br/>+ offene Punkte<br/>+ Annahmen"]
     F --> G["Herunterladen<br/>Word · PDF · Markdown"]
 ```
 
@@ -59,8 +62,9 @@ Atelier fragt nur vor dem Start, nie während des Schreibens. Fehlt nichts Wicht
 
 ### 3. Warten
 
-Das kann zwischen weniger als einer Minute und einigen Minuten dauern. Du kannst die Seite verlassen; dein Text wartet unter **My work**. Mit **Stop** hältst
-du einen Auftrag an.
+Ein kurzer Text dauert meist 2 bis 10 Minuten. Ein langer Text mit Dateien kann bis etwa eine Stunde brauchen. Du kannst die
+Seite verlassen; dein Text wartet unter **My work**. Die Seite zeigt, bei welchem Schritt er ist. Mit **Stop** hältst du einen
+Auftrag an.
 
 ### 4. Das Ergebnis lesen
 
@@ -69,7 +73,7 @@ Die Seite deines Auftrags zeigt von oben nach unten:
 | Teil | Bedeutung |
 |---|---|
 | **Your text** | Der fertige Text. Lücken, die der Schreiber nicht füllen konnte, stehen in [eckigen Klammern]. |
-| **What was checked** | Nur die Prüfungen, die wirklich gelaufen sind (siehe unten). Endet immer mit: „These checks look for the problems named here. They do not prove that everything in the text is right.“ (Diese Prüfungen suchen die genannten Probleme. Sie beweisen nicht, dass alles im Text stimmt.) |
+| **What was checked** | Nur die Prüfungen, die wirklich gelaufen sind (siehe unten): der Plan, jede Runde mit jeder Prüfung und ob sie durchgeführt werden konnte, was geändert wurde, welche Fassung du bekommst und was aus dem Abschluss-Lektorat wurde. Endet immer mit: „These checks look for the problems named here. They do not prove that everything in the text is right.“ (Diese Prüfungen suchen die genannten Probleme. Sie beweisen nicht, dass alles im Text stimmt.) |
 | **Open points** | „Fill these in before you send the text“ (die Lücken), nicht erfüllte Prüfungen, Stellen, die das von dir Gegebene vielleicht nicht stützt, Probleme in deinen Dateien. |
 | **Assumptions** | Was du nicht gesagt hast und was angenommen wurde. |
 | **Looked up** | Nur wenn Atelier für diesen Auftrag etwas im Web nachgeschlagen hat: die gesendeten Suchwörter (nur du siehst sie) und Stellen, wörtlich von den Seiten übernommen, mit Seite und Tag. Sie zeigen, was die Seiten sagen, nicht, dass es stimmt. Konnte nichts nachgeschlagen werden, sagt ein Satz, warum (zum Beispiel, weil die Tagesgrenze erreicht war). |
@@ -84,16 +88,25 @@ Lade den Text als **Word, PDF oder Markdown** herunter. Die Datei enthält nur d
 
 **Change something** (wenn es für dich eingeschaltet ist): Unter einem fertigen Text sagst du in eigenen Worten, was geändert
 werden soll. Atelier schreibt eine neue Version und behält die früheren; **Show changes** zeigt den Unterschied. Der Schreiber wird
-gebeten, nur diese Änderung zu machen, aber nichts prüft, dass sonst nichts geändert wurde – lies die neue Version also. Ist sie deutlich länger als die vorige, steht über
-dem Text ein Hinweis, die neuen Stellen zu prüfen. Solange
+gebeten, nur diese Änderung zu machen, und die neue Version geht durch dieselben Prüfungen. Das Abschluss-Lektorat am Ende kann
+auch andere Passagen umformulieren; das Ergebnis nennt, wie viele. Dass sonst nichts geändert wurde, sichert nichts zu – lies die
+neue Version also. Ist sie deutlich länger als die vorige, steht über dem Text ein Hinweis, die neuen Stellen zu prüfen. Solange
 die Funktion aus ist, erscheint der Knopf nicht.
+
+**Fehlt nur das Abschluss-Lektorat** (etwa weil sein Dienst nicht geantwortet hat), bietet die Auftragsseite an, nur diesen Schritt
+nachzuholen. Daraus entsteht eine neue Version aus deinem Text; angeboten wird das nicht mehr, sobald eine spätere Version einen
+Text hat.
 
 ## Was die Prüfungen bedeuten
 
 | Zeile in „What was checked“ | Was passiert ist |
 |---|---|
+| The text was checked by … independent checks … | Mehrere Prüfungen haben die gelieferte Fassung gelesen: automatische ohne KI, eine KI, die die Fakten mit deinen Angaben vergleicht, eine, die den Text mit deinem Auftrag und seinem Zweck vergleicht, und eine, die ihn so liest wie die Person, für die er ist. Wurde überarbeitet, nennt die Zeile, wie oft, und ob erneut geprüft wurde. |
+| … of … points were met by the checked text | Vor dem Schreiben hat Atelier geplant, was der Text erfüllen muss. Was du selbst verlangt hast, ist als solches gekennzeichnet. |
+| Version … of … was delivered | Von allen geschriebenen Fassungen bekommst du die, die die Prüfungen für die beste hielten. |
+| Last, the wording was edited to remove stock phrases … | Das Abschluss-Lektorat hat Füllsätze und typische KI-Wendungen gestrichen. Es wurde mit dem geprüften Text verglichen; die Zeile nennt die Wörter davor und danach. Wurde es nur teilweise verwendet, hat es nichts geändert oder wurde es nicht verwendet, sagt die Zeile das und warum. |
 | Checked automatically: the text … | Ohne KI geprüft. Ein paar Grundlagen immer: Der Text ist nicht leer und beginnt mit dem Text selbst, nicht mit einer Bemerkung an den Leser. Länge, Sprache, Lücken, Listen oder Überschriften und Wörter, die vorkommen oder fehlen sollen, nur, wenn dein Auftrag es verlangt. |
-| Facts in the text were compared with … | Eine weitere KI hat die Fakten im Text mit deinem Auftrag, deinen Antworten und deinen Dateien verglichen und listet Stellen, die sie dort nicht fand. In der aktuellen Standardeinstellung **ändert sie den Text nicht**. Sie kann etwas übersehen und meldet oft auch harmlose Sätze, etwa eine Schlussformel oder eine Unterschrift. Bei sehr langen Dateien vergleicht sie den Text nur mit deinem Auftrag und deinen Antworten, und die Zeile sagt das. |
+| Facts in the text were compared with … | Eine weitere KI hat die Fakten im Text mit deinem Auftrag, deinen Antworten und deinen Dateien verglichen und listet Stellen, die sie dort nicht fand. Der Schreiber wird einmal gebeten, jede solche Stelle an deinen Angaben zu prüfen und sie zu streichen oder eine Lücke zu lassen, wenn sie dort nicht steht. Sie kann etwas übersehen und meldet oft auch harmlose Sätze, etwa eine Schlussformel oder eine Unterschrift. Bei sehr langen Dateien vergleicht sie den Text nur mit deinem Auftrag und deinen Antworten, und die Zeile sagt das. |
 | Totals in your files … | Summen in deinen Dateien wurden ohne KI nachgerechnet. Passt eine nicht, siehst du beide Zahlen. |
 | Changed after the check | Was wegen einer Prüfung geändert wurde. |
 
@@ -117,7 +130,12 @@ nächsten Aufträge. Ob der Schreiber es wirklich verwendet, etwa deinen Gruß w
 ## Wohin deine Worte gehen
 
 - Dein Auftrag, deine Antworten, deine About-me-Angaben und deine Dateien gehen an die KI-Dienste, die dieses Atelier zum
-  Schreiben und Prüfen nutzt.
+  Planen, Schreiben und Prüfen nutzt.
+- Das Abschluss-Lektorat schickt den fertigen Text an OpenRouter, einen Dienst, der Anfragen an Betreiber von KI-Modellen
+  weitergibt, und von dort an einen Betreiber des Modells Kimi K3.1 Pro. Mit dem Text gehen die Textsorte und wenige Vorgaben aus
+  deinem Auftrag, etwa eine Länge oder Wörter, die vorkommen müssen. Auftrag, Antworten, About-me-Angaben und Dateien werden in
+  diesem Schritt nicht gesendet; was davon im fertigen Text steht, geht mit. Atelier verlangt Betreiber ohne Datenspeicherung und
+  ohne Training mit den Daten; das heißt nicht, dass nirgends etwas aufbewahrt wird. Mehr sagt die Datenschutzseite deines Ateliers.
 - Atelier kann im Web nachschlagen, aber nur, wenn du keine Dateien anhängst. Dann bekommt ein
   Suchdienst einige kurze Suchwörter aus deinem Auftrag. Atelier versucht, Mailadressen, Telefonnummern, Kontonummern und Straßenanschriften wegzulassen, die es erkennt. Es erkennt
   nicht jede Schreibweise, und Namen oder andere persönliche Angaben aus deinem Auftrag können in den Suchwörtern landen. Deine
@@ -133,7 +151,9 @@ nächsten Aufträge. Ob der Schreiber es wirklich verwendet, etwa deinen Gruß w
 ## Frühere Versionen von Atelier
 
 Frühere Versionen hatten andere Arbeitsweisen und ein Kästchen **Extra careful**. Beides ist weg: Atelier schreibt jeden Text,
-auch lange, auf demselben Weg. Aufträge von vor dem Aufräumen der Datenbank gibt es nicht mehr.
+auch lange, auf demselben Weg, jetzt mit mehreren Prüfungen, Überarbeitungen und dem Abschluss-Lektorat (D-093). Die
+Administration kann auf den einfacheren Weg mit einer Prüfung und höchstens einer Korrektur zurückschalten; die Seite How it works
+sagt, welcher Weg eingeschaltet ist. Aufträge von vor dem Aufräumen der Datenbank gibt es nicht mehr.
 
 ## Was Atelier um das Schreiben herum tut
 
@@ -142,7 +162,8 @@ auch lange, auf demselben Weg. Aufträge von vor dem Aufräumen der Datenbank gi
 - Es fragt vor dem Start und ist darauf gebaut, nur zu fragen, was das Ergebnis ändert.
 - Es ist darauf gebaut zu zeigen, was es nicht wusste: Der Schreiber wird gebeten, Lücken zu lassen, und Vermutungen werden
   aufgelistet.
-- Es sagt, was geprüft wurde und was nicht, und behauptet nie, dass der Text stimmt.
+- Es sagt, was geprüft wurde und was nicht, und behauptet nie, dass der Text stimmt. Eine Prüfung, die nicht durchgeführt werden
+  konnte, wird genannt.
 - Es kennt deine About-me-Angaben.
 - Jeder Auftrag, jede Version und jeder Download bleibt unter My work.
 

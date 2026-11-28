@@ -8,6 +8,11 @@
 schreibt und wer prüft, sagst du, was du brauchst, beantwortest höchstens drei Fragen und bekommst einen Text mit Bericht. Fast
 jede Seite, die meisten MCP-Werkzeuge und die Datenbank haben sich geändert. **Ein Upgrade von Version 1 am Ort gibt es nicht.**
 
+> **Nach 2.0.0 (D-093):** Echte Prüfrunden mit mehreren Prüfungen und Beratern sind wieder der Standardweg, in einem neuen
+> Entwurf mit Annahme nach Beleg, gefolgt von einem Abschluss-Lektorat mit Kimi K3.1 Pro über OpenRouter. Crews zum
+> Zusammenstellen gibt es weiterhin nicht. Diese Seite beschreibt den Wechsel von Version 1 zu 2.0.0; wie Atelier heute arbeitet,
+> steht im [Leitfaden für Nutzer](12-user-guide_de.md) und in [D-093](05-decisions-log_de.md).
+
 ## Du suchst Version 1?
 
 Version 1 ist die **Version mit den einstellbaren Crews**, zum Beispiel die, die ein Artikel über Geef.Atelier beschreibt.

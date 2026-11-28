@@ -2,14 +2,17 @@
 
 *[English](02-architecture.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-27 (D-092: eine Baseline-Migration, Tabellen und Spalten entfernter Teile gelöscht; zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Zusammenstellung; D-091: Etappe 8d, Dokument auf den aktuellen Stand gebracht: Es läuft nur noch der Direktweg, die entfernten Teile stehen nicht mehr in der Beschreibung; zuvor 2026-11-26: Verweis auf die Schalter der Auftragsfunktionen und die Seite `/how-it-works`; 2026-11-24, D-067: Warnungen am Lauf, `Runs.Outcome`, lautes Verhalten bei Start und Snapshot, Vorbereitungs-Zeitlimit, Live-Updates im Prozess, Ende-zu-Ende-Tests; 2026-11-22, D-066: Modellmatrix; 2026-08-04, D-064: Modell-Katalog für CLI-Provider)*
+*Letzte Aktualisierung: 2026-11-28 (D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg neben dem Direktweg; additive Migration `AddReviewRounds`; davor 2026-11-27: D-092: eine Baseline-Migration, Tabellen und Spalten entfernter Teile gelöscht; zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Zusammenstellung; D-091: Etappe 8d, Dokument auf den aktuellen Stand gebracht: Es läuft nur noch der Direktweg, die entfernten Teile stehen nicht mehr in der Beschreibung; zuvor 2026-11-26: Verweis auf die Schalter der Auftragsfunktionen und die Seite `/how-it-works`; 2026-11-24, D-067: Warnungen am Lauf, `Runs.Outcome`, lautes Verhalten bei Start und Snapshot, Vorbereitungs-Zeitlimit, Live-Updates im Prozess, Ende-zu-Ende-Tests; 2026-11-22, D-066: Modellmatrix; 2026-08-04, D-064: Modell-Katalog für CLI-Provider)*
 
 Atelier macht aus dem Anliegen und den Dateien einer Person einen fertigen Text. Die Einheit, die die Person sieht, ist der
-**Auftrag**; **Läufe** sind das technische Protokoll darunter (ein Lauf je Version eines Auftrags). Seit Etappe 8d (D-091)
-gibt es **eine Arbeitsweise, den Direktweg**. Die früheren Wege (die Prüfschleife mit
-Crews, zusammengestellte Teams, die Learning-Schleife, der agentische Werkzeug-Pfad, die Vektor-Wissensbasis, Advisor,
-Spezialisierungs-Pakete, Abschlussschritte und die Werkstatt-Editoren) sind aus dem Code entfernt; ihre Beschreibungen
-bewahren die Git-Historie und das [Decisions-Log](05-decisions-log_de.md).
+**Auftrag**; **Läufe** sind das technische Protokoll darunter (ein Lauf je Version eines Auftrags). Seit D-093 ist der
+ausgelieferte Weg der **Weg mit Prüfrunden** (`reviewed`): ein Planungsberater, ein Schreiber, mehrere getrennte Prüfungen,
+Überarbeitungen, die erneut geprüft werden, und ein Abschluss-Lektorat. Der einfachere **Direktweg** (`direct`, ein
+Schreibaufruf mit höchstens einer Korrektur) bleibt als Rückweg (`Review:Mode = Off`). Die früheren Wege (die Prüfschleife mit
+Crews, zusammengestellte Teams, die Learning-Schleife, der agentische Werkzeug-Pfad, die Vektor-Wissensbasis,
+Spezialisierungs-Pakete, Abschlussschritte und die Werkstatt-Editoren) wurden in Etappe 8d entfernt (D-091); die Berater und
+Prüfrunden von heute sind ein neuer Entwurf, nicht dieser Code. Die älteren Beschreibungen bewahren die Git-Historie und das
+[Decisions-Log](05-decisions-log_de.md).
 
 ## Schichtenbild
 
@@ -35,9 +38,9 @@ bewahren die Git-Historie und das [Decisions-Log](05-decisions-log_de.md).
 └────────────────────────────────┬─────────────────────────────────┘
                                  ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Geef-SDK-Pipeline des Direktwegs                                │
-│  OrderGroundingStep → DirectWriterExecutor → Prüfungen (höchstens│
-│  zwei Durchgänge) → MarkdownFinalizer → Bericht                  │
+│  Geef-SDK-Pipeline: reviewed (ausgeliefert) oder direct         │
+│  Grounding → Plan → Schreiben → Prüfungen → Überarbeiten und     │
+│  erneut prüfen → Abschluss-Lektorat → Abschluss → Bericht        │
 └────────────────────────────────┬─────────────────────────────────┘
                                  ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -54,8 +57,8 @@ Geef.Atelier.slnx
 │   │                                // Konfigurationsklassen, Repository-Verträge
 │   ├── Geef.Atelier.Application/    // Dienste: Aufträge, Läufe, Klärung, Quellen, Profil,
 │   │                                // Provider, Modellzuweisung, Auth, OAuth
-│   ├── Geef.Atelier.Infrastructure/ // EF Core, LLM-Clients, Modell-Katalog, Pipeline des
-│   │                                // Direktwegs, Klärungs-Worker, Recherche (Websuche),
+│   ├── Geef.Atelier.Infrastructure/ // EF Core, LLM-Clients, Modell-Katalog, beide
+│   │                                // Pipelines, Klärungs-Worker, Recherche (Websuche),
 │   │                                // Textextraktion, Auftragsexport, Event-Sink
 │   ├── Geef.Atelier.Web/            // Blazor-Server-UI, HTTP-Endpunkte, Orchestrator,
 │   │                                // DI-Zusammenbau
@@ -98,14 +101,48 @@ gibt es nur vor dem Schreiben, nie währenddessen.
 dem Text der gezeigten Version vorbelegt (`Runs.SeedDraftText`, `Runs.ParentRunId`) und trägt den Wunsch der Person in
 `Runs.RevisionHint`.
 
+## Die Pipeline mit Prüfrunden (D-093)
+
+Die Zusammenstellung `reviewed` steht nur im Code (`SystemCrew`). Der `ReviewedPipelineAssembler` baut sie mit einem Protokoll
+je Lauf (`ReviewLedger`), das alles hält, was über einen Durchgang hinaus gilt: den Maßstab, die Befunde je Fassung, die beste
+Fassung und das, was das Lektorat geliefert hat. Die Regeln sind reine Funktionen in `Core/Domain/Review`.
+
+```mermaid
+flowchart TB
+    G["ReviewedGroundingStep<br/>OrderGroundingStep, Lektorat verfügbar?, Vorgänger"] --> A["strategy-advisor<br/>Maßstab"]
+    A --> W["direct-writer<br/>Fassung 1"]
+    W --> C["Prüfungen gleichzeitig:<br/>deterministic-checks · source-fact-check<br/>requirements-review · reader-review"]
+    C --> P{"RoundPlanner"}
+    P -- "überarbeiten" --> E["iteration-advisor<br/>Revisionsplan"] --> R["Schreiber: Überarbeitung"] --> C2["dieselben Prüfungen erneut"] --> AR{"AcceptanceRule (E1b)"}
+    AR -- "reparieren" --> RP["Schreiber: gezielte Reparatur<br/>Plan aus dem Code"] --> C2
+    AR -- "angenommen oder abgelehnt" --> P
+    P -- "Ende" --> S["style-editor (Kimi K3.1 Pro, llm-style)"]
+    S --> SG["style-guard (Code) + fidelity-review<br/>Rückfall je Abschnitt; zweiter Versuch bei Bedarf"]
+    SG --> F["ChampionFinalizer: der gelieferte Text aus dem Protokoll"] --> REP["RunReport Schema 3"]
+```
+
+| Teil | Code |
+|---|---|
+| Runden, Strategie und Abbruchregel | `Infrastructure/Pipeline/Review/RoundExecutor.cs`, `StagedEvaluationStrategy.cs`, `ReviewRoundsPolicy.cs`, `StyleRoundSettlement.cs`, `ChampionFinalizer.cs` |
+| Berater und Modell-Prüfungen | `Pipeline/Review/Advisors/`, `Pipeline/Review/Reviewers/` |
+| Abschluss-Lektorat | `Pipeline/Review/Style/` (der Prompt `lektorat.de.md` ist eingebettet und per Hash geprüft) |
+| Regeln ohne Modell | `Core/Domain/Review/` (Zitate, Maßstab, Befunde, Plan, Annahme, Abbruch, Budgets, Wächter, Rückfall) |
+
+Darauf baut die Verdrahtung: Die Wahl der besten Fassung durch das SDK und sein Beraterrat-Kanal werden nicht genutzt (beides
+liegt im Protokoll); der Abschluss ruft kein Modell auf, wirft nie und liefert bei zweimaligem Aufruf dasselbe; das Lektorat ist
+ein Durchgang der Schleife; ein Berater fängt jeden Ausfall ab, auch den eigenen Zeitablauf, und legt einen Ersatz ins
+Protokoll. Aufrufe an das Gateway und an OpenRouter gehen durch `IModelCallGate` (`Review:MaxConcurrentCalls`), und das
+Zeitlimit einer Rolle beginnt nach dem Tor. Jede Gateway-Rolle verlangt `x-cli-proxy-failover: same-model` und bekommt höchstens
+einen zweiten Versuch beim anderen Anbieter. Grenzen und Abbruchregeln: [D-093](05-decisions-log_de.md).
+
 ## Die Pipeline des Direktwegs
 
-Es gibt eine Zusammenstellung, nur im Code (`SystemCrew`): `direct` — Schreiber, automatische Prüfungen ohne Modell
+Die Zusammenstellung `direct`, nur im Code (`SystemCrew`): Schreiber, automatische Prüfungen ohne Modell
 (`DeterministicChecksReviewer`) und Faktenprüfung (`SourceFactCheckReviewer`); höchstens zwei Durchgänge, also höchstens eine
-Korrektur. Jeder neue Lauf jedes Auftrags nutzt sie.
+Korrektur. Neue Läufe nutzen sie, solange `Review:Mode` für die Person `Off` ist.
 
-`IPipelineAssembler` hat genau einen produktiven Assembler, den `DirectPipelineAssembler`; der `PipelineAssemblerSelector`
-weist jeden Lauf ab, den keiner annimmt.
+`IPipelineAssembler` hat zwei produktive Assembler, `ReviewedPipelineAssembler` und `DirectPipelineAssembler`; der
+`PipelineAssemblerSelector` weist jeden Lauf ab, den keiner annimmt.
 `AtelierPipelineFactory` baut die Geef-Pipeline aus dem Snapshot des Laufs:
 
 1. **`OrderGroundingStep`** lädt den Auftrag und seine Dateien, setzt die Dateien in das Hintergrunddokument, liest die im
@@ -151,13 +188,17 @@ wenigen festen, einfachen Sätzen; die Einzelheiten gehen nur ins Log.
 Jeder Lauf speichert einen `CrewSnapshot` (JSON in `Runs.CrewSnapshot`): Schemaversion, Name der Zusammenstellung, das
 vollständige Schreiberprofil, die Prüfprofile, die Auswertungsstrategie und die Konvergenz-Überschreibung. `ICrewService`
 baut ihn aus den Profilen, die nur im Code stehen: Die Modellmatrix (`ModelMatrix`, `IModelAssignmentService`, D-066) weist
-jeder Rolle mit Slot ein Modell zu, und Modell-Aliasse werden zu konkreten IDs aufgelöst. Von Nutzern änderbare Profile oder
-Vorlagen gibt es nicht mehr.
+jeder Rolle mit Slot ein Modell zu, und Modell-Aliasse werden zu konkreten IDs aufgelöst. Es gibt zwei Zusammenstellungen,
+`reviewed` und `direct`; beim Anlegen des Laufs wählt der Schalter der Prüfrunden eine, und der Snapshot von `reviewed` enthält
+zusätzlich die Rollenprofile der Berater, des Style-Editors und der beiden Prüfungen des Lektorats. Von Nutzern änderbare Profile
+oder Vorlagen gibt es nicht mehr.
 
 ## Datenmodell
 
 Eine Migration, `Baseline` (D-092), baut das ganze Schema aus einer leeren Datenbank auf und legt die Zeilen an, die eine
-frische Installation braucht (Systemanbieter, Platzhalter der Seiteneinstellungen). Spätere Migrationen kommen darauf. Beim Start
+frische Installation braucht (Systemanbieter, Platzhalter der Seiteneinstellungen). Spätere Migrationen kommen darauf
+(`AddReviewRounds`, D-093, ergänzt nur Spalten, die leer sein dürfen, sodass ein älteres Image weiter auf der Datenbank läuft).
+Beim Start
 lehnt `EnsureStartsFromBaselineAsync` eine Datenbank, die nicht von der Baseline ausgeht (Einträge in der Migrationsgeschichte,
 aber nicht die Baseline, oder Tabellen ohne Geschichte), ab, bevor etwas geschrieben wird; eine Datenbank mit der Baseline und
 späteren Migrationen startet weiterhin. Das EF-Core-Modell bildet diese Tabellen ab, und die Datenbank enthält keine anderen:
@@ -186,14 +227,14 @@ späteren Migrationen startet weiterhin. Das EF-Core-Modell bildet diese Tabelle
 | CachedInputTokens, ReasoningTokens | int | nullable; Teilmengen der Tokens |
 | CancellationRequested | bool | gesetzt, wenn die Person abbrechen will |
 | CreatedByUser | text | nullable; Eigentümer (Trennung nach Nutzern, D-042) |
-| CrewTemplateName | varchar(200) | nullable; Name der Zusammenstellung (`direct`) |
+| CrewTemplateName | varchar(200) | nullable; Name der Zusammenstellung (`reviewed`, `direct`) |
 | CrewSnapshot | jsonb | nullable; der Snapshot der Zusammenstellung |
 | ParentRunId | uuid | nullable; der Lauf, den dieser fortsetzt oder ändert |
 | SeedDraftText | text | nullable; Text, von dem der erste Durchgang ausgeht |
 | RevisionHint | text | nullable; die gewünschte Änderung |
 | Outcome | int | nullable; `0 = Converged`, `1 = DeliveredWithOpenPoints`, `2 = Failed`, `3 = Aborted`. Siehe [Lauf-Ergebnis](#lauf-ergebnis-outcome-und-runstatus) |
 | DeliveredIteration | int | nullable; Durchgang, dessen Text geliefert wurde |
-| ReportJson | text | nullable; der `RunReport` des Direktwegs |
+| ReportJson | text | nullable; der `RunReport` (Schema 3 mit `review` bei Läufen mit Prüfrunden) |
 | OrderId | uuid (FK→Orders) | nullable; `ON DELETE CASCADE`. Jeder Lauf, den die Anwendung anlegt, hat einen Auftrag |
 | OrderVersion | int | nullable; je Auftrag eindeutig (`UX_Runs_OrderId_OrderVersion`, bedient auch die Suche nach Auftrag) |
 | FactCheckMode | varchar(20) | nullable; der Modus der Faktenprüfung des Laufs |
@@ -207,7 +248,7 @@ Probleme, die ein Lauf umgangen hat, statt anzuhalten (D-067). Werden mit dem La
 | Id | uuid (PK) | |
 | RunId | uuid (FK→Runs) | indiziert |
 | Iteration | int | nullable; Durchgang, in dem das Problem auftrat |
-| Source | varchar(100) | `grounding`, `review`, `model-assignment`, `llm`, `run` oder `intake` (`RunWarningSources`) |
+| Source | varchar(100) | `grounding`, `review`, `model-assignment`, `llm`, `run`, `intake`, `advisor` oder `style` (`RunWarningSources`) |
 | Code | varchar(100) | stabiler maschinenlesbarer Code, z.B. `grounding.research_failed`, `grounding.source_warning`, `review.reviewer_failed`, `llm.failover`, `writer.partial_read`, `run.result_not_saved`, `run.restarted_while_finishing` (`RunWarningCodes`, `DirectWarningCodes`). |
 | Message | text | kurze, einfache englische Erklärung für die Person |
 | CreatedAt | timestamptz | |
@@ -215,8 +256,10 @@ Probleme, die ein Lauf umgangen hat, statt anzuhalten (D-067). Werden mit dem La
 ### Iterations, Findings, Events
 
 - `Iterations`: `RunId`, `IterationNumber`, `ArtifactText` (der Text nach dem Durchgang), Kosten- und Token-Spalten von
-  Schreiber und Prüfungen.
-- `Findings`: `IterationId`, `ReviewerName`, `Severity`, `Message`, optional `Category`, `Code` und `Quote`.
+  Schreiber und Prüfungen; bei Prüfrunden `Kind` (`Draft`, `Revision`, `Repair`, `StylePass`), `Decision` (etwa `accepted`,
+  `rejected`, `repair`, `style_applied`, `style_not_used`) und `AdvisorsCostEur` (Migration `AddReviewRounds`, nur zusätzlich).
+- `Findings`: `IterationId`, `ReviewerName`, `Severity`, `Message`, optional `Category`, `Code` und `Quote`; bei Prüfrunden
+  `CriterionId` und `Disposition` (`Blocking`, `Hint`, `Unverified`).
 - `Events`: `RunId`, `EventType` (aus dem Vokabular des Geef-Event-Sinks), `PayloadJson`.
 
 ## LLM-Provider-Schicht
@@ -228,7 +271,10 @@ Provider-Dienst nicht kennt. `ILlmClientResolver` liefert einen `ILlmClient`: `O
 hinter OpenAI-kompatiblen Endpunkten bereit, einen je CLI (zum Beispiel `http://cli-proxy:8090/v1/claude`). Ein Aufruf, der
 nicht auf eine andere CLI wechseln darf, verlangt vom Gateway `x-cli-proxy-failover: same-model` (D-090).
 
-Die Prüfungen laufen bewusst auf anderen Modellen als der Schreiber. Der Tokenverbrauch geht über den Pipeline-Kontext in
+Das Abschluss-Lektorat hat einen eigenen HTTP-Client `llm-style` ohne automatische Wiederholung (eine wiederholte Anfrage würde
+berechnet und kostete Zeit); er sendet OpenRouters `provider`-Objekt mit `zdr` und `data_collection: deny` und liest den
+antwortenden Anbieter und die Kosten aus der Antwort. Die Prüfungen laufen bewusst auf anderen Modellen als der Schreiber, wo die
+Matrix es erlaubt. Der Tokenverbrauch geht über den Pipeline-Kontext in
 `Runs.TokensTotal`; mit `CostTracking:Enabled` werden die Kosten je Akteur und Durchgang in `IterationActorCosts` abgelegt
 und am Lauf summiert. API-Schlüssel kommen aus Umgebungsvariablen; welche Namen änderbare Konfiguration nennen darf,
 begrenzt eine Positivliste (`EnvReference:Allowed` zusätzlich zu einer eingebauten Liste und dem Präfix `ATELIER_SECRET_*`).
@@ -305,7 +351,9 @@ Die Einstellungen kommen aus `appsettings.json` und Umgebungsvariablen (`__` sta
 | `ConnectionStrings` | Postgres-Verbindung (`DefaultConnection`) |
 | `Llm`, `CliProxy`, `ModelCatalog` | Ersatz-Provider, Zugang zum CLI-Gateway, Modelllisten |
 | `Orchestrator` | Abfrageintervall, parallele Läufe, Abbruchabfrage, Vorbereitungs-Zeitlimit |
-| `Convergence` | Standardwerte der Konvergenzregel |
+| `Convergence` | Standardwerte der Konvergenzregel (Direktweg) |
+| `Review` | der Schalter der Prüfrunden, auch je Person, und ihre Grenzen, Zeitlimits, Denkstufen und Tore |
+| `StylePass` | der Schalter des Abschluss-Lektorats, seine Anbieter, Zeit- und Token-Grenzen und Wächter-Schwellen |
 | `Sources`, `Uploads` | Grenzen und Aufbewahrung von Dateien; Upload-Tickets |
 | `Orders` | Grenzen und Wartezeiten der Aufträge, Rückfragen (`IntakeMode`), Text ändern (`Revise`), `TellOnce` |
 | `Intake` | der Klärer und seine Fragen |
@@ -548,7 +596,9 @@ Wiederherstellung: `scripts/restore-backup.sh <datei.sql.gz>`. Hochgeladene Orig
 4. Nach jedem Deploy `scripts/atelier-smoke.sh` ausführen ([`ops/atelier-smoke.md`](ops/atelier-smoke.md)).
 
 Das nächtliche Selbst-Update des cli-proxy (`scripts/cli-proxy-selfupdate.sh`) baut nur aus dem committeten Stand; bei nicht
-committeten Änderungen unter `cli-proxy/` pausiert es und schickt einen Alarm, statt zu bauen (D-067).
+committeten Änderungen unter `cli-proxy/` pausiert es und schickt einen Alarm, statt zu bauen (D-067). Das laufende Gateway tauscht es nur aus, wenn eine lesende
+Abfrage keinen Lauf `Pending` oder `Running` zeigt; sonst wird das gebaute Image verworfen, und der nächste Lauf des Skripts
+versucht es erneut (D-093).
 
 ### Modell-Katalog für CLI-Provider (D-064)
 

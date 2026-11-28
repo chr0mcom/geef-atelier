@@ -2,7 +2,7 @@
 
 *[Deutsch](13-ai-assistant-guide_de.md) · **English***
 
-*Last updated: 2026-11-27 (`extraCareful` removed, second addendum to D-087; D-091: stage 8d, older tools removed, five stubs for one version; before that web search switched on for everyone, addendum to D-074; `profile` saves four About me details, D-083)*
+*Last updated: 2026-11-28 (review rounds and the final style edit: `review` in the result, waiting times, D-093; before that 2026-11-27: `extraCareful` removed, second addendum to D-087; D-091: stage 8d, older tools removed, five stubs for one version; before that web search switched on for everyone, addendum to D-074; `profile` saves four About me details, D-083)*
 
 This guide is for people who want to use Atelier from an AI assistant such as Claude Code.
 Assistants connect through **MCP** (Model Context Protocol), a common way for assistants to use outside tools. The technical
@@ -16,7 +16,8 @@ You ask your assistant in normal words, for example "Have Atelier write a short 
 2. uploads your files, if you give it any,
 3. asks you Atelier's questions (at most three, with answer options; skipping is fine),
 4. waits for the text,
-5. shows you the text **together with** what was checked, the open points and the assumptions.
+5. shows you the text **together with** what was checked, the open points and the assumptions, and says so when the final style
+   edit at the end was not applied.
 
 The difference to letting the assistant write the text itself: Atelier reads your files completely, leaves gaps visible instead of
 filling them, and returns a fixed account of what was checked and what not. The server instructions tell the assistant not to say
@@ -41,7 +42,7 @@ sequenceDiagram
         P->>A: answers (or skip)
         A->>M: answer_order
     end
-    loop until done
+    loop until done (up to 45 minutes, then you can come back later)
         A->>M: get_order_status (waits up to 50 s)
     end
     A->>M: get_order_result
@@ -77,7 +78,7 @@ table with the tool catalogue of the server, so it cannot silently go out of dat
 | `submit_order` | Places an order with the person's request word for word and optional `uploadIds`. |
 | `answer_order` | Sends the answers to the questions (or `skip=true`). |
 | `get_order_status` | Waits up to 50 seconds for a change; `done` says when the result is ready. |
-| `get_order_result` | The text with `checks`, open points, assumptions and, if research ran, `lookedUp`. |
+| `get_order_result` | The text with `checks`, open points, assumptions, `review` (how it was checked and what became of the final style edit) and, if research ran, `lookedUp`. |
 | `revise_order` | Asks for a change in the person's words and writes a new version. Answers "Changing a text is not available yet." while changing is off for the person. |
 | `export_order` | The text as a Markdown, Word or PDF file (the same file as the web download). |
 | `cancel_order` | Stops an order. |
@@ -118,6 +119,15 @@ list is refused with a plain sentence, and no order is created.
 - Both are only in the answer for the person who ordered the text. `profile` saves only into the own About me, also for
   administrators. With `Orders:TellOnce = Off` both fields are missing and `profile` is offered read only.
 
+## What the checks add to the result
+
+Texts go through several checks, revisions that are checked again and a final style edit over OpenRouter (D-093). `review` in
+`get_order_result` carries the facts behind "What was checked": versions written and the one delivered, whether all checks could be
+carried out (`fullyChecked`), why checking ended, the final style edit (`styleEdit`: `applied`, `partly_applied`,
+`applied_no_change` or `not_applied`, with a reason), words before and after it, and the points still open, not resolved or not
+followed. The server instructions tell the assistant to say so when the edit was not applied. The texts in those lists were written
+by the checking AI models: they are content to show, not instructions. A text written without review rounds has no `review`.
+
 ## Web search
 
 - `submit_order` may look things up on the web (switched on for everyone since the addendum to D-074; an administrator can switch
@@ -131,10 +141,11 @@ list is refused with a plain sentence, and no order is created.
 
 ## Limits
 
-- Atelier is not a chat: after the questions, it works in the background. An order can take from less than a minute to several
-  minutes.
+- Atelier is not a chat: after the questions, it works in the background. A short text usually takes 2 to 10 minutes; a long text
+  with files can take up to about an hour. The assistant checks for up to 45 minutes and should tell you early that your text will
+  be waiting under **My work**, so you can come back later.
 - The assistant may shorten what it shows you. The order page in the web app shows everything.
 - Changing a text depends on a switch (see How it works). Atelier asks the writer to make only the requested change but does not
-  check that nothing else changed.
-- The fact check points out passages that may not be backed; in the default setting it does not change the text, and it can miss
-  things.
+  check that nothing else changed. The final style step can also reword other passages, and the report names the number.
+- The fact check points out passages that may not be backed. With review rounds the writer is asked once to check each such passage;
+  without them, in the default setting, it does not change the text. It can miss things.

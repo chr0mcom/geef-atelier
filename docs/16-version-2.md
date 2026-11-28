@@ -8,6 +8,11 @@
 you say what you need, answer at most three questions and get a text with a report. Almost every page, most MCP tools and the
 database changed. **Version 1 cannot be upgraded in place.**
 
+> **After 2.0.0 (D-093):** real review rounds with several checks and advisors are the standard way again, in a new design with
+> acceptance on evidence, followed by a final style edit with Kimi K3.1 Pro over OpenRouter. There are still no crews to put
+> together. This page describes the change from version 1 to 2.0.0; how Atelier works today is in the
+> [guide for users](12-user-guide.md) and in [D-093](05-decisions-log.md).
+
 ## Looking for version 1?
 
 Version 1 is the **version with configurable crews**, for example the one an article about Geef.Atelier describes.

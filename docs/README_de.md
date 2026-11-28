@@ -30,13 +30,13 @@ Die Doku entsteht parallel zum Brainstorming und wird nach jeder Entscheidungsru
 | [03-walking-skeleton-plan.md](03-walking-skeleton-plan_de.md) | Der ursprüngliche 10-Schritte-Bauplan (historisch; Skeleton abgeschlossen) | Historisch |
 | [04-mcp-integration.md](04-mcp-integration_de.md) | MCP-Server: Tools, Auth (Bearer + OAuth 2.1), Transport | Living |
 | [05-decisions-log.md](05-decisions-log_de.md) | Chronologisches, append-only Protokoll aller Architektur-Entscheidungen (D-001 ff.) | Historisch |
-| [06-reviewer-calibration.md](06-reviewer-calibration_de.md) | Severity-Taxonomie und Convergence-Policy; die Teile zur alten Prüfschleife sind als historisch gekennzeichnet (in D-091 entfernt) | Living |
+| [06-reviewer-calibration.md](06-reviewer-calibration_de.md) | Severity-Taxonomie und Convergence-Policy; die Teile zur alten Prüfschleife sind als historisch gekennzeichnet (in D-091 entfernt); Kalibrierung der heutigen Prüfrunden (D-093) | Living |
 | [07-design-system.md](07-design-system_de.md) | Theme-System, Typografie, Komponenten-Inventar (Stand Design-Translation PS-3) | Living |
-| [08-crew-system.md](08-crew-system_de.md) | Was vom Crew-System bleibt: die eine Aufstellung im Code, Crew-Snapshot, Modellmatrix, Prüfer des Direktwegs; die entfernten Teile sind aufgeführt (D-091) | Living |
+| [08-crew-system.md](08-crew-system_de.md) | Was vom Crew-System bleibt: die zwei Aufstellungen im Code (`reviewed` mit seinen Rollen, D-093, und `direct`), Crew-Snapshot, Modellmatrix; die entfernten Teile sind aufgeführt (D-091) | Living |
 | [09-endpoint-reference.md](09-endpoint-reference_de.md) | Referenz aller extern erreichbaren HTTP-Endpunkte (MCP, OAuth, Web/Account) | Living |
 | [10-tool-system.md](10-tool-system_de.md) | Kurzer Hinweis: Das Tool-System wurde in Stufe 8d entfernt (D-091); die Allowlist für Umgebungsvariablen gilt weiter | Hinweis |
 | [11-specialization-packs.md](11-specialization-packs_de.md) | Kurzer Hinweis: Die Spezialisierungs-Packs wurden in Stufe 8d entfernt (D-091) | Hinweis |
-| [ops/atelier-smoke.md](ops/atelier-smoke.md), [ops/atelier-watch.md](ops/atelier-watch.md) | Betrieb: Mini-Lauf nach dem Deploy, Wächter für hängende Läufe (nur Deutsch) | Living |
+| [ops/atelier-smoke.md](ops/atelier-smoke.md), [ops/atelier-watch.md](ops/atelier-watch.md) | Betrieb: Mini-Lauf nach dem Deploy, der auch Prüfrunden und Lektorat belegt; Wächter für hängende Läufe, wiederholte Ausfälle von Prüfungen und Lektorat und fehlendes OpenRouter-Guthaben (nur Deutsch) | Living |
 
 > **Interne Arbeitsverzeichnisse (nicht im öffentlichen Repository):**
 > `docs/prompts/` (schritt-spezifische Bau-Prompts) und `docs/reports/` (persistente
@@ -53,9 +53,9 @@ Berichte dieses Ablaufs liegen in den oben genannten, nicht veröffentlichten Ar
 
 ## Status
 
-- **Phase:** produktiv. Atelier schreibt jeden Text auf einem Weg: dem Auftrag mit dem Direktweg (D-068 bis D-077). Die Variante „Extra careful“ wurde nach ihrer Messung entfernt (zweiter Zusatz zu D-087). Das ältere Crew-System und alles, was nur es nutzte (Werkstatt, Tools, Lernen, Wissensbasis, Abschlussschritte, Advisor, Packs), wurden in Stufe 8d entfernt (D-091).
+- **Phase:** produktiv. Atelier schreibt jeden Text auf einem Weg: dem Auftrag mit Prüfrunden, Beratern und Abschluss-Lektorat (D-093); der Direktweg (D-068 bis D-077) bleibt als Rückweg hinter `Review:Mode = Off`. Die Variante „Extra careful“ wurde nach ihrer Messung entfernt (zweiter Zusatz zu D-087). Das ältere Crew-System und alles, was nur es nutzte (Werkstatt, Tools, Lernen, Wissensbasis, Abschlussschritte, Advisor, Packs), wurden in Stufe 8d entfernt (D-091).
 - **Letzte Aktualisierung:** 2026-11-28
-- **Aktueller Stand & nächste Schritte:** siehe [Projekt-README](../README_de.md) (Implementierungsstand) und [Decisions-Log](05-decisions-log_de.md) (chronologische Entscheidungshistorie, zuletzt D-092: Die Datenbank wurde zu einer Baseline-Migration aufgeräumt, nachdem Stufe 8d, D-091, den Rest der älteren Arbeitsweise entfernt hatte). Die Dokumente kennzeichnen, was entfernt wurde.
+- **Aktueller Stand & nächste Schritte:** siehe [Projekt-README](../README_de.md) (Implementierungsstand) und [Decisions-Log](05-decisions-log_de.md) (chronologische Entscheidungshistorie, zuletzt D-093: Prüfrunden mit Beratern und ein Abschluss-Lektorat sind der Standardweg). Die Dokumente kennzeichnen, was entfernt wurde.
 
 ## Konventionen
 

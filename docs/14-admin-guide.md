@@ -2,7 +2,7 @@
 
 *[Deutsch](14-admin-guide_de.md) · **English***
 
-*Last updated: 2026-11-27 ("Extra careful" removed with its switch, second addendum to D-087; D-091: stage 8d, workshop editors, older review loop and older MCP tools removed with their switches; before that `Orders:TellOnce = On`, addendum to D-083; `Research:Mode = On`, addendum to D-074)*
+*Last updated: 2026-11-28 (review rounds and the final style edit with their switches, the OpenRouter requirement, D-093; before that 2026-11-27: "Extra careful" removed with its switch, second addendum to D-087; D-091: stage 8d, workshop editors, older review loop and older MCP tools removed with their switches; before that `Orders:TellOnce = On`, addendum to D-083; `Research:Mode = On`, addendum to D-074)*
 
 This guide is for administrators: people who add accounts, decide which features are on and look after the providers. How
 to install and host Atelier is in the [developer and host guide](15-developer-guide.md) and the [README](../README.md).
@@ -24,13 +24,16 @@ can export and stop it.
 
 ## Switching features
 
-Features that are not meant for everyone have a switch. A switch can be set for everyone and, for three of them, first for single
-people (an exception per user name). For questions, changing a text, looking things up, the fact check, files from an assistant and
-"Tell Atelier once", the page **How it works** (`/how-it-works`) reads the same settings and the same exceptions, so it does not
-show one of these as available that the viewer does not get, and it needs no change when you switch one on.
+Features that are not meant for everyone have a switch. A switch can be set for everyone and, for four of them, first for single
+people (an exception per user name). For the review rounds, the final style edit, questions, changing a text, looking things up, the
+fact check, files from an assistant and "Tell Atelier once", the page **How it works** (`/how-it-works`) reads the same settings and
+the same exceptions, so it does not show one of these as available that the viewer does not get, and it needs no change when you
+switch one on.
 
 | Feature | Setting | Code default | Shipped in `appsettings.json` | Exception per person |
 |---|---|---|---|---|
+| Several checks, revisions and checking again, with advisors (D-093) | `Review:Mode` (`Off`, `On`) | `On` | `On` (D-093) | `Review:ModeOverrides:<user>` |
+| Final style edit of every text with review rounds (D-093) | `StylePass:Mode` (`Off`, `On`) | `On` | `On` (D-093) | – |
 | Questions before the start | `Orders:IntakeMode` (`Off`, `Shadow`, `On`) | `Shadow` | `On` (D-072) | – |
 | Changing a finished text | `Orders:Revise` (`Off`, `On`) | `Off` | `On` (D-078) | `Orders:ReviseOverrides:<user>` |
 | Looking things up on the web | `Research:Mode` (`Off`, `On`) | `Off` | `On` (addendum to D-074) | `Research:ModeOverrides:<user>` |
@@ -43,8 +46,16 @@ show one of these as available that the viewer does not get, and it needs no cha
 
 What the values mean:
 
-- **Fact check:** `Off` makes no call; `Shadow` checks and stores, shows nothing; `Report` checks and shows, never changes the
-  text; `On` may also correct once (D-073). The page How it works describes any mode it does not know as "points things out".
+- **Review rounds:** `On` (shipped and default) sends every new request down the way with a plan, several separate checks,
+  revisions that are checked again, and the final style edit. `Off` sends new requests down the simpler way with one writing call
+  and at most one correction; a text whose writing is already queued keeps its way. Limits (`Review:MaxVersions` 4,
+  `Review:MaxModelCalls` 28, `Review:RunTimeLimit` 55 minutes and others under `Review:*`) are checked at start; a value that cannot
+  work stops the start. A request usually takes a few minutes and uses 7 to about 20 model calls.
+
+- **Fact check:** `Off` makes no call; `Shadow` checks and stores, shows nothing; `Report` checks and shows; `On` makes some of
+  what it finds blocking (D-073). With review rounds, in `Report` each flagged passage goes once to the writer, who keeps it if the
+  request or the files support it and otherwise cuts it or leaves a gap (D-093); without review rounds, `Report` never changes the
+  text and `On` may correct once. The page How it works describes any mode it does not know as "points things out".
 - **Research** needs questions (`Orders:IntakeMode = On`), because its search topics come from reading the request. It never runs
   when the order has files, and only for the first version (D-074). Daily limits: `Research:DailyOrderCap`,
   `Research:DailyOrderCapPerUser`; when one is reached, the text is written without looking things up and the result says so. It
@@ -86,6 +97,28 @@ flowchart LR
     X --> H
 ```
 
+## The final style edit (OpenRouter)
+
+Every text with review rounds ends with a style edit by the model Kimi K3.1 Pro over OpenRouter (D-093). No other model stands in
+for it.
+
+- **An OpenRouter key is required for this last step.** Set `LLM_OPENROUTER_API_KEY` (see `.env.example`). Without a key, texts are
+  delivered without the style edit and the result says so; the start logs a warning.
+- **Set "ZDR only" in your OpenRouter account.** Atelier sends `zdr: true` and `data_collection: deny` with every request and only
+  allows the providers in `StylePass:Providers`. The request flag alone does not exclude endpoints with safety retention. We
+  recommend turning on "ZDR only" for this model group in the OpenRouter account or in a guardrail for the key, and checking on a
+  real request that the provider that answered is on OpenRouter's list of providers without data retention.
+- **Credit:** OpenRouter bills each request. When the credit runs out, texts are delivered without the style edit, each result says
+  that the service has no credit left, the run gets the warning `style.no_credit`, and `scripts/atelier-watch.sh` alerts at the first
+  such run ([ops guide, German](ops/atelier-watch.md)). Top up the credit; the alarm closes with the next run that does the edit. A
+  text that only misses the style edit can be given it afterwards on its order page.
+- **What is sent:** the finished text, the kind of text, fixed extra rules (such as a length, words that must appear and passages
+  that must stay word for word) and, on a second try, short lines about what went wrong, which can include a sentence worded by the
+  planning step. The request, answers, About me details and files are not sent in this step. The privacy page says this; check that
+  your own privacy text under Site settings does not contradict it.
+- **Way back:** `StylePass__Mode=Off` leaves the edit out and says so; `Review__Mode=Off` goes back to the way without review rounds.
+  Before you change either, check that no request is waiting or being written and that the gateway is healthy.
+
 ## Accounts and AI assistants
 
 - The first administrator comes from `ATELIER_USER` and `ATELIER_PASSWORD_HASH` and is created or synchronised at start.
@@ -103,8 +136,9 @@ descriptions; those editors were removed in stage 8d (D-091).
   (D-066). Claude runs through the CLI gateway as `claude-cli`, OpenAI as `codex-cli`.
 - **Providers** (`/crew/providers`, administrators only): the HTTP providers come with the system and are read-only; you can add a
   CLI provider.
-- **Runs** (`/runs`): every version of an order is one run. The run page shows the setup, the rounds, findings, tokens and cost. A
-  failed or stopped run of the standard way can be resumed there.
+- **Runs** (`/runs`): every version of an order is one run. The run page shows the setup, the rounds with their decisions and
+  reasons, findings, tokens and cost, including what the advisors cost. A failed or stopped run can be resumed there; a run that only
+  misses the final style edit offers to make just that step.
 
 ## Database
 
@@ -115,6 +149,9 @@ To go back to an image from before D-092, restore that backup.
 
 ## Things to watch
 
+- `scripts/atelier-watch.sh` alerts when the final style edit, the planning step or a check fails on three runs in a row, when the
+  edit returns three texts unchanged, and at once when it had no credit.
+- After a deploy, `scripts/atelier-smoke.sh` places a real request and passes only when the checks and the final style edit ran.
 - The fact check also points at harmless sentences (closings, signatures) and can miss things (D-075). Tell people to read the open
   points, not to trust a short list.
 - A change of the clarifier or fact-check prompt makes the stored measurements invalid (D-072, D-073); such changes need a new

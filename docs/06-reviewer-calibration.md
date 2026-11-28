@@ -2,7 +2,7 @@
 
 *[Deutsch](06-reviewer-calibration_de.md) · **English***
 
-*Last updated: 2026-11-27 (D-091: stage 8d, the review loop this standard was written for was removed; sections marked as historical, convergence section updated; before that 2026-05-24, D-058: mandatory findings rule added; tool-call retry in cli-proxy)*
+*Last updated: 2026-11-28 (D-093: review rounds exist again with rules of their own; before that 2026-11-27: D-091: stage 8d, the review loop this standard was written for was removed; sections marked as historical, convergence section updated; before that 2026-05-24, D-058: mandatory findings rule added; tool-call retry in cli-proxy)*
 
 This document describes the **Atelier standard for reviewer severity** and the **convergence-policy strategy**.
 
@@ -11,6 +11,13 @@ This document describes the **Atelier standard for reviewer severity** and the *
 > reviewers below are **historical**. The reviewers of the direct path are described in
 > [08-crew-system.md](08-crew-system.md#template-direct-two-reviewers-d-073); there the code decides the severity of a
 > finding, and only `Error` or higher blocks.
+
+> **Review rounds since D-093.** The shipped way has review rounds again, with a new calibration that answers the faults of the
+> old one: no check has to find anything; what blocks is decided by code from the standard written before writing (`Blocking` only
+> for failed checks without a model and for a criterion asked for in so many words, with a quote or a named gap the code can
+> check; everything else is a `Hint` or, when its quote cannot be found, `Unverified` and passed to nobody); a failed check is
+> never a finding; and a new version is accepted on evidence. Rules: [D-093](05-decisions-log.md),
+> [08-crew-system.md](08-crew-system.md#setup-reviewed-review-rounds-d-093).
 
 ## Severity taxonomy (Atelier standard)
 
@@ -69,7 +76,7 @@ The policy is configured via `ConvergenceOptions` (`src/Geef.Atelier.Infrastruct
 | `DetectRegression` | true | false |
 | `StagnationThreshold` | 3 | 2 |
 
-So every run writes once and corrects at most once. Delivery of a run that does not converge is described in
+So every run of `direct` writes once and corrects at most once; `reviewed` uses its own stop rules (D-093). Delivery of a run that does not converge is described in
 [08-crew-system.md](08-crew-system.md#convergence-and-delivery).
 
 ### Rationale: AbortOnCritical=false as default
@@ -80,8 +87,8 @@ D-025 documents the decision points behind this calibration.
 
 ## Adding new reviewers
 
-*Removed in stage 8d (D-091).* There are no reviewer profiles in the database and no pages to create them. The checks of the
-direct path are profiles in `SystemCrew` whose implementations `DirectPipelineAssembler` injects; a new check needs code.
+*Removed in stage 8d (D-091).* There are no reviewer profiles in the database and no pages to create them. The checks of both
+setups are profiles in `SystemCrew` whose implementations the assemblers inject; a new check needs code.
 
 ## Learning-evaluation crew — strict calibration (D-054)
 

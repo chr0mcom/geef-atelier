@@ -2,7 +2,7 @@
 
 *[English](05-decisions-log.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-27 (Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
+*Letzte Aktualisierung: 2026-11-28 (D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
 
 Chronologisches Protokoll aller Entscheidungen aus dem Brainstorming.
 
@@ -4115,3 +4115,139 @@ Dokumente, öffentliche Seiten und der Installationsweg wurden am Code geprüft.
   gefüllte Datenbank mit Fehlern, ließ die alten Daten stehen und meldete trotzdem Erfolg).
 - **Bereinigt.** Betriebsdetails (Serveradresse, Namen von Sicherungsdateien, andere Anwendungen auf demselben Rechner) wurden aus
   früheren Einträgen entfernt; die Entscheidungen sind unverändert.
+
+## D-093 — Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg (2026-11-28)
+
+**Stand:** gebaut und getestet; eingeschaltet ausgeliefert (`Review:Mode = On`, `StylePass:Mode = On`). Der Eintrag kehrt die
+Teile von **D-087** und **D-091** um, nach denen nur ein Schreibaufruf mit höchstens einer Korrektur blieb und Berater und
+Prüfrunden entfernt wurden. Alles andere, was diese Einträge entfernt haben, bleibt entfernt (Composer und Teams, die Editoren,
+die Lernschleife, das Werkzeugsystem, die Wissensbasis, Abschlussschritte). Die alten Einträge werden nicht umgeschrieben.
+
+**Die Vorgabe des Betreibers.** Eine einzige Prüfung, die nur bei Bedarf zu einer Korrektur führt, genügt nicht: Einen Text durch
+Prüfrunden besser zu machen, ist das Wichtigste an diesem Produkt. Jeder Text, auch ein geänderter, durchläuft echte Prüfrunden mit
+mehreren unabhängigen Prüfungen, bis nichts Blockierendes mehr offen ist; Berater lenken die Arbeit; und am Ende geht immer der
+ganze Text durch einen Durchgang mit Kimi K3.1 Pro über OpenRouter, der KI-typischen Stil und Muster entfernt, mit einem Prompt, den
+der Betreiber vorgegeben hat. Das ist der Standardweg und kein Häkchen.
+
+**Warum die alte Schleife nicht zurückkam.** Die frühere Schleife (D-012 bis D-062, entfernt in D-091) verlor ihre Messung aus
+Gründen, die im Code stehen: Nirgends stand, was „gut“ heißt; der Schreiber musste jeden Befund umsetzen, deshalb nahmen die
+Befunde nicht ab; Kürzen war verboten, deshalb wuchsen Texte nur und brachen Längenvorgaben; ausgeliefert wurde die letzte statt
+der besten Fassung; ein ausgefallener Prüfer ging als Befund an den Schreiber; Berater sahen den Entwurf nie; die Prüfer bekamen
+die Dateien nicht. Jede Regel unten antwortet auf einen dieser Punkte.
+
+**Entscheidung – die Prüfrunden** (Aufstellung `reviewed`, nur im Code, neben `direct`; der ganze Zustand eines Laufs liegt in
+einem Protokoll je Lauf):
+
+1. **Planungsberater** (vor der ersten Fassung): liest Auftrag, Antworten und Dateien und schreibt den Maßstab, gegen den geprüft
+   wird: ausdrücklich verlangte Kriterien (nur angenommen, wenn ihr Zitat im Material steht) und abgeleitete (nie allein
+   blockierend), Textsorte, Leser, Zweck, Risiken und Rat. Er darf keine Formulierungen vorschlagen und nie ändern, abschwächen oder
+   umdeuten, was verlangt ist oder bis wann. Eine Länge in Minuten oder Seiten rechnet der Code in ein Wortband um und nennt die
+   Annahme. Fällt der Berater aus, baut der Code einen Ersatzmaßstab, und der Lauf sagt das.
+2. **Schreiber** (derselbe wie auf dem Direktweg), mit dem Maßstab.
+3. **Prüfungen, gleichzeitig:** Prüfungen ohne Modell; die Faktenprüfung aus D-073 unverändert; eine Prüfung der Vorgaben und des
+   Zwecks; ein kritischer Erstleser. Jedes Zitat eines Modells sucht der Code im Text; was er nicht findet, wird gezählt und nie
+   weitergegeben. Keine Prüfung muss etwas finden. Eine ausgefallene Prüfung ist nie ein Befund.
+4. **Redaktionsberater** (nur wenn etwas zu ändern ist): macht aus den Punkten einen Plan (was ändern, was behalten, welche
+   Hinweise weglassen und warum). Blockierende Punkte kann er nicht verwerfen; hält er einen für falsch, wird daraus „erst prüfen
+   und stehen lassen, wenn er schon erfüllt ist“. Faktenpunkte der Faktenprüfung im Modus `Report` gehen je einmal an den
+   Schreiber, mit dem Auftrag, eine durch Auftrag oder Dateien gedeckte Passage stehen zu lassen und sonst die Angabe zu streichen
+   oder einen Platzhalter zu setzen.
+5. **Überarbeitung oder gezielte Reparatur**, danach **Nachprüfung durch dieselben Prüfungen** („behoben“, „steht noch“ oder neu).
+   Ein neuer Punkt zählt nur dann gegen die neue Fassung, wenn seine Passage geändert wurde.
+6. **Annahme nach Beleg (Regel E1b).** Eine Fassung, die einen großen Teil des Textes verloren hat, obwohl niemand eine Kürzung
+   verlangte, wird abgelehnt. Streng und je Punkt zählt nur Nachprüfbares: Eine Prüfung ohne Modell, die vorher besser war und
+   jetzt nicht besteht, oder ein verlangtes Kriterium, das die beste Fassung erfüllt und die neue bricht, führt zu einer gezielten
+   Reparatur. Fakten werden **insgesamt** verglichen: Erst mehr Faktenpunkte als in der besten Fassung führen zu einer Reparatur.
+   Sonst wird die neue Fassung angenommen, wenn die Summe aus nicht bestandenen Prüfungen, gebrochenen Kriterien, übrigen
+   blockierenden Punkten und Faktenpunkten sinkt, oder gleich bleibt, während mindestens ein früherer Punkt als behoben bestätigt
+   ist und in geänderten Passagen kein neues ernstes Problem steht. Ausgeliefert wird immer die beste Fassung.
+   **Warum die strengere erste Regel falsch war:** Sie wertete jeden neuen Faktenpunkt in einer geänderten Passage als „schlechter“.
+   Die Faktenprüfung findet in fast jeder umgeschriebenen Passage irgendeine neue Kleinigkeit; mit echten Modellen wurden deshalb
+   deutlich bessere Fassungen verworfen und eine erste Fassung mit Erfindungen ausgeliefert. Eine Regel, die einzelne neue Punkte
+   statt des Gesamtergebnisses bewertet, lässt das Rauschen der Prüfer entscheiden.
+7. **Ende der Schleife:** nichts mehr offen; höchstens vier geschriebene Fassungen; zwei Ablehnungen in Folge; eine
+   Überarbeitung, die nicht geschrieben werden konnte; Prüfungen, die bei der Nachprüfung nicht antworten; oder eine Grenze für
+   Modellaufrufe, Eingabe oder Zeit. Als erfüllt gilt ein Lauf nur, wenn an der gelieferten Fassung nichts Blockierendes oder
+   Unbeurteiltes offen ist und in der ersten Runde wie für die gelieferte Fassung mindestens zwei Modell-Prüfungen geantwortet
+   haben, darunter die Vorgabenprüfung; sonst wird mit offenen Punkten geliefert. Ein Lauf endet immer (Eigenschaftstest und eine
+   Notgrenze), und kein Ausfall eines Beraters oder der Regel kostet einen Text.
+8. **Grenzen:** `Review:MaxVersions = 4`, `Review:MaxModelCalls = 28` (vier davon bleiben für das Lektorat),
+   `Review:RunTimeLimit = 55 min` (ein Test rechnet nach, dass kein Lauf mit den ausgelieferten Grenzen darüber kommt, unter den
+   60 Minuten des Wächters). Eine Überarbeitung wird nur geplant, wenn sie noch vor die für das Lektorat freigehaltene Zeit passt;
+   eine vierte Fassung gibt es daher nur in schnellen Läufen. Aufrufe an das Gateway und an OpenRouter gehen durch ein Tor je
+   Dienst; das Zeitlimit einer Rolle beginnt erst nach dem Tor.
+9. **Modelle** kommen aus der Modellmatrix (D-066). Die stärkeren Modelle urteilen in den Beraterrollen; jeder Ersatz kommt aus
+   einem anderen Abo; Codex bekommt je Prüfrunde höchstens zwei Aufrufe, weil dieses Kontingent geteilt wird.
+
+**Entscheidung – das Abschluss-Lektorat** (immer der letzte Schritt, über den **ganzen** Text, auch bei geänderten Fassungen):
+
+- Modell `moonshotai/kimi-k3.1-pro` über OpenRouter, Denkstufe `high` (leer oder `max` verhindert den Start). **Nie springt ein
+  anderes Modell dafür ein.**
+- **Der Prompt wird wortgetreu verwendet,** wie ihn der Betreiber vorgegeben hat (deutsch, in
+  `src/Geef.Atelier.Infrastructure/Pipeline/Review/Style/lektorat.de.md`, eingebettet, SHA-256 durch einen Test geprüft). Der Code
+  füllt nur den Datenblock: Textsorte, feste Zusatzauflagen (Länge, Pflichtwörter, Passagen, die wörtlich bleiben oder ganz
+  entfallen, Überschriften, wenn verlangt, ein Hinweis für nicht deutsche Texte, ein Hinweis für schon lektorierte Texte, beim
+  zweiten Versuch das, was schiefging) und den Text. Auftrag, Dateien, About-me-Angaben und Notizen werden nicht gesendet.
+- **Datenschutzvorgaben in jeder Anfrage:** `provider = { only: StylePass:Providers, allow_fallbacks: true, zdr: true,
+  data_collection: "deny" }`, über einen eigenen HTTP-Client ohne automatische Wiederholung. `zdr` in der Anfrage allein schließt
+  Endpunkte mit Sicherheitsaufbewahrung nicht aus; im OpenRouter-Konto sollte für dieses Modell zusätzlich „ZDR only“ gesetzt
+  sein ([Admin-Leitfaden](14-admin-guide_de.md#das-abschluss-lektorat-openrouter)).
+- **Wächter im Code** (Abschnitt für Abschnitt, Original gegen Ergebnis): Zahlen nach Wert, Monats- und Wochentagsnamen, Links,
+  Adressen, Platzhalter, Code, zitierte Stellen, Pflicht- und geschützte Passagen, Sprache, Typografie in nicht deutschen Texten,
+  Überschriften bei vorgegebener Gliederung, Zuwachs und starke Kürzung; am ganzen Text darf keine bestandene Prüfung ohne Modell
+  mehr durchfallen.
+- **Inhaltstreue durch ein Modell:** veränderte, dazugekommene oder verlorene Angaben und durch das Lektorat gebrochene verlangte
+  Kriterien, jeweils nur angenommen, wenn der Code die Zitate findet.
+- **Rückfallregeln:** Ein Abschnitt mit Verstoß geht auf den geprüften Text zurück. Ein Verstoß am ganzen Text oder mehr als die
+  Hälfte der Wörter in zurückgenommenen Abschnitten führt zu genau einem zweiten Versuch mit benannten Verstößen; hält auch der
+  nicht, wird das Lektorat nicht verwendet. Ein Dienstausfall bekommt einen zweiten Versuch. HTTP 402 (kein Guthaben) wird nicht
+  wiederholt, und der Lauf warnt mit `style.no_credit`. Ist der Vergleich nicht möglich, wird das Lektorat nicht verwendet. Eine
+  unveränderte Antwort heißt auch so. In jedem Fall bekommt die Person einen Text, und das Ergebnis sagt, ob das Lektorat
+  angewendet, teilweise angewendet, unverändert zurückgegeben oder nicht angewendet wurde, und warum. Fehlt einem Lauf nur das
+  Lektorat, lässt es sich allein nachholen.
+
+**Sichtbar für die Person** (Web und MCP mit denselben Sätzen): der Plan, jede Runde mit jeder Prüfung samt Namen und Zustand, was
+geändert wurde, was offen blieb oder nicht befolgt wurde, die gelieferte Fassung und das Lektorat mit Wortzahlen davor und danach.
+`get_order_result` liefert das als `review`. Die Datenschutzseite nennt OpenRouter und was gesendet wird. Beim Löschen oder
+Umbenennen eines Kontos verschwinden die About-me-Angaben auch aus dem, was diese Prüfungen gespeichert haben.
+
+**Verlangt und gebaut** (Abweichungen vom zuerst Verlangten oder Vorgeschlagenen):
+
+| Verlangt | Gebaut | Grund |
+|---|---|---|
+| Vier Modell-Prüfer (Fakten, Vorgaben und Zweck, Substanz und Logik, Leser) und dazu ein eigener Devil's Advocate, der den ersten Entwurf liest | Drei Modell-Prüfer (Faktenprüfung, Vorgaben und Zweck, kritischer Erstleser) und die Prüfungen im Code | Substanz und Logik decken die Vorgabenprüfung (samt Abdeckung langen Materials) und der Erstleser ab, der als skeptischer Empfänger liest; ein vierter und fünfter Modellaufruf je Runde hätte nichts Eigenes gefunden |
+| Immer eine Verbesserungsrunde, wenn die erste Runde nur Hinweise hat | Eine Verbesserungsrunde nur, wenn die Redaktion eine Änderung plant | Eine erzwungene Änderung ohne geplanten Punkt macht einen guten Text eher schlechter |
+| Bis zu fünf Fassungen (Vorschlag) | Höchstens vier; die vierte nur in schnellen Läufen | Zeitgrenze eines Laufs |
+| Jede neue Fassung muss einen Blindvergleich gegen die beste gewinnen | Annahme nach Beleg (Regel E1b), kein Juror im Ablauf | Ein Modell als Juror kostet Aufrufe und rauscht selbst; ob ein Punkt behoben ist, bestätigen die Prüfungen, die ihn erhoben haben |
+
+**Schalter** (Einstellungen des Web-Dienstes, beim Start gelesen): `Review:Mode` (ausgeliefert und Vorgabe `On`; mit `Off` gehen
+neue Läufe den unveränderten Direktweg), `Review:ModeOverrides:<user>`, `StylePass:Mode` (`Off` lässt das Lektorat weg und sagt
+das) sowie die Grenzen unter `Review:*` und `StylePass:*`; unbrauchbare Werte verhindern den Start.
+
+**Rückweg**, in dieser Reihenfolge, jeder Schritt nach einer Prüfung des aktuellen Zustands (kein Lauf `Pending` oder `Running`,
+Gateway gesund), nie nach Uhrzeit: (1) `StylePass__Mode=Off`; (2) `Review__Mode=Off`; (3) das vorige Image. Die Datenbank behält
+ihre zusätzlichen Spalten; ein älteres Image läuft darauf, zeigt neue Läufe mit Text und Grundbericht und lehnt wartende
+`reviewed`-Läufe mit dem vorhandenen Satz ab.
+
+**Betrieb.** `scripts/atelier-smoke.sh` besteht nur mit Prüfrunden im Ergebnis, angewendetem Lektorat und weniger Wörtern danach
+(Zeitlimit 2.700 s). `scripts/atelier-watch.sh` meldet wiederholte Ausfälle von Lektorat, Planung oder einer Prüfung,
+wiederholt unveränderte Lektorate und sofort ein Lektorat ohne Guthaben. `scripts/cli-proxy-selfupdate.sh` tauscht das Gateway nur
+aus, wenn eine lesende Abfrage keinen wartenden oder laufenden Lauf zeigt.
+
+**Stand der Messung.** Ein kleiner Blindvergleich an erfundenen Aufgaben zeigte Gewinne dort, wo erste Entwürfe Fakten- oder
+Längenfehler hatten, und keinen klaren Unterschied bei einfachen Aufgaben. Das ist **noch kein Nachweis einer allgemeinen
+Verbesserung**. Die größere Messung mit vorab festgelegter Regel, die ihn führen könnte, steht aus; wird die Regel verfehlt, wird
+die Schleife nachgebessert, nicht entfernt. Die Fehlerraten im Simulationstest der Annahmeregel sind Annahmen, keine Messwerte. Bei
+kurzen und mittleren erfundenen Aufgaben dauerte ein Auftrag meist 2 bis 8 Minuten; lange Texte können länger brauchen.
+
+**Beleg.** Die Regeln als reiner Code mit Unit-Tests (Zitate, Maßstab, Befunde, Plan, Annahme mit Simulation, Abbruchregeln,
+Terminierung, Zeitrechnung, Antwort des Lektorats, Wächter gegen gespeicherte Ausgaben zu erfundenen Texten, Filter der
+Inhaltstreue, Ergebnisregeln); Tests der Pipeline und Ende zu Ende über die echte Verdrahtung für angenommene, reparierte und
+abgelehnte Fassungen, jeden Ausfall einer Rolle, das Lektorat mit seinen Rückfällen, geänderte und fortgesetzte Läufe, den
+Aus-Schalter und gespeicherte ältere Berichte; Browser-Tests für das, was die Person sieht; Tests der drei Skripte, deren Abfragen
+auch gegen das migrierte Schema.
+
+**Bekannte Grenzen.** „Behoben“ beruht auf dem Urteil der Prüfung, die den Punkt erhoben hat. Die Zuordnung eines neuen Punkts zu
+geänderten Passagen setzt voraus, dass der Schreiber Unberührtes wörtlich lässt. Das Lektorat braucht OpenRouter; ohne Guthaben
+oder Schlüssel wird jeder Text ohne es geliefert, und das steht dabei. Sehr lange Texte, die in Stücken lektoriert werden, sind
+weniger getestet als kurze.

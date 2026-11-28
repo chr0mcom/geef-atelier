@@ -2,13 +2,16 @@
 
 *[Deutsch](02-architecture_de.md) · **English***
 
-*Last updated: 2026-11-27 (D-092: one baseline migration, tables and columns of removed parts dropped; second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, document brought to the current state: only the direct path runs, the removed parts are gone from the description; before that 2026-11-26: pointer to the switches of the order features and the page `/how-it-works`; 2026-11-24, D-067: run warnings, `Runs.Outcome`, fail-loud start and snapshot handling, preparation timeout, in-process live updates, end-to-end tests; 2026-11-22, D-066: model matrix; 2026-08-04, D-064: model catalog for CLI providers)*
+*Last updated: 2026-11-28 (D-093: review rounds with advisors and the final style edit, the shipped way, next to the direct path; additive migration `AddReviewRounds`; before that 2026-11-27: D-092: one baseline migration, tables and columns of removed parts dropped; second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, document brought to the current state: only the direct path runs, the removed parts are gone from the description; before that 2026-11-26: pointer to the switches of the order features and the page `/how-it-works`; 2026-11-24, D-067: run warnings, `Runs.Outcome`, fail-loud start and snapshot handling, preparation timeout, in-process live updates, end-to-end tests; 2026-11-22, D-066: model matrix; 2026-08-04, D-064: model catalog for CLI providers)*
 
 Atelier turns a person's request and files into a finished text. The unit the person sees is the **order**; **runs** are the
-technical record underneath (one run per version of an order). Since stage 8d (D-091) there is **one way of working, the direct
-path**. The earlier ways (the crew review loop, composed teams, the learning loop, the
-agentic tool path, the vector knowledge base, advisors, specialization packs, finishing steps and the workshop editors) have been
-removed from the code; the git history and the [decisions log](05-decisions-log.md) keep their descriptions.
+technical record underneath (one run per version of an order). Since D-093 the shipped way of working is the **path with review
+rounds** (`reviewed`): a planning advisor, one writer, several separate checks, revisions that are checked again, and a final
+style edit. The simpler **direct path** (`direct`, one writing call with at most one correction) stays as the way back
+(`Review:Mode = Off`). The earlier ways (the crew review loop, composed teams, the learning loop, the agentic tool path, the vector
+knowledge base, specialization packs, finishing steps and the workshop editors) were removed in stage 8d (D-091); the advisors and
+review rounds of today are a new design, not that code. The git history and the [decisions log](05-decisions-log.md) keep the older
+descriptions.
 
 ## Layer diagram
 
@@ -34,9 +37,9 @@ removed from the code; the git history and the [decisions log](05-decisions-log.
 └────────────────────────────────┬─────────────────────────────────┘
                                  ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Geef SDK pipeline of the direct path                            │
-│  OrderGroundingStep → DirectWriterExecutor → checks (at most     │
-│  two passes) → MarkdownFinalizer → report                        │
+│  Geef SDK pipeline: reviewed (shipped) or direct (way back)      │
+│  grounding → plan → write → checks → revise and recheck →        │
+│  final style edit → finalize → report                            │
 └────────────────────────────────┬─────────────────────────────────┘
                                  ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -53,7 +56,7 @@ Geef.Atelier.slnx
 │   │                                // classes, repository contracts
 │   ├── Geef.Atelier.Application/    // services: orders, runs, intake, sources, profile, providers,
 │   │                                // model assignment, auth, OAuth
-│   ├── Geef.Atelier.Infrastructure/ // EF Core, LLM clients, model catalog, direct-path pipeline,
+│   ├── Geef.Atelier.Infrastructure/ // EF Core, LLM clients, model catalog, both pipelines,
 │   │                                // intake worker, research (web search), source extraction,
 │   │                                // order export, event sink
 │   ├── Geef.Atelier.Web/            // Blazor Server UI, HTTP endpoints, orchestrator, DI composition
@@ -94,15 +97,51 @@ come from `SourceBudgetPlanner.Classify`, which the start page, the order servic
 **Changing a finished text** ("Change something", `revise_order`) adds a run as the next version. It is seeded with the text
 of the shown version (`Runs.SeedDraftText`, `Runs.ParentRunId`) and carries the person's wish in `Runs.RevisionHint`.
 
+## The pipeline with review rounds (D-093)
+
+The setup `reviewed` exists only in code (`SystemCrew`). `ReviewedPipelineAssembler` builds it with a ledger per run
+(`ReviewLedger`), which holds everything that outlives a pass: the standard, the findings per version, the best version and what
+the style edit delivered. The rules are pure functions in `Core/Domain/Review`.
+
+```mermaid
+flowchart TB
+    G["ReviewedGroundingStep<br/>OrderGroundingStep, style edit available?, predecessor"] --> A["strategy-advisor<br/>standard (rubric)"]
+    A --> W["direct-writer<br/>version 1"]
+    W --> C["checks in parallel:<br/>deterministic-checks · source-fact-check<br/>requirements-review · reader-review"]
+    C --> P{"RoundPlanner"}
+    P -- "revise" --> E["iteration-advisor<br/>revision plan"] --> R["writer: revision"] --> C2["same checks again"] --> AR{"AcceptanceRule (E1b)"}
+    AR -- "repair" --> RP["writer: targeted repair<br/>plan from code"] --> C2
+    AR -- "accepted or rejected" --> P
+    P -- "stop" --> S["style-editor (Kimi K3.1 Pro, llm-style)"]
+    S --> SG["style-guard (code) + fidelity-review<br/>fallback per section; second try if needed"]
+    SG --> F["ChampionFinalizer: the delivered text from the ledger"] --> REP["RunReport schema 3"]
+```
+
+| Part | Code |
+|---|---|
+| Rounds, strategy and policy | `Infrastructure/Pipeline/Review/RoundExecutor.cs`, `StagedEvaluationStrategy.cs`, `ReviewRoundsPolicy.cs`, `StyleRoundSettlement.cs`, `ChampionFinalizer.cs` |
+| Advisors and model checks | `Pipeline/Review/Advisors/`, `Pipeline/Review/Reviewers/` |
+| Final style edit | `Pipeline/Review/Style/` (the prompt `lektorat.de.md` is embedded and hash-checked) |
+| Rules without a model | `Core/Domain/Review/` (quotes, standard, findings, plan, acceptance, stop rules, budgets, style guard, fallback) |
+
+Facts the wiring relies on: the SDK's own choice of the best draft and its advisor advice channel are not used (both live in the
+ledger); the finalizer makes no model call, never throws and gives the same result twice; the style edit is a pass of the loop;
+an advisor catches every failure, its own time limit included, and puts a substitute into the ledger. Calls to the gateway and to
+OpenRouter pass `IModelCallGate` (`Review:MaxConcurrentCalls`), and a role's time limit starts after the gate. Each gateway role
+asks for `x-cli-proxy-failover: same-model` and gets at most one second try with the other provider. Limits and stop rules:
+[D-093](05-decisions-log.md).
+
 ## The direct path pipeline
 
-One setup exists, only in code (`SystemCrew`): `direct` — writer, automatic checks without a model (`DeterministicChecksReviewer`)
-and fact check (`SourceFactCheckReviewer`); at most two passes, that is at most one correction. Every new run of every order uses
-it.
+The setup `direct`, only in code (`SystemCrew`): writer, automatic checks without a model (`DeterministicChecksReviewer`)
+and fact check (`SourceFactCheckReviewer`); at most two passes, that is at most one correction. New runs use it while
+`Review:Mode` is `Off` for the person.
 
-`IPipelineAssembler` has a single production assembler, `DirectPipelineAssembler`; `PipelineAssemblerSelector` refuses any
-run no assembler accepts. `AtelierPipelineFactory` builds the
+`IPipelineAssembler` has two production assemblers, `ReviewedPipelineAssembler` and `DirectPipelineAssembler`;
+`PipelineAssemblerSelector` refuses any run no assembler accepts. `AtelierPipelineFactory` builds the
 Geef pipeline from the run's snapshot:
+
+Its steps (the grounding is shared with the path with review rounds):
 
 1. **`OrderGroundingStep`** loads the order and its files, renders the files into the background document, reads the rules
    the request states, records the `RunSourceUsages`, prepares the material of the fact check and fixes the fact-check mode
@@ -145,12 +184,15 @@ their result was being stored) get an outcome and a warning (see below).
 Each run stores a `CrewSnapshot` (JSON in `Runs.CrewSnapshot`): schema version, setup name, the full writer profile, the
 check profiles, the evaluation strategy and the convergence override. It is built by `ICrewService` from the code-only
 profiles: the model matrix (`ModelMatrix`, `IModelAssignmentService`, D-066) assigns a model to every role with a slot, and
-model aliases are resolved to concrete ids. There are no user-editable profiles or templates any more.
+model aliases are resolved to concrete ids. There are two setups, `reviewed` and `direct`; the review switch picks one when
+the run is created, and the snapshot of `reviewed` also holds the role profiles of the advisors, the style editor and the two
+checks of the style edit. There are no user-editable profiles or templates any more.
 
 ## Data model
 
 One migration, `Baseline` (D-092), builds the whole schema from an empty database and inserts the rows a fresh installation needs
-(system providers, placeholder of the site settings). Later migrations are added on top of it. At start,
+(system providers, placeholder of the site settings). Later migrations are added on top of it (`AddReviewRounds`, D-093, adds
+nullable columns, so an older image still runs on the database). At start,
 `EnsureStartsFromBaselineAsync` refuses a database that does not start from the baseline (entries in the migration history but not
 the baseline, or tables without a history) before anything is written; a database with the baseline plus later migrations still
 starts. The EF Core model maps these tables, and the database holds no others:
@@ -179,14 +221,14 @@ starts. The EF Core model maps these tables, and the database holds no others:
 | CachedInputTokens, ReasoningTokens | int | nullable; subsets of the tokens |
 | CancellationRequested | bool | set when the user wants to cancel |
 | CreatedByUser | text | nullable; owner (run isolation, D-042) |
-| CrewTemplateName | varchar(200) | nullable; setup name (`direct`) |
+| CrewTemplateName | varchar(200) | nullable; setup name (`reviewed`, `direct`) |
 | CrewSnapshot | jsonb | nullable; the snapshot of the setup |
 | ParentRunId | uuid | nullable; the run this one resumes or changes |
 | SeedDraftText | text | nullable; text the first pass starts from |
 | RevisionHint | text | nullable; the change the person asked for |
 | Outcome | int | nullable; `0 = Converged`, `1 = DeliveredWithOpenPoints`, `2 = Failed`, `3 = Aborted`. See [Run outcome](#run-outcome-and-runstatus) |
 | DeliveredIteration | int | nullable; the pass whose text was delivered |
-| ReportJson | text | nullable; the `RunReport` of the direct path |
+| ReportJson | text | nullable; the `RunReport` (schema 3 with `review` for runs with review rounds) |
 | OrderId | uuid (FK→Orders) | nullable; `ON DELETE CASCADE`. Every run the application creates has an order |
 | OrderVersion | int | nullable; unique per order (`UX_Runs_OrderId_OrderVersion`, which also serves lookups by order) |
 | FactCheckMode | varchar(20) | nullable; the fact-check mode of the run |
@@ -200,7 +242,7 @@ Problems a run worked around instead of stopping (D-067). Deleted together with 
 | Id | uuid (PK) | |
 | RunId | uuid (FK→Runs) | indexed |
 | Iteration | int | nullable; pass in which the problem occurred |
-| Source | varchar(100) | `grounding`, `review`, `model-assignment`, `llm`, `run` or `intake` (`RunWarningSources`) |
+| Source | varchar(100) | `grounding`, `review`, `model-assignment`, `llm`, `run`, `intake`, `advisor` or `style` (`RunWarningSources`) |
 | Code | varchar(100) | stable machine-readable code, e.g. `grounding.research_failed`, `grounding.source_warning`, `review.reviewer_failed`, `llm.failover`, `writer.partial_read`, `run.result_not_saved`, `run.restarted_while_finishing` (`RunWarningCodes`, `DirectWarningCodes`). |
 | Message | text | short plain-English explanation for the user |
 | CreatedAt | timestamptz | |
@@ -208,8 +250,10 @@ Problems a run worked around instead of stopping (D-067). Deleted together with 
 ### Iterations, Findings, Events
 
 - `Iterations`: `RunId`, `IterationNumber`, `ArtifactText` (the text after the pass), cost and token columns of writer and
-  checks.
-- `Findings`: `IterationId`, `ReviewerName`, `Severity`, `Message`, optional `Category`, `Code` and `Quote`.
+  checks; for runs with review rounds `Kind` (`Draft`, `Revision`, `Repair`, `StylePass`), `Decision` (for example `accepted`,
+  `rejected`, `repair`, `style_applied`, `style_not_used`) and `AdvisorsCostEur` (migration `AddReviewRounds`, additive).
+- `Findings`: `IterationId`, `ReviewerName`, `Severity`, `Message`, optional `Category`, `Code` and `Quote`; for review rounds
+  `CriterionId` and `Disposition` (`Blocking`, `Hint`, `Unverified`).
 - `Events`: `RunId`, `EventType` (from the Geef event-sink vocabulary), `PayloadJson`.
 
 ## LLM provider layer
@@ -221,7 +265,9 @@ otherwise `OpenAiCompatibleClient`. The `cli-proxy` side container (FastAPI, Pyt
 OpenAI-compatible endpoints, one per CLI (for example `http://cli-proxy:8090/v1/claude`). A call that must not move to
 another CLI asks the gateway for `x-cli-proxy-failover: same-model` (D-090).
 
-Checks deliberately run on other models than the writer. Token usage goes through the pipeline context into
+The final style edit uses its own HTTP client `llm-style` without automatic retries (a repeated request would be billed and
+slow); it sends OpenRouter's `provider` object with `zdr` and `data_collection: deny` and reads the answering provider and the
+cost from the answer. Reviews of the writer's text deliberately run on other models than the writer where the matrix allows it. Token usage goes through the pipeline context into
 `Runs.TokensTotal`; with `CostTracking:Enabled` the costs per actor and pass are stored in `IterationActorCosts` and summed
 on the run. API keys come from environment variables; names that editable configuration may reference are limited by an
 allow list (`EnvReference:Allowed` on top of a built-in list and the prefix `ATELIER_SECRET_*`).
@@ -297,7 +343,9 @@ Settings come from `appsettings.json` and environment variables (`__` instead of
 | `ConnectionStrings` | Postgres connection (`DefaultConnection`) |
 | `Llm`, `CliProxy`, `ModelCatalog` | fallback providers, access to the CLI gateway, model lists |
 | `Orchestrator` | polling, parallel runs, cancellation polling, preparation timeout |
-| `Convergence` | defaults of the convergence policy |
+| `Convergence` | defaults of the convergence policy (direct path) |
+| `Review` | the switch of the review rounds, per person too, and their limits, time limits, reasoning efforts and gates |
+| `StylePass` | the switch of the final style edit, its providers, time and token limits and guard thresholds |
 | `Sources`, `Uploads` | limits and retention of files; upload tickets |
 | `Orders` | request limits and waits, questions (`IntakeMode`), changing a text (`Revise`), `TellOnce` |
 | `Intake` | the clarifier and its questions |
@@ -537,7 +585,9 @@ Uploaded originals live on the volume `geef-atelier-sources`, outside the databa
 4. After every deploy, run `scripts/atelier-smoke.sh` ([`ops/atelier-smoke.md`](ops/atelier-smoke.md)).
 
 The nightly cli-proxy self-update (`scripts/cli-proxy-selfupdate.sh`) builds only from the committed state; with
-uncommitted changes under `cli-proxy/` it pauses and sends an alarm instead of building (D-067).
+uncommitted changes under `cli-proxy/` it pauses and sends an alarm instead of building (D-067). It replaces the running
+gateway only when a read-only query shows no run `Pending` or `Running`; otherwise the built image is discarded and the next run
+of the script tries again (D-093).
 
 ### Model catalog for CLI providers (D-064)
 

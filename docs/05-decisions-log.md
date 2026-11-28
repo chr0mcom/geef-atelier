@@ -2,7 +2,7 @@
 
 *[Deutsch](05-decisions-log_de.md) · **English***
 
-*Last updated: 2026-11-27 (addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
+*Last updated: 2026-11-28 (D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
 
 Chronological log of all decisions from the brainstorming.
 
@@ -3959,3 +3959,131 @@ The documents, the public pages and the installation path were checked against t
   transaction (before, restoring into a filled database ended with errors, kept the old data and still reported success).
 - **Redaction.** Operating details (server address, backup file names, other applications on the same host) were removed from
   earlier entries; their decisions are unchanged.
+
+## D-093 — Review rounds with advisors and a final style edit are the standard way (2026-11-28)
+
+**Status:** built and tested; shipped switched on (`Review:Mode = On`, `StylePass:Mode = On`). It reverses the parts of **D-087**
+and **D-091** that left one writing call with at most one correction and removed advisors and review rounds. Everything else those
+entries removed stays removed (composer and teams, the editors, the learning loop, the tool system, the knowledge base,
+finishing steps). Those entries are not rewritten.
+
+**The operator requirement.** One check that sometimes leads to one correction is not enough: improving a text through review
+rounds is the most important part of what the product stands for. Every text, a changed one too, goes through real review rounds
+with several independent checks until no blocking point is open; advisors steer the work; and at the end the whole text always
+goes through a pass with Kimi K3.1 Pro over OpenRouter that removes the style and patterns typical of AI writing, with a prompt the
+operator supplied. This is the standard way, not a box to tick.
+
+**Why the earlier loop was not brought back.** The older loop (D-012 to D-062, removed in D-091) lost its measurement for reasons
+found in its code: nothing said what "good" meant; the writer had to act on every finding, so the number of findings did not fall;
+shortening was forbidden, so texts only grew and length limits broke; the last version was delivered instead of the best one; a
+failed reviewer was handed to the writer as a finding; advisors never saw the draft; reviewers did not get the files. Each rule
+below answers one of these.
+
+**Decision – the review loop** (setup `reviewed`, only in code, next to `direct`; all state of a run in one ledger):
+
+1. **Planning advisor** (before the first version): reads the request, the answers and the files and writes the standard the text
+   is checked against: criteria asked for in so many words (accepted only when their quote stands in the material) and derived
+   criteria (never blocking on their own), text type, reader, purpose, risks and advice. It may not propose wording and may never
+   change, weaken or reinterpret what is asked or by when. A length given in minutes or pages is turned into a word range by code,
+   with the assumption stated. If the advisor fails, the code builds a substitute standard and the run says so.
+2. **Writer** (the same writer as on the direct path), with the standard.
+3. **Checks, in parallel:** checks without a model; the fact check of D-073 unchanged; a review of the request's rules and purpose;
+   a critical first reader. Every quote a model gives is looked up in the text by code; what cannot be found is counted and never
+   passed on. No check has to find anything. A failed check is never a finding.
+4. **Revision advisor** (only when a change is needed): turns the points into a plan (what to change, what to keep, which
+   suggestions to leave and why). Blocking points cannot be dropped; one it thinks wrong becomes "check first, and leave it if it is
+   already met". Fact points of the fact check in `Report` mode go to the writer once each, with the instruction to keep a passage
+   that the request or the files support and otherwise cut the claim or leave a placeholder.
+5. **Revision or targeted repair**, then **checking again by the same checks** ("fixed", "still there", or new). A new point counts
+   against the new version only when its passage was changed.
+6. **Acceptance on evidence (rule E1b).** A version that lost a large share of the text although nothing asked to cut it is
+   rejected. Strict point by point is only what can be verified: a check without a model that did better before and now fails, or a
+   criterion asked for that the best version met and the new one breaks, leads to one targeted repair. Facts are compared **as a
+   whole**: only more fact points than in the best version lead to a repair. Otherwise the new version is accepted when the sum of
+   failed checks, broken criteria, other blocking points and fact points goes down, or stays equal while at least one earlier point
+   is confirmed as fixed and no new serious problem stands in a changed passage. The delivered text is always the best version.
+   **Why the stricter first rule was wrong:** it treated every new fact point in a changed passage as "worse". The fact check finds
+   some new small point in almost every rewritten passage, so with real models clearly better versions were rejected and a first
+   version with invented claims was delivered. A rule that judges single new points instead of the whole result lets reviewer noise
+   decide.
+7. **Stop rules:** clean; at most four written versions; two rejections in a row; a revision that could not be written; checks that
+   could not answer the recheck; or a limit on model calls, input or time. A run counts as converged only when nothing blocking or
+   unjudged is open on the delivered version and at least two model checks, the rules check among them, answered in the first round
+   and for the delivered version; otherwise it is delivered with open points. A run always ends (property test and an emergency
+   limit), and no failure of an advisor or of the policy loses a text.
+8. **Limits:** `Review:MaxVersions = 4`, `Review:MaxModelCalls = 28` (four of them kept for the final style edit),
+   `Review:RunTimeLimit = 55 min` (a test computes that no run with the shipped limits passes it, below the 60 minutes of the
+   watch script). A revision is planned only when it still fits before the time kept for the style edit, so a fourth version is
+   reached only in fast runs. Calls to the gateway and to OpenRouter pass a gate per service, and a role's time limit starts after
+   the gate.
+9. **Models** come from the model matrix (D-066). The stronger models judge in the advisor roles; every substitute is from another
+   subscription; Codex gets at most two calls per check round, because that quota is shared.
+
+**Decision – the final style edit** (always the last step, over the **whole** text, in changed versions too):
+
+- Model `moonshotai/kimi-k3.1-pro` through OpenRouter, reasoning effort `high` (empty or `max` stops the start). **No other model
+  ever stands in for it.**
+- **The prompt is used word for word** as the operator supplied it (German, in
+  `src/Geef.Atelier.Infrastructure/Pipeline/Review/Style/lektorat.de.md`, embedded, its SHA-256 checked by a test). The code only
+  fills the data block: the kind of text, fixed extra rules (length, words that must stay, passages that must stay word for word or
+  go entirely, headings when asked for, a note for non-German texts, a note for already edited texts, on a second try what went
+  wrong) and the text. Request, files, About me details and notes are not sent.
+- **Privacy flags on every request:** `provider = { only: StylePass:Providers, allow_fallbacks: true, zdr: true,
+  data_collection: "deny" }`, through its own HTTP client without automatic retries. `zdr` in the request alone does not exclude
+  endpoints with safety retention; the account at OpenRouter should also be set to "ZDR only" for this model
+  ([admin guide](14-admin-guide.md#the-final-style-edit-openrouter)).
+- **Guard in code** (section by section, original against result): numbers by value, month and day names, links, addresses,
+  placeholders, code, quoted passages, required and protected passages, language, typography in non-German texts, headings when the
+  structure is fixed, growth and heavy shrinking; on the whole text no check without a model that passed may fail.
+- **Fidelity comparison by a model:** changed, added or lost facts and criteria asked for that the edit broke, each accepted only
+  with quotes the code finds.
+- **Fallback rules:** a section with a violation returns to the checked text. A violation of the whole text, or more than half of
+  the words returned, leads to one second try with the violations named; if it still fails, the edit is not used. A service failure
+  gets one second try. HTTP 402 (no credit) is not retried, and the run warns with `style.no_credit`. If the comparison cannot run,
+  the edit is not used. An unchanged answer is named as such. In every case the person gets a text, and the result says whether the
+  edit was applied, applied in part, returned the text unchanged or was not applied, and why. A run whose only gap is the style
+  edit can catch it up on its own.
+
+**Visible to the person** (web and MCP with the same sentences): the plan, every round with every check by name and state, what was
+changed, what stayed open or was not followed, the delivered version and the style edit with words before and after.
+`get_order_result` carries it as `review`. The privacy page names OpenRouter and what is sent. Deleting or renaming an account also
+removes About me details from what these checks stored.
+
+**Requested and built** (differences to what was first asked for or proposed):
+
+| Requested | Built | Why |
+|---|---|---|
+| Four model reviewers (facts, rules and purpose, substance and logic, reader) plus a separate devil's advocate reading the first draft | Three model reviewers (fact check, rules and purpose, critical first reader) plus the checks in code | Substance and logic are covered by the rules review (including coverage of long material) and by the first reader, who reads as a sceptical recipient; a fourth and fifth model call per round would not have found something of their own |
+| An improvement round always, when the first round has only suggestions | An improvement round only when the revision advisor plans a change | A forced change without a planned point tends to make a good text worse |
+| Up to five versions (proposal) | At most four; the fourth only in fast runs | Time limit of a run |
+| Each new version must win a blind comparison against the best one | Acceptance on evidence (rule E1b), no juror in the pipeline | A model juror adds calls and its own noise; the same checks that raised a point confirm whether it is fixed |
+
+**Switches** (settings of the web service, read at start): `Review:Mode` (`On` shipped and default; `Off` sends new runs down the
+direct path, which is unchanged), `Review:ModeOverrides:<user>`, `StylePass:Mode` (`Off` leaves the style edit out and says so), and
+the limits under `Review:*` and `StylePass:*`; unusable values stop the start.
+
+**Rollback**, in this order, each step after a check of the current state (no run `Pending` or `Running`, gateway healthy), never by
+time of day: (1) `StylePass__Mode=Off`; (2) `Review__Mode=Off`; (3) the previous image. The database keeps its additive columns; an
+older image runs on it, shows new runs with their text and the basic report, and refuses waiting `reviewed` runs with the existing
+sentence.
+
+**Operations.** `scripts/atelier-smoke.sh` passes only with review rounds in the result, an applied style edit and fewer words
+afterwards (2,700 s limit). `scripts/atelier-watch.sh` alerts on repeated failures of the style edit, the planning step or a check,
+on repeated unchanged edits, and at once when the style edit had no credit. `scripts/cli-proxy-selfupdate.sh` replaces the gateway
+only when a read-only query shows no run waiting or running.
+
+**Measurement status.** A small blind comparison on invented tasks showed gains where first drafts had factual or length errors, and
+no clear difference on simple tasks. That is **not yet proof of a general improvement**. The larger measurement with a rule fixed in
+advance, which could show one, is still open; if it fails, the loop is improved, not removed. The error rates in the simulation test
+of the acceptance rule are assumptions, not measured values. On short and medium invented tasks a job usually took 2 to 8 minutes;
+long texts can take longer.
+
+**Proof.** Rules as pure code with unit tests (quotes, standard, findings, plan, acceptance with a simulation, stop rules,
+termination, time budget, style envelope, guard against stored outputs for invented texts, fidelity filter, outcome rules); pipeline
+and end-to-end tests over the real wiring for accepted, repaired and rejected versions, each failure of a role, the style edit with
+its fallbacks, changed and resumed runs, the off switch and stored older reports; browser tests for what the person sees; tests of
+the three scripts, their queries also against the migrated schema.
+
+**Known limits.** "Fixed" rests on the judgement of the check that raised the point. Attributing a new point to the changed passages
+assumes that the writer leaves untouched passages word for word. The style edit needs OpenRouter; without credit or a key, every
+text is delivered without it and says so. Very long texts that are edited in pieces have been tested less than short ones.

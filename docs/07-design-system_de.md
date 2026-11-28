@@ -2,7 +2,7 @@
 
 *[English](07-design-system.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-27 (D-091: mit dem Rückbau entfallene Teile gestrichen, Namen entfernter Aufstellungen; davor 2026-05-17, Mock-Stub-Status auf damaligen Stand gebracht; Tokens/Themes/Typografie unverändert seit PS-3-Design-Translation)*
+*Letzte Aktualisierung: 2026-11-28 (D-093: Bausteine der Prüfrunden; davor 2026-11-27: D-091: mit dem Rückbau entfallene Teile gestrichen, Namen entfernter Aufstellungen; davor 2026-05-17, Mock-Stub-Status auf damaligen Stand gebracht; Tokens/Themes/Typografie unverändert seit PS-3-Design-Translation)*
 
 Das Atelier-Design-System ist aus einem HTML-Mockup in die Blazor-Server-App übertragen worden (PS-3); das Mockup gehört nicht mehr zum Repository. Dieser Leitfaden beschreibt Tokens, Themes, Typografie, Komponenten-Inventar und Mock-Stubs für zukünftige Entwicklung.
 
@@ -116,6 +116,13 @@ Implementierung: `Geef.Atelier.Web.Display.ReviewerDisplay.ToDisplay(name)`.
 | `MainLayout.razor` | Sticky Nav, kein Sidebar |
 | `NavMenu.razor` | Flat Links, kein Bootstrap |
 | `UserMenu.razor` | Dropdown mit ThemeSwitcher |
+
+### Bausteine der Prüfrunden (D-093)
+
+| Datei | Beschreibung |
+|-------|-------------|
+| `UI/Orders/OrderReviewDetails.razor` | In „What was checked“: der Plan (Rat aufklappbar), jede Runde mit jeder Prüfung und ihrem Zustand, der Auftrag an den Schreiber, der Vergleich mit der Vorfassung, offene, ungelöste und nicht befolgte Punkte und das Abschluss-Lektorat |
+| `UI/Orders/FinalEditCatchUp.razor` | Knopf, um nur das fehlende Abschluss-Lektorat nachzuholen, auf der Auftragsseite (nur Eigentümer) und der Lauf-Seite |
 
 ## Mock-Stubs (.coming-soon)
 

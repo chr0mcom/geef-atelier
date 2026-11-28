@@ -2,15 +2,16 @@
 
 *[Deutsch](08-crew-system_de.md) · **English***
 
-Last updated: 2026-11-27 (second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, rewritten to what exists now: the setup in code, crew snapshot, model matrix, reviewers of the direct path, the removed parts are listed at the end; before that 2026-11-26 note on where the crew system fits, D-076: files through the upload ticket; 2026-11-25, D-075 part B: change run, D-074: research in the grounding step; 2026-11-24, D-067: strict snapshot reading; older notes are in the git history)
+Last updated: 2026-11-28 (D-093: the setup `reviewed` with advisors, review rounds and the final style edit; two setups; before that 2026-11-27: second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, rewritten to what exists now: the setup in code, crew snapshot, model matrix, reviewers of the direct path, the removed parts are listed at the end; before that 2026-11-26 note on where the crew system fits, D-076: files through the upload ticket; 2026-11-25, D-075 part B: change run, D-074: research in the grounding step; 2026-11-24, D-067: strict snapshot reading; older notes are in the git history)
 
 ## Overview
 
-A "crew" is the setup of a run: one writer and its checks. Since stage 8d (D-091) there is **one way of working, the direct
-path** (D-068 to D-077, [15-developer-guide.md](15-developer-guide.md)), and its setup exists **only in code**. Nobody
-composes, edits or stores crews any more. What remains of the crew system is:
+A "crew" is the setup of a run: one writer, its checks and, since D-093, the roles around them. There are **two setups, both
+only in code**: `reviewed`, the shipped way with advisors, review rounds and a final style edit (D-093), and `direct`, the way
+back with one writing call and at most one correction (D-068 to D-077, [15-developer-guide.md](15-developer-guide.md)). Nobody
+composes, edits or stores crews. What remains of the crew system is:
 
-- one setup in `Geef.Atelier.Core.Domain.Crew.SystemCrew`,
+- the two setups in `Geef.Atelier.Core.Domain.Crew.SystemCrew`,
 - the **crew snapshot** that every run stores, so that it records what it was run with,
 - the **model matrix**, which assigns the models when the snapshot is built.
 
@@ -28,14 +29,15 @@ The earlier system (templates and profiles in the database, editors and further 
 
 ## The setup
 
-`SystemCrew` has exactly one template, `direct`. `ResolveOrderSnapshotAsync` uses it for every new run, and
-`CrewService.ResolveCodeTemplateSnapshotAsync` turns it into the snapshot (build, assign models, resolve model aliases).
-There is one production pipeline assembler, `DirectPipelineAssembler`; it accepts this name only. The former variant
-"Extra careful" was removed after its measurement (second addendum to D-087).
+`SystemCrew` has two templates. `ResolveOrderSnapshotAsync` picks `reviewed` while `Review:Mode` (or the person's exception) is
+`On`, otherwise `direct`, and `CrewService.ResolveCodeTemplateSnapshotAsync` turns it into the snapshot (build, assign models,
+resolve model aliases). There are two production pipeline assemblers, `ReviewedPipelineAssembler` and `DirectPipelineAssembler`;
+each accepts its own name only. The former variant "Extra careful" was removed after its measurement (second addendum to D-087).
 
-| Template | Used for | Writer | Checks |
+| Template | Used for | Writer | Checks and roles |
 |---|---|---|---|
-| `direct` | every order and every change run | `direct-writer` | `deterministic-checks`, `source-fact-check` |
+| `reviewed` | every order and change run while the review rounds are on (shipped) | `direct-writer` | [below](#setup-reviewed-review-rounds-d-093) |
+| `direct` | every order and change run while they are off | `direct-writer` | `deterministic-checks`, `source-fact-check` |
 
 | Profile | Shown as | Model |
 |---|---|---|
@@ -43,8 +45,28 @@ There is one production pipeline assembler, `DirectPipelineAssembler`; it accept
 | `deterministic-checks` | Automatic checks | none |
 | `source-fact-check` | Fact check | slot `FactReviewer` |
 
-It has no advisors, tools or steps after the checks. The **only access to the web** is the research in the grounding
-step ([below](#research-in-the-grounding-step-d-074)).
+`direct` has no advisors, tools or steps after the checks. The actors of neither setup use tools; the **only access to the web**
+is the research in the grounding step ([below](#research-in-the-grounding-step-d-074)).
+
+## Setup `reviewed`: review rounds (D-093)
+
+| Role (profile) | Kind | Slot (General) | Candidates in order | What it does |
+|---|---|---|---|---|
+| `strategy-advisor` | advisor, before version 1 | `StrategicAdvisor` | Claude Opus, Codex Astra | writes the standard the text is checked against; no wording proposals |
+| `direct-writer` | writer | `Executor` | Claude Opus, Codex Sol | writes, revises and repairs |
+| `deterministic-checks` | check without a model | – | – | the checks of the direct path plus a length derived from minutes or pages (never blocking) |
+| `source-fact-check` | check | `FactReviewer` | Codex Astra, Claude Opus, Gemini 4 Neon (paid), Claude Sonnet | unchanged fact check of D-073 |
+| `requirements-review` | check | `RequirementsReviewer` | Codex Sol, Claude Sonnet | rules and purpose against the standard |
+| `reader-review` | check | `ReaderReviewer` | Claude Sonnet, Codex Sol | reads as the person the text is for |
+| `iteration-advisor` | advisor, before a revision | `IterationAdvisor` | Claude Opus, Codex Sol | the revision plan |
+| `style-editor` | writer of the final edit | `StyleEditor` | Kimi K3.1 Pro over OpenRouter only | removes typical AI style; prompt used word for word |
+| `style-guard` | check without a model | – | – | numbers, links, quotes, required passages and more, section by section |
+| `fidelity-review` | check | `FidelityReviewer` | Claude Sonnet, Codex Sol | compares the edit with the checked text |
+
+Advisors are assigned without excluding the writer's model; a substitute of any of these roles comes from another subscription;
+Codex gets at most two calls per check round. How a version is accepted, when the loop stops and how the final edit falls back:
+[D-093](05-decisions-log.md). The best version and everything between passes live in the run's ledger, not in the SDK's best-draft
+choice; a converged run therefore delivers the best checked version after the final style edit.
 
 ## EvaluationStrategies
 
@@ -53,7 +75,8 @@ snapshots name them. The setup uses `Parallel`: all checks run and all findings 
 
 ## CrewSnapshot format (SchemaVersion 4)
 
-The example shows the **structure**. Prompts are cut and model ids are placeholders. Enums are stored as numbers.
+The example shows the **structure** of `direct`; `reviewed` has more reviewers and the role profiles. Prompts are cut and model
+ids are placeholders. Enums are stored as numbers.
 
 ```json
 {
@@ -120,7 +143,7 @@ The rationale for the matrix is in D-066 in the decisions log.
 
 ## Convergence and delivery
 
-The setup runs with `MaxIterations: 2` (the writer writes once and corrects at most once), `AbortOnCritical: false`,
+`reviewed` decides acceptance and the end of the loop with its own rules ([D-093](05-decisions-log.md)). The setup `direct` runs with `MaxIterations: 2` (the writer writes once and corrects at most once), `AbortOnCritical: false`,
 `DetectRegression: false` and `StagnationThreshold: 2`. Values a setup does not override come from the section `Convergence`.
 Only findings of severity `Error` or higher block. A reviewer whose call fails is isolated and does not block; the run gets
 the warning `review.reviewer_failed`.

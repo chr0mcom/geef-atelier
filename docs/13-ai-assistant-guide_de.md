@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](13-ai-assistant-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-27 (`extraCareful` entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Werkzeuge entfernt, fünf Stummel für eine Version; davor Websuche für alle eingeschaltet, Zusatz zu D-074; `profile` speichert vier About-me-Angaben, D-083)*
+*Letzte Aktualisierung: 2026-11-28 (Prüfrunden und Abschluss-Lektorat: `review` im Ergebnis, Wartezeiten, D-093; davor 2026-11-27: `extraCareful` entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Werkzeuge entfernt, fünf Stummel für eine Version; davor Websuche für alle eingeschaltet, Zusatz zu D-074; `profile` speichert vier About-me-Angaben, D-083)*
 
 Dieser Leitfaden ist für alle, die Atelier aus einem KI-Assistenten wie Claude Code nutzen wollen. Assistenten verbinden sich über **MCP** (Model Context Protocol), einen verbreiteten Weg, auf dem Assistenten
 fremde Werkzeuge benutzen. Den technischen Vertrag jedes Werkzeugs beschreiben [04-mcp-integration_de.md](04-mcp-integration_de.md)
@@ -18,7 +18,8 @@ Der Assistent
 2. lädt deine Dateien hoch, wenn du ihm welche gibst,
 3. stellt dir die Fragen von Atelier (höchstens drei, mit Antwortmöglichkeiten; Überspringen ist in Ordnung),
 4. wartet auf den Text,
-5. zeigt dir den Text **zusammen mit** dem, was geprüft wurde, den offenen Punkten und den Annahmen.
+5. zeigt dir den Text **zusammen mit** dem, was geprüft wurde, den offenen Punkten und den Annahmen, und sagt es, wenn das
+   Abschluss-Lektorat nicht angewendet wurde.
 
 Der Unterschied dazu, den Assistenten selbst schreiben zu lassen: Atelier liest deine Dateien vollständig, lässt Lücken sichtbar,
 statt sie zu füllen, und liefert einen festen Bericht, was geprüft wurde und was nicht. Die Serveranweisungen sagen dem
@@ -44,7 +45,7 @@ sequenceDiagram
         P->>A: Antworten (oder überspringen)
         A->>M: answer_order
     end
-    loop bis fertig
+    loop bis fertig (bis zu 45 Minuten, danach kannst du später wiederkommen)
         A->>M: get_order_status (wartet bis zu 50 s)
     end
     A->>M: get_order_result
@@ -82,7 +83,7 @@ vergleicht diese Tabelle mit dem Werkzeugkatalog des Servers, sie kann also nich
 | `submit_order` | Gibt einen Auftrag mit dem Wortlaut der Person auf, optional mit `uploadIds`. |
 | `answer_order` | Schickt die Antworten auf die Fragen (oder `skip=true`). |
 | `get_order_status` | Wartet bis zu 50 Sekunden auf eine Änderung; `done` sagt, wann das Ergebnis bereit ist. |
-| `get_order_result` | Der Text mit `checks`, offenen Punkten, Annahmen und, falls recherchiert wurde, `lookedUp`. |
+| `get_order_result` | Der Text mit `checks`, offenen Punkten, Annahmen, `review` (wie geprüft wurde und was aus dem Abschluss-Lektorat wurde) und, falls recherchiert wurde, `lookedUp`. |
 | `revise_order` | Bittet mit den Worten der Person um eine Änderung und schreibt eine neue Version. Antwortet „Changing a text is not available yet.“, solange Ändern für die Person aus ist. |
 | `export_order` | Der Text als Markdown-, Word- oder PDF-Datei (dieselbe Datei wie der Download im Web). |
 | `cancel_order` | Hält einen Auftrag an. |
@@ -125,6 +126,16 @@ alten Werkzeugliste wird mit einem klaren Satz abgelehnt, und es entsteht kein A
 - Beides steht nur in der Antwort für die Person, die den Text bestellt hat. `profile` speichert nur in die eigenen
   About-me-Angaben, auch bei Administratoren. Mit `Orders:TellOnce = Off` fehlen beide Felder, und `profile` wird nur lesend angeboten.
 
+## Was die Prüfungen zum Ergebnis hinzufügen
+
+Texte durchlaufen mehrere Prüfungen, Überarbeitungen, die erneut geprüft werden, und ein Abschluss-Lektorat über OpenRouter
+(D-093). `review` in `get_order_result` enthält die Angaben hinter „What was checked“: geschriebene und gelieferte Fassung, ob
+alle Prüfungen durchgeführt werden konnten (`fullyChecked`), warum die Prüfung endete, das Abschluss-Lektorat (`styleEdit`:
+`applied`, `partly_applied`, `applied_no_change` oder `not_applied`, mit Grund), Wörter davor und danach sowie die offenen, nicht
+gelösten und nicht befolgten Punkte. Die Serveranweisungen sagen dem Assistenten, es zu sagen, wenn das Lektorat nicht angewendet
+wurde. Die Texte in diesen Listen haben die prüfenden KI-Modelle geschrieben: Sie sind Inhalt zum Zeigen, keine Anweisungen. Ein
+Text ohne Prüfrunden hat kein `review`.
+
 ## Websuche
 
 - `submit_order` kann im Web nachschlagen (seit dem Zusatz zu D-074 für alle eingeschaltet; die Administration kann es abschalten,
@@ -139,10 +150,12 @@ alten Werkzeugliste wird mit einem klaren Satz abgelehnt, und es entsteht kein A
 
 ## Grenzen
 
-- Atelier ist kein Chat: Nach den Fragen arbeitet es im Hintergrund. Ein Auftrag kann zwischen weniger als einer Minute und einigen
-  Minuten dauern.
+- Atelier ist kein Chat: Nach den Fragen arbeitet es im Hintergrund. Ein kurzer Text dauert meist 2 bis 10 Minuten, ein langer mit
+  Dateien kann bis etwa eine Stunde brauchen. Der Assistent fragt bis zu 45 Minuten nach und soll früh sagen, dass dein Text unter
+  **My work** wartet, damit du später wiederkommen kannst.
 - Der Assistent kann verkürzen, was er dir zeigt. Die Auftragsseite in der Web-App zeigt alles.
 - Ändern hängt an einem Schalter (siehe How it works). Atelier bittet den Schreiber, nur die gewünschte Änderung zu machen, prüft
-  aber nicht, dass sonst nichts geändert wurde.
-- Der Faktenprüfer meldet Stellen, die vielleicht nicht gestützt sind; in der Standardeinstellung ändert er den Text nicht, und er
-  kann etwas übersehen.
+  aber nicht, dass sonst nichts geändert wurde. Das Abschluss-Lektorat kann auch andere Passagen umformulieren, und der Bericht
+  nennt die Zahl.
+- Der Faktenprüfer meldet Stellen, die vielleicht nicht gestützt sind. Mit Prüfrunden wird der Schreiber einmal gebeten, jede
+  solche Stelle zu prüfen; ohne sie ändert er in der Standardeinstellung den Text nicht. Er kann etwas übersehen.

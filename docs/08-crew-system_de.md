@@ -2,16 +2,17 @@
 
 *[English](08-crew-system.md) · **Deutsch***
 
-Letzte Aktualisierung: 2026-11-27 (zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Aufstellung; D-091: Stufe 8d, neu geschrieben auf den heutigen Stand: die Aufstellung im Code, Crew-Snapshot, Modellmatrix, Prüfer des Direktwegs, alte Läufe; die entfernten Teile stehen am Ende; zuvor 2026-11-26 Hinweis, wo das Crew-System steht, D-076: Dateien über das Upload-Ticket; 2026-11-25, D-075 Teil B: Nachbesserungslauf, D-074: Recherche im Grounding-Schritt; 2026-11-24, D-067: strenges Lesen des Snapshots; ältere Vermerke stehen in der Git-Historie)
+Letzte Aktualisierung: 2026-11-28 (D-093: die Zusammenstellung `reviewed` mit Beratern, Prüfrunden und Abschluss-Lektorat; zwei Zusammenstellungen; davor 2026-11-27: zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Aufstellung; D-091: Stufe 8d, neu geschrieben auf den heutigen Stand: die Aufstellung im Code, Crew-Snapshot, Modellmatrix, Prüfer des Direktwegs, alte Läufe; die entfernten Teile stehen am Ende; zuvor 2026-11-26 Hinweis, wo das Crew-System steht, D-076: Dateien über das Upload-Ticket; 2026-11-25, D-075 Teil B: Nachbesserungslauf, D-074: Recherche im Grounding-Schritt; 2026-11-24, D-067: strenges Lesen des Snapshots; ältere Vermerke stehen in der Git-Historie)
 
 ## Überblick
 
-Eine „Crew“ ist die Aufstellung eines Laufs: ein Schreiber und seine Prüfungen. Seit Stufe 8d (D-091) gibt es **eine
-Arbeitsweise, den Direktweg** (D-068 bis D-077, [15-developer-guide_de.md](15-developer-guide_de.md)), und seine
-Aufstellung steht **nur im Code**. Niemand setzt mehr Crews zusammen, bearbeitet oder speichert sie. Vom Crew-System
-bleiben:
+Eine „Crew“ ist die Aufstellung eines Laufs: ein Schreiber, seine Prüfungen und seit D-093 die Rollen darum herum. Es gibt
+**zwei Aufstellungen, beide nur im Code**: `reviewed`, den ausgelieferten Weg mit Beratern, Prüfrunden und Abschluss-Lektorat
+(D-093), und `direct`, den Rückweg mit einem Schreibaufruf und höchstens einer Korrektur (D-068 bis D-077,
+[15-developer-guide_de.md](15-developer-guide_de.md)). Niemand setzt Crews zusammen, bearbeitet oder speichert sie. Vom
+Crew-System bleiben:
 
-- eine Aufstellung in `Geef.Atelier.Core.Domain.Crew.SystemCrew`,
+- die zwei Aufstellungen in `Geef.Atelier.Core.Domain.Crew.SystemCrew`,
 - der **Crew-Snapshot**, den jeder Lauf speichert und der so festhält, womit er gelaufen ist,
 - die **Modellmatrix**, die beim Bau des Snapshots die Modelle zuweist.
 
@@ -29,14 +30,16 @@ Das frühere System (Vorlagen und Profile in der Datenbank, Editoren und weitere
 
 ## Die Aufstellung
 
-`SystemCrew` hat genau eine Vorlage, `direct`. `ResolveOrderSnapshotAsync` nimmt sie für jeden neuen Lauf, und
-`CrewService.ResolveCodeTemplateSnapshotAsync` macht daraus den Snapshot (bauen, Modelle zuweisen, Modell-Aliase auflösen).
-Es gibt einen produktiven Pipeline-Assembler, `DirectPipelineAssembler`; er nimmt nur diesen Namen an. Die frühere Variante
-„Extra careful“ wurde nach ihrer Messung entfernt (zweiter Zusatz zu D-087).
+`SystemCrew` hat zwei Vorlagen. `ResolveOrderSnapshotAsync` nimmt `reviewed`, solange `Review:Mode` (oder die Ausnahme der
+Person) `On` ist, sonst `direct`, und `CrewService.ResolveCodeTemplateSnapshotAsync` macht daraus den Snapshot (bauen, Modelle
+zuweisen, Modell-Aliase auflösen). Es gibt zwei produktive Pipeline-Assembler, `ReviewedPipelineAssembler` und
+`DirectPipelineAssembler`; jeder nimmt nur seinen Namen an. Die frühere Variante „Extra careful“ wurde nach ihrer Messung
+entfernt (zweiter Zusatz zu D-087).
 
-| Vorlage | Verwendet für | Schreiber | Prüfungen |
+| Vorlage | Verwendet für | Schreiber | Prüfungen und Rollen |
 |---|---|---|---|
-| `direct` | jeden Auftrag und jeden Nachbesserungslauf | `direct-writer` | `deterministic-checks`, `source-fact-check` |
+| `reviewed` | jeden Auftrag und Nachbesserungslauf, solange die Prüfrunden an sind (ausgeliefert) | `direct-writer` | [unten](#aufstellung-reviewed-prüfrunden-d-093) |
+| `direct` | jeden Auftrag und Nachbesserungslauf, solange sie aus sind | `direct-writer` | `deterministic-checks`, `source-fact-check` |
 
 | Profil | Anzeigename | Modell |
 |---|---|---|
@@ -44,8 +47,29 @@ Es gibt einen produktiven Pipeline-Assembler, `DirectPipelineAssembler`; er nimm
 | `deterministic-checks` | Automatic checks | keins |
 | `source-fact-check` | Fact check | Slot `FactReviewer` |
 
-Sie hat keine Advisors, Werkzeuge oder Schritte nach den Prüfungen. Der **einzige Zugang zum Web** ist
-die Recherche im Grounding-Schritt ([unten](#recherche-im-grounding-schritt-d-074)).
+`direct` hat keine Advisors, Werkzeuge oder Schritte nach den Prüfungen. Die Akteure beider Aufstellungen nutzen keine
+Werkzeuge; der **einzige Zugang zum Web** ist die Recherche im Grounding-Schritt ([unten](#recherche-im-grounding-schritt-d-074)).
+
+## Aufstellung `reviewed`: Prüfrunden (D-093)
+
+| Rolle (Profil) | Art | Slot (General) | Kandidaten der Reihe nach | Was sie tut |
+|---|---|---|---|---|
+| `strategy-advisor` | Berater, vor Fassung 1 | `StrategicAdvisor` | Claude Opus, Codex Astra | schreibt den Maßstab, gegen den geprüft wird; keine Formulierungsvorschläge |
+| `direct-writer` | Schreiber | `Executor` | Claude Opus, Codex Sol | schreibt, überarbeitet und repariert |
+| `deterministic-checks` | Prüfung ohne Modell | – | – | die Prüfungen des Direktwegs plus eine aus Minuten oder Seiten abgeleitete Länge (nie blockierend) |
+| `source-fact-check` | Prüfung | `FactReviewer` | Codex Astra, Claude Opus, Gemini 4 Neon (bezahlt), Claude Sonnet | unveränderte Faktenprüfung aus D-073 |
+| `requirements-review` | Prüfung | `RequirementsReviewer` | Codex Sol, Claude Sonnet | Vorgaben und Zweck gegen den Maßstab |
+| `reader-review` | Prüfung | `ReaderReviewer` | Claude Sonnet, Codex Sol | liest wie die Person, für die der Text ist |
+| `iteration-advisor` | Berater, vor einer Überarbeitung | `IterationAdvisor` | Claude Opus, Codex Sol | der Revisionsplan |
+| `style-editor` | Schreiber des Lektorats | `StyleEditor` | nur Kimi K3.1 Pro über OpenRouter | entfernt KI-typischen Stil; Prompt wortgetreu |
+| `style-guard` | Prüfung ohne Modell | – | – | Zahlen, Links, Zitate, Pflichtpassagen und mehr, Abschnitt für Abschnitt |
+| `fidelity-review` | Prüfung | `FidelityReviewer` | Claude Sonnet, Codex Sol | vergleicht das Lektorat mit dem geprüften Text |
+
+Berater werden zugewiesen, ohne das Modell des Schreibers auszuschließen; der Ersatz jeder dieser Rollen kommt aus einem anderen
+Abo; Codex bekommt je Prüfrunde höchstens zwei Aufrufe. Wann eine Fassung angenommen wird, wann die Schleife endet und wie das
+Lektorat zurückfällt: [D-093](05-decisions-log_de.md). Die beste Fassung und alles zwischen den Durchgängen liegt im Protokoll
+des Laufs, nicht in der Best-Draft-Wahl des SDK; ein konvergierter Lauf liefert also die beste geprüfte Fassung nach dem
+Abschluss-Lektorat.
 
 ## EvaluationStrategies
 
@@ -54,7 +78,7 @@ Snapshots sie nennen. Die Aufstellung nutzt `Parallel`: Alle Prüfungen laufen, 
 
 ## CrewSnapshot-Format (SchemaVersion 4)
 
-Das Beispiel zeigt den **Aufbau**. Prompts sind gekürzt, Modell-IDs sind Platzhalter. Enums werden als Zahlen gespeichert.
+Das Beispiel zeigt den **Aufbau** von `direct`; `reviewed` hat mehr Prüfer und die Rollenprofile. Prompts sind gekürzt, Modell-IDs sind Platzhalter. Enums werden als Zahlen gespeichert.
 
 ```json
 {
@@ -123,7 +147,8 @@ Die Begründung der Matrix steht in D-066 im Entscheidungsprotokoll.
 
 ## Konvergenz und Auslieferung
 
-Die Aufstellung läuft mit `MaxIterations: 2` (der Schreiber schreibt einmal und korrigiert höchstens einmal),
+`reviewed` entscheidet Annahme und Ende der Schleife mit eigenen Regeln ([D-093](05-decisions-log_de.md)). Die Aufstellung
+`direct` läuft mit `MaxIterations: 2` (der Schreiber schreibt einmal und korrigiert höchstens einmal),
 `AbortOnCritical: false`, `DetectRegression: false` und `StagnationThreshold: 2`. Werte, die eine Aufstellung nicht
 überschreibt, kommen aus dem Abschnitt `Convergence`. Nur Befunde ab Schweregrad `Error` blockieren. Ein Reviewer, dessen
 Aufruf scheitert, wird isoliert und blockiert nicht; der Lauf bekommt die Warnung `review.reviewer_failed`.

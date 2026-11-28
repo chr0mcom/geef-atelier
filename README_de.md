@@ -4,7 +4,9 @@
 
 **Atelier macht aus einem kurzen Auftrag einen fertigen Text** – einen Brief, eine E-Mail, einen Artikel, eine Zusammenfassung,
 einen Bericht. Du sagst, was du brauchst, hängst Dateien an, wenn du welche hast, und bekommst den Text zusammen mit dem, was
-geprüft wurde, was noch offen ist und was angenommen wurde. Es läuft im Browser und aus KI-Assistenten wie Claude Code (über MCP).
+geprüft wurde, was noch offen ist und was angenommen wurde. Mehrere getrennte Prüfungen lesen jeden Text, er wird dort
+verbessert, wo sie etwas Änderungswürdiges finden, und erneut geprüft, und ein Abschluss-Lektorat streicht die typischen
+Wendungen von KI-Texten. Es läuft im Browser und aus KI-Assistenten wie Claude Code (über MCP).
 Grundlage ist das offene [Geef SDK](https://github.com/chr0mcom/geef).
 
 ## Version 2: ein großes Update
@@ -22,8 +24,9 @@ Grundlage ist das offene [Geef SDK](https://github.com/chr0mcom/geef).
 
 Die wichtigsten Änderungen:
 
-- **Keine Crews mehr.** Es gibt einen Weg zu schreiben: dein Auftrag, höchstens drei überspringbare Fragen, ein Schreiber,
-  Prüfungen und höchstens eine Korrektur. Vorlagen, Profile, Packs, Tools, Wissensbasis, Auto-Crew und Template Studio sind weg,
+- **Keine Crews mehr.** Es gibt einen Weg zu schreiben, für alle gleich: dein Auftrag, höchstens drei überspringbare Fragen, ein
+  Plan, ein Schreiber, mehrere Prüfungen, Überarbeitungen, die erneut geprüft werden, und ein Abschluss-Lektorat (seit D-093;
+  davor eine Prüfung mit höchstens einer Korrektur). Vorlagen, Profile, Packs, Tools, Wissensbasis, Auto-Crew und Template Studio sind weg,
   und eine Wahl zwischen juristischem, akademischem oder Marketing-Team gibt es nicht.
 - **Neu rund um deinen Auftrag:** Dateien im Volltext (bis zu einer Größengrenze), Recherche mit Belegen, ein ehrlicher Bericht,
   was geprüft wurde, **Change something** mit Versionen und **About me**.
@@ -39,10 +42,12 @@ Die wichtigsten Änderungen:
 ```mermaid
 flowchart LR
     A["Auftrag<br/>(+ Dateien)"] --> B["Höchstens 3 kurze<br/>Fragen, überspringbar"]
-    B --> C["Schreiber: Dateien im Volltext,<br/>Lücken bleiben in [Klammern]"]
-    C --> D["Prüfungen: Regeln aus dem Auftrag<br/>ohne KI, Faktenprüfung, Summen in Dateien"]
-    D -- "klares Problem: einmal" --> C
-    D --> E["Text + was geprüft wurde<br/>+ offene Punkte + Annahmen"]
+    B --> P["Plan: was der Text<br/>erfüllen muss"]
+    P --> C["Schreiber: Dateien im Volltext,<br/>Lücken bleiben in [Klammern]"]
+    C --> D["Prüfungen: Regeln ohne KI,<br/>Fakten, Vorgaben und Zweck,<br/>ein Erstleser"]
+    D -- "verbesserbar: überarbeiten,<br/>dann erneut prüfen" --> C
+    D --> S["Abschluss-Lektorat,<br/>mit dem geprüften Text verglichen"]
+    S --> E["Text + was geprüft wurde<br/>+ offene Punkte + Annahmen"]
 ```
 
 Die laufende Anwendung erklärt sich selbst auf zwei öffentlichen Seiten. Die **Startseite** (`/`) sagt kurz, was Atelier tut,
@@ -73,13 +78,22 @@ Jeder Punkt nennt die Entscheidung, die ihn beschreibt.
 - **Lässt Lücken sichtbar.** Vermutungen über Fakten, die die Person nicht genannt hat, erreichen den Schreiber als „nicht
   gegeben“ markiert, und der Schreiber wird gebeten, Platzhalter zu lassen; das Ergebnis listet sie unter „Fill these in before you send the text“ (D-069,
   D-073).
-- **Sagt, was geprüft wurde – und was nicht.** Auf dem Standardweg nennt „What was checked“ nur Prüfungen, die gelaufen sind, und endet mit dem Satz,
-  dass sie nicht beweisen, dass der Text stimmt. Der Faktenprüfer meldet Stellen, die vielleicht nicht gestützt sind; in der
-  ausgelieferten Einstellung ändert er den Text nicht (D-073).
+- **Prüft, verbessert und prüft erneut.** Ein Planungsschritt hält fest, was der Text erfüllen muss; getrennte Prüfungen lesen
+  ihn; ein zweiter Berater entscheidet, was geändert wird; dieselben Prüfungen prüfen die neue Fassung, und sie ersetzt die
+  frühere nur, wenn sie sie für besser halten. Höchstens vier Fassungen, mit Grenzen für Zeit und Modellaufrufe (D-093).
+- **Überarbeitet am Ende die Formulierungen.** Jeder Text endet mit einem Lektorat durch Kimi K3.1 Pro über OpenRouter, das
+  Füllsätze und typische KI-Wendungen streicht und mit dem geprüften Text verglichen wird; wo es den Inhalt verändert hat, wird
+  es dort nicht verwendet. Das Ergebnis sagt, was daraus wurde (D-093).
+- **Sagt, was geprüft wurde – und was nicht.** „What was checked“ nennt nur Prüfungen, die gelaufen sind, nennt die, die nicht
+  durchgeführt werden konnten, und endet mit dem Satz, dass sie nicht beweisen, dass der Text stimmt. Der Faktenprüfer meldet
+  Stellen, die vielleicht nicht gestützt sind; der Schreiber wird gebeten, jede einmal zu prüfen (D-073, D-093).
 - **Ein Ort für jede Version.** Aufträge, Versionen und Exporte (Word, PDF, Markdown) in der Web-App und über MCP (D-070, D-075).
 
-Atelier schreibt jeden Text auf diesem **Standardweg**, auch lange. Einen zweiten, langsameren Weg gibt es nicht: Die Variante
-„Extra careful“ wurde gegen den Standardweg gemessen und entfernt (zweiter Zusatz zu D-087).
+Atelier schreibt jeden Text auf diesem **einen Weg**, auch lange. Eine Wahl zwischen schnell und gründlich gibt es nicht. Die
+Administration kann auf den einfacheren Weg mit einer Prüfung und höchstens einer Korrektur zurückschalten
+(`Review:Mode = Off`). Ein kurzer Text dauert meist 2 bis 10 Minuten, ein langer mit Dateien kann bis etwa eine Stunde brauchen.
+Ein kleiner Blindvergleich an erfundenen Aufgaben zeigte Gewinne, wo erste Entwürfe Fakten- oder Längenfehler hatten, und keinen
+klaren Unterschied bei einfachen Aufgaben; das ist noch kein Nachweis einer allgemeinen Verbesserung (D-093).
 
 Grenzen: Der Text kann trotzdem falsch sein; der Faktenprüfer kann etwas übersehen und meldet auch harmlose Sätze (D-075); Atelier
 ist kein Chat; es lernt nicht aus früheren Texten (die Lernschleife wurde entfernt, D-091; von einem Gedächtnis ist nur About me
@@ -94,7 +108,7 @@ ihrer Seite da (D-074, nach bestandener Messung für alle eingeschaltet). Einen 
 |---|---|
 | [docs/16-version-2_de.md](docs/16-version-2_de.md) | **Was sich mit Version 2 geändert hat**, und wo Version 1 zu finden ist |
 | [docs/README_de.md](docs/README_de.md) | Übersicht aller Dokumente |
-| [docs/05-decisions-log_de.md](docs/05-decisions-log_de.md) | Jede Entwurfsentscheidung und Messung, zuletzt D-092 (Datenbank aufgeräumt) |
+| [docs/05-decisions-log_de.md](docs/05-decisions-log_de.md) | Jede Entwurfsentscheidung und Messung, zuletzt D-093 (Prüfrunden und Abschluss-Lektorat) |
 | [docs/02-architecture_de.md](docs/02-architecture_de.md) | Schichten, Datenmodell, Schutzmechanismen, Schalter |
 | [docs/04-mcp-integration_de.md](docs/04-mcp-integration_de.md), [docs/09-endpoint-reference_de.md](docs/09-endpoint-reference_de.md) | MCP-Werkzeuge und HTTP-Endpunkte im Detail |
 
@@ -220,7 +234,7 @@ Verträge: [docs/04-mcp-integration_de.md](docs/04-mcp-integration_de.md), [docs
 ## Konfiguration
 
 Die Einstellungen stehen in `src/Geef.Atelier.Web/appsettings.json` und lassen sich durch Umgebungsvariablen des Webdienstes
-überschreiben (`__` statt `:`). Die Schalter, die ändern, was eine Person tun kann (Fragen, Text ändern, Nachschlagen,
+überschreiben (`__` statt `:`). Die Schalter, die ändern, was eine Person tun kann (Prüfrunden, Abschluss-Lektorat, Fragen, Text ändern, Nachschlagen,
 Faktenprüfung, Upload-Ticket, „Tell Atelier once“, die MCP-Erweiterungen, das Menü Workshop), stehen mit ihren
 Standardwerten im [Leitfaden für die Administration](docs/14-admin-guide_de.md#funktionen-schalten). Das Nachschlagen nutzt
 `Tavily:Endpoint` und `Tavily:ApiKey`; seine Grenzen stehen im Abschnitt `Research`. Die Einstellungen der entfernten Funktionen
@@ -230,8 +244,10 @@ wenig `Orders:CarefulOutline` und `Orders:CarefulOutlineOverrides` (zweiter Zusa
 
 ### Wie ein Text entsteht: Aufstellungen und Modelle
 
-Es gibt eine Aufstellung, nur im Code definiert: `direct` (Schreiber, Prüfungen ohne Modell, Faktenprüfung, höchstens eine
-Korrektur). Das Modell jeder Rolle kommt beim Start eines Laufs aus der Modellmatrix und dem
+Es gibt zwei Aufstellungen, nur im Code definiert: `reviewed` (ausgeliefert: Berater, Schreiber, mehrere Prüfungen,
+Überarbeitungen, Abschluss-Lektorat; D-093) und `direct` (Schreiber, Prüfungen ohne Modell, Faktenprüfung, höchstens eine
+Korrektur; solange `Review:Mode` `Off` ist). Das Abschluss-Lektorat läuft immer auf Kimi K3.1 Pro über OpenRouter. Das Modell
+jeder anderen Rolle kommt beim Start eines Laufs aus der Modellmatrix und dem
 Live-Modellkatalog (D-066): Claude läuft über `claude-cli`, OpenAI über `codex-cli`. Jeder Lauf speichert einen **Snapshot** seiner
 Aufstellung und seiner Modelle. Administratoren verwalten die Anbieter unter `/crew/providers`; im Menü „Workshop“, das nur die
 Administration sieht, solange `Ui:WorkshopForAdminsOnly` an ist (ausgeliefert), stehen „Runs“ und „Providers“. Teams,
@@ -253,6 +269,10 @@ Aufräumen der Datenbank weg (D-092).
   diese beiden Kommandozeilen-Werkzeuge mit deinen Konten ausführt; die Standard-Aufstellung schreibt mit Claude und prüft die
   Fakten mit einem OpenAI-Modell, deshalb beide anmelden. Ein OpenRouter-Schlüssel allein reicht nicht, um einen Text zu
   schreiben,
+- ein **OpenRouter**-Konto mit Guthaben und einen API-Schlüssel für das Abschluss-Lektorat jedes Textes
+  (`LLM_OPENROUTER_API_KEY`); ohne ihn werden Texte ohne diesen letzten Schritt geliefert, und das Ergebnis sagt es. Stell im
+  OpenRouter-Konto oder in einer Guardrail für diese Modellgruppe „ZDR only“ ein
+  ([Admin-Leitfaden](docs/14-admin-guide_de.md#das-abschluss-lektorat-openrouter)),
 - das .NET-10-SDK für den Passwort-Hash (einmalig; auch auf einem anderen Rechner).
 
 ### Erste Einrichtung
@@ -293,7 +313,7 @@ ATELIER_INTERNAL_API_TOKEN=<zweiter-hex-token>
 # zugleich die öffentliche Adresse der Installation (OAuth- und Upload-Links: https://<your-domain>)
 ATELIER_DOMAIN=<your-domain>
 
-# optional: Schlüssel für den Anbieter OpenRouter
+# Schlüssel für OpenRouter, nötig für das Abschluss-Lektorat jedes Textes; siehe .env.example und Admin-Leitfaden
 LLM_OPENROUTER_API_KEY=
 
 # Tavily Web Search (https://tavily.com) — für das Nachschlagen im Web (Research:Mode, ausgeliefert On).
@@ -398,7 +418,7 @@ curl https://<your-domain>/health
 src/
   Geef.Atelier.Core/           Domain-Entities, Interfaces — keine externen Abhängigkeiten
   Geef.Atelier.Application/    Aufträge, Klärung, Läufe, Konten, Anbieter (Dienste und Regeln)
-  Geef.Atelier.Infrastructure/ EF Core, Npgsql, LLM-Clients, Dateien, Recherche, die Pipeline des Direktwegs (Geef.Sdk)
+  Geef.Atelier.Infrastructure/ EF Core, Npgsql, LLM-Clients, Dateien, Recherche, die Pipelines (Geef.Sdk)
   Geef.Atelier.Web/            Blazor Server, Hintergrunddienste, Endpoints, Host des MCP-Servers
   Geef.Atelier.Mcp/            MCP-Tool-Definitionen (Class Library)
 tests/
@@ -495,5 +515,8 @@ gebaut wurde.
 **Datenbank aufgeräumt (D-092) ✅** Eine Baseline-Migration ersetzt alle früheren; die Tabellen, Spalten und die Erweiterung
 `vector` der entfernten Teile, die alten Testaufträge und der Code, der nur Altdaten las, sind weg. Auf einer nicht umgestellten
 Datenbank startet die Anwendung nicht. Die früheren Einträge oben beschreiben den Stand zu ihrer Zeit.
+
+**Prüfrunden und Abschluss-Lektorat (D-093) ✅** Echte Prüfrunden mit Beratern sind wieder der Standardweg, in einem neuen Entwurf
+mit Annahme nach Beleg, gefolgt von einem Abschluss-Lektorat mit Kimi K3.1 Pro über OpenRouter. Der Direktweg bleibt als Rückweg.
 
 Vollständiger Scope: [docs/01-vision-and-scope.md](docs/01-vision-and-scope_de.md)

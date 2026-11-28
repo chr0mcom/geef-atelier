@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](10-tool-system.md)*
 
-*Letzte Aktualisierung: 2026-11-27 (D-091: Stufe 8d, das Tool-System wurde entfernt; die Seite ist nur noch ein kurzer Hinweis; zuvor 2026-11-24, D-067: Ist-Zustand nach Etappe 0; 2026-06-10, D-060)*
+*Letzte Aktualisierung: 2026-11-28 (D-093: zwei Wege zu schreiben; davor 2026-11-27: D-091: Stufe 8d, das Tool-System wurde entfernt; die Seite ist nur noch ein kurzer Hinweis; zuvor 2026-11-24, D-067: Ist-Zustand nach Etappe 0; 2026-06-10, D-060)*
 
 ---
 
@@ -12,7 +12,7 @@ Werkzeuge) wurde **in Stufe 8d entfernt (D-091)**. Sein MCP-Client war schon in 
 Pfad war nie in die Pipeline eingebaut (D-067).
 
 Eine Werkzeugnutzung durch die Akteure wird durch nichts ersetzt. Der einzige Zugang zum Web ist die Recherche im
-Grounding-Schritt des Direktwegs ([08-crew-system_de.md](08-crew-system_de.md#recherche-im-grounding-schritt-d-074)). Die
+Grounding-Schritt beider Wege zu schreiben (D-074, D-093) ([08-crew-system_de.md](08-crew-system_de.md#recherche-im-grounding-schritt-d-074)). Die
 Datenbanktabellen und die alten Läufe wurden beim Aufräumen der Datenbank entfernt (D-092).
 
 Die frühere Beschreibung steht in der Git-Historie dieser Datei.

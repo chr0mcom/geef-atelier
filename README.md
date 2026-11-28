@@ -4,7 +4,8 @@
 
 **Atelier turns a short request into a finished text** – a letter, an email, an article, a summary, a report. You say what you
 need, add files if you have them, and get the text together with what was checked, what is still open and what was assumed.
-It runs in the browser and from AI assistants such as Claude Code (over MCP). It is built on the open [Geef SDK](https://github.com/chr0mcom/geef).
+Several separate checks read every text, it is improved where they find something worth changing and checked again, and a final
+style edit takes out the typical phrases of AI writing. It runs in the browser and from AI assistants such as Claude Code (over MCP). It is built on the open [Geef SDK](https://github.com/chr0mcom/geef).
 
 ## Version 2: a major update
 
@@ -20,9 +21,10 @@ It runs in the browser and from AI assistants such as Claude Code (over MCP). It
 
 The most important changes:
 
-- **No more crews.** There is one way of writing: your request, at most three questions you can skip, one writer, checks and at
-  most one correction. Templates, profiles, packs, tools, the knowledge base, auto-crew and Template Studio are gone, and there
-  is no choice of a legal, academic or marketing team.
+- **No more crews.** There is one way of writing, the same for everyone: your request, at most three questions you can skip, a
+  plan, one writer, several checks, revisions that are checked again and a final style edit (since D-093; before that, one check
+  with at most one correction). Templates, profiles, packs, tools, the knowledge base, auto-crew and Template Studio are gone, and
+  there is no choice of a legal, academic or marketing team.
 - **New around your request:** files in full text (up to a size limit), research with quotes, an honest report of what was checked,
   **Change something** with versions, and **About me**.
 - **New for AI assistants:** MCP tools built around orders. The old tool names are gone or only answer with their successor.
@@ -36,10 +38,12 @@ The most important changes:
 ```mermaid
 flowchart LR
     A["Request<br/>(+ files)"] --> B["At most 3 short<br/>questions, skippable"]
-    B --> C["Writer: files in full text,<br/>gaps stay in [brackets]"]
-    C --> D["Checks: rules from the request<br/>without AI, fact check, sums in files"]
-    D -- "clear problem: once" --> C
-    D --> E["Text + what was checked<br/>+ open points + assumptions"]
+    B --> P["Plan: what the text<br/>has to meet"]
+    P --> C["Writer: files in full text,<br/>gaps stay in [brackets]"]
+    C --> D["Checks: rules without AI,<br/>facts, your rules and purpose,<br/>a first reader"]
+    D -- "worth changing: revise,<br/>then check again" --> C
+    D --> S["Final style edit,<br/>compared with the checked text"]
+    S --> E["Text + what was checked<br/>+ open points + assumptions"]
 ```
 
 The running application explains itself on two public pages. The **start page** (`/`) says in short what Atelier does, shows a
@@ -69,13 +73,22 @@ Each point names the decision that describes it.
   blind by AI jurors) asking beat merely assuming 9 : 1 (D-068).
 - **Leaves gaps visible.** Guesses about facts the person did not give reach the writer marked as "not given", and the writer is
   asked to leave placeholders; the result lists them under "Fill these in before you send the text" (D-069, D-073).
-- **Says what was checked – and what not.** On the standard way, "What was checked" lists only checks that ran and ends with the sentence that they do
-  not prove the text is right. The fact check points out passages that may not be backed; in the shipped setting it does not
-  change the text (D-073).
+- **Checks, improves and checks again.** A planning step writes down what the text has to meet; separate checks read it; a second
+  advisor decides what to change; the same checks check the new version, and it replaces the earlier one only when they judge it
+  better. At most four versions, with limits on time and model calls (D-093).
+- **Edits the wording at the end.** Every text ends with a style edit by Kimi K3.1 Pro over OpenRouter that takes out filler and
+  typical AI phrases, compared with the checked text; where it changed what the text says, it is not used there. The result says
+  what became of it (D-093).
+- **Says what was checked – and what not.** "What was checked" lists only checks that ran, names the ones that could not be
+  completed and ends with the sentence that they do not prove the text is right. The fact check points out passages that may not be
+  backed; the writer is asked to check each once (D-073, D-093).
 - **One place for every version.** Orders, versions and exports (Word, PDF, Markdown) in the web app and over MCP (D-070, D-075).
 
-Atelier writes every text on this **standard way**, long ones too. There is no second, slower way: the variant "Extra careful" was
-measured against the standard way and removed (second addendum to D-087).
+Atelier writes every text on this **one way**, long ones too. There is no choice between a quick and a thorough way. An
+administrator can switch back to the simpler way with one check and at most one correction (`Review:Mode = Off`). A short text
+usually takes 2 to 10 minutes; a long text with files can take up to about an hour. A small blind comparison on invented tasks
+showed gains where first drafts had factual or length errors and no clear difference on simple tasks; that is not yet proof of a
+general improvement (D-093).
 
 Limits: the text can still be wrong; the fact check can miss things and also flags harmless sentences (D-075); Atelier is not a
 chat; it does not learn from earlier texts (the learning loop was removed, D-091; of a memory only About me with "Tell Atelier
@@ -90,7 +103,7 @@ something", D-078).
 |---|---|
 | [docs/16-version-2.md](docs/16-version-2.md) | **What changed in version 2**, and where to find version 1 |
 | [docs/README.md](docs/README.md) | Index of all documents |
-| [docs/05-decisions-log.md](docs/05-decisions-log.md) | Every design decision and measurement, most recently D-092 (database cleanup) |
+| [docs/05-decisions-log.md](docs/05-decisions-log.md) | Every design decision and measurement, most recently D-093 (review rounds and the final style edit) |
 | [docs/02-architecture.md](docs/02-architecture.md) | Layers, data model, safeguards, switches |
 | [docs/04-mcp-integration.md](docs/04-mcp-integration.md), [docs/09-endpoint-reference.md](docs/09-endpoint-reference.md) | MCP tools and HTTP endpoints in detail |
 
@@ -216,7 +229,7 @@ there is checked against the server by a test); contracts: [docs/04-mcp-integrat
 ## Configuration
 
 Settings live in `src/Geef.Atelier.Web/appsettings.json` and can be overridden by environment variables of the web service (`__` in
-place of `:`). The switches that change what a person can do (questions, changing a text, looking things up, fact check, upload
+place of `:`). The switches that change what a person can do (review rounds, final style edit, questions, changing a text, looking things up, fact check, upload
 ticket, "Tell Atelier once", the MCP extensions, the workshop menu) are listed with their defaults in the
 [guide for administrators](docs/14-admin-guide.md#switching-features). Looking things up uses `Tavily:Endpoint` and
 `Tavily:ApiKey`; its limits are in the `Research` section. The settings of the removed features (`Mcp:LegacyTools`,
@@ -226,7 +239,9 @@ ticket, "Tell Atelier once", the MCP extensions, the workshop menu) are listed w
 
 ### How a text is written: setups and models
 
-There is one setup, defined only in code: `direct` (writer, checks without a model, fact check, at most one correction). The model of each role comes from the model matrix and the live model catalog at the start of a
+There are two setups, defined only in code: `reviewed` (shipped: advisors, writer, several checks, revisions, final style edit;
+D-093) and `direct` (writer, checks without a model, fact check, at most one correction; used while `Review:Mode` is `Off`). The
+final style edit always runs on Kimi K3.1 Pro over OpenRouter. The model of every other role comes from the model matrix and the live model catalog at the start of a
 run (D-066): Claude runs through `claude-cli`, OpenAI through `codex-cli`. Every run stores a **snapshot** of its setup and models.
 Administrators manage providers under `/crew/providers`; in the menu "Workshop", which only administrators see while
 `Ui:WorkshopForAdminsOnly` is on (shipped), you find "Runs" and "Providers". Teams, profile editors and the older review loop were
@@ -246,6 +261,9 @@ removed in stage 8d (D-091); the data from that time went with the database clea
 - accounts for **Claude Code** and **OpenAI Codex**. Atelier writes and checks through the included gateway `cli-proxy`, which
   runs these two command-line tools signed in with your accounts; the standard setup writes with Claude and checks the facts with
   an OpenAI model, so sign in to both. An OpenRouter key alone is not enough to write a text,
+- an **OpenRouter** account with credit and an API key for the final style edit of every text (`LLM_OPENROUTER_API_KEY`); without
+  it, texts are delivered without that last step and the result says so. Turn on "ZDR only" for this model group in the OpenRouter
+  account or in a guardrail ([admin guide](docs/14-admin-guide.md#the-final-style-edit-openrouter)),
 - the .NET 10 SDK for the password hash (once; it may run on another machine).
 
 ### Initial setup
@@ -286,7 +304,7 @@ ATELIER_INTERNAL_API_TOKEN=<second-hex-token>
 # also the public address of the installation (OAuth and upload links: https://<your-domain>)
 ATELIER_DOMAIN=<your-domain>
 
-# optional: key for the OpenRouter provider
+# key for OpenRouter, required for the final style edit of every text; see .env.example and the admin guide
 LLM_OPENROUTER_API_KEY=
 
 # Tavily web search (https://tavily.com) — for looking things up on the web (Research:Mode, shipped On).
@@ -389,7 +407,7 @@ curl https://<your-domain>/health
 src/
   Geef.Atelier.Core/           Domain entities, interfaces — no external dependencies
   Geef.Atelier.Application/    Orders, intake, runs, accounts, providers (services and rules)
-  Geef.Atelier.Infrastructure/ EF Core, Npgsql, LLM clients, files, research, the direct pipeline (Geef.Sdk)
+  Geef.Atelier.Infrastructure/ EF Core, Npgsql, LLM clients, files, research, the pipelines (Geef.Sdk)
   Geef.Atelier.Web/            Blazor Server, background services, endpoints, MCP server host
   Geef.Atelier.Mcp/            MCP tool definitions (class library)
 tests/
@@ -484,5 +502,8 @@ was built at their time.
 **Database cleanup (D-092) ✅** One baseline migration replaces all earlier ones; the tables, columns and the `vector` extension of
 the removed parts, the old test orders and the code that only read old data are gone. The application refuses to start on a database
 that has not been converted. The older entries above describe the state at their time.
+
+**Review rounds and final style edit (D-093) ✅** Real review rounds with advisors are the standard way again, in a new design with
+acceptance on evidence, followed by a final style edit with Kimi K3.1 Pro over OpenRouter. The direct path stays as the way back.
 
 Full scope: [docs/01-vision-and-scope.md](docs/01-vision-and-scope.md)

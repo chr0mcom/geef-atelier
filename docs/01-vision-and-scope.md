@@ -2,14 +2,15 @@
 
 *[Deutsch](01-vision-and-scope_de.md) · **English***
 
-*Last updated: 2026-11-27 (D-091: stage 8d, scope matches the current product: standard way only, no team building, no learning, no knowledge base; before that 2026-11-26: guides per audience and the page "How it works"; D-077; D-068: at most three short questions with click answers before the run, never during it; 22 May 2026, D-054)*
+*Last updated: 2026-11-28 (D-093: review rounds with advisors and a final style edit; before that 2026-11-27: D-091: stage 8d, scope matches the current product: standard way only, no team building, no learning, no knowledge base; before that 2026-11-26: guides per audience and the page "How it works"; D-077; D-068: at most three short questions with click answers before the run, never during it; 22 May 2026, D-054)*
 
 ## Vision
 
 **Geef.Atelier** is a text manufactory: it turns a person's request and files into a finished text and says honestly what was
-checked and what is still open. A request becomes an **order**; at most three short questions come before the start; one
-writing call gets the files in full text; automatic checks and a fact check by another model follow, with at most one
-correction. There is no second, slower way. The guides [12](12-user-guide.md) to [15](15-developer-guide.md) describe the
+checked and what is still open. A request becomes an **order**; at most three short questions come before the start; an advisor
+plans what the text has to meet; one writing call gets the files in full text; several separate checks read the result, it is
+revised where they find something worth changing and checked again, and a final style edit takes out the typical phrases of AI
+writing (D-093). There is one way for everyone, with no choice between quick and thorough. The guides [12](12-user-guide.md) to [15](15-developer-guide.md) describe the
 product for each audience.
 
 The original vision was a machine that composes a crew of AI roles for each piece of work. That way of working, together with
@@ -34,7 +35,7 @@ middleware.
 - Multi-user hosting on a self-owned Docker server: DB-based user management (BCrypt), per-user isolation of orders and runs, admin override via explicit toggles
 - Web UI (Blazor Server) for orders: start page, "My work", order page, "About me"
 - MCP server interface so that AI assistants (Claude Desktop, Claude Code, custom agents) can place orders and fetch results, with a static bearer token or the self-hosted OAuth 2.1
-- LLM providers: the command-line tools Claude Code and Codex, signed in with own accounts, through a local proxy; further OpenAI-compatible providers such as OpenRouter exist, but writing runs through the proxy (D-066). The checks deliberately run on other models than the writer
+- LLM providers: the command-line tools Claude Code and Codex, signed in with own accounts, through a local proxy; further OpenAI-compatible providers such as OpenRouter exist, but writing and checking run through the proxy (D-066); the final style edit runs over OpenRouter (D-093). The checks deliberately run on other models than the writer
 - Files as sources: upload of PDF, Word, Markdown or plain text, also through an upload ticket from an AI assistant; the writer gets them in full text
 - Web research for orders without files, where switched on (Tavily), shown as passages of other websites, not as checked facts
 - Fire-and-forget workflow: place an order, check later, fetch the result. **Before** the writing, at most three short questions with ready-made answers to click are allowed, always skippable (D-068); no intervention while the text is written

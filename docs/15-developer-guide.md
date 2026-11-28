@@ -2,18 +2,20 @@
 
 *[Deutsch](15-developer-guide_de.md) · **English***
 
-*Last updated: 2026-11-27 (D-092: one baseline migration and the start guard; second addendum to D-087: one setup, "Extra careful" removed; D-091: stage 8d, one pipeline assembler, ten MCP tools and five stubs, old data and later database cleanup; before that research on for everyone and its guards, addendum to D-074; About me on the result, D-083)*
+*Last updated: 2026-11-28 (D-093: review rounds with advisors and the final style edit as the shipped way, direct path as the way back; before that 2026-11-27: D-092: one baseline migration and the start guard; second addendum to D-087: one setup, "Extra careful" removed; D-091: stage 8d, one pipeline assembler, ten MCP tools and five stubs, old data and later database cleanup; before that research on for everyone and its guards, addendum to D-074; About me on the result, D-083)*
 
 This guide is for developers and for people who host Atelier. It gives the map of the current system and points to the detailed
 documents. Setup commands are in the [README](../README.md); the reasons behind every rule are in the
-[decisions log](05-decisions-log.md) (most recently D-092, database cleanup).
+[decisions log](05-decisions-log.md) (most recently D-093, review rounds and the final style edit).
 
 ## The system in one picture
 
 Since the rebuild of November 2026 (D-068), the unit a person sees is the **order**. Runs stay underneath as the technical record
-(one run per version). The default way to write is the **direct path**: clarify, look things up (`Research:Mode`, shipped `On`), one writing call
-with the files in full text, checks, at most one correction. It is the only way of writing; the older loop of reviewers and everything only it
-used were removed in stage 8d (D-091).
+(one run per version). The shipped way to write is the **path with review rounds** (`reviewed`, D-093): clarify, look things up
+(`Research:Mode`, shipped `On`), a planning advisor, one writing call with the files in full text, several checks, revisions that
+the same checks check again, and a final style edit over OpenRouter. The **direct path** (one writing call, checks, at most one
+correction) is the way back (`Review:Mode = Off`). The older loop of reviewers and everything only it used were removed in stage
+8d (D-091); today's loop is a new design.
 
 ```mermaid
 flowchart TB
@@ -29,12 +31,14 @@ flowchart TB
     IW -->|"no questions"| R["Run (Pending)"]
     OS -->|"no clarification"| R
     R --> O["RunOrchestratorService"]
-    O --> PA["IPipelineAssemblerSelector<br/>DirectPipelineAssembler (the only one)"]
-    PA --> G["OrderGroundingStep<br/>files in full text, research W1, brief"]
-    G --> X["Writer (document mode,<br/>failover only to<br/>the same model)"]
-    X --> C["DeterministicChecksReviewer<br/>SourceFactCheckReviewer"]
-    C -->|"blocking, once"| X
-    C --> REP["RunReport (Runs.ReportJson)"]
+    O --> PA["IPipelineAssemblerSelector<br/>ReviewedPipelineAssembler (shipped)<br/>DirectPipelineAssembler (way back)"]
+    PA --> G["grounding<br/>files in full text, research W1, brief"]
+    G --> AD["planning advisor (reviewed)"]
+    AD --> X["Writer (document mode,<br/>failover only to<br/>the same model)"]
+    X --> C["checks; reviewed: facts, rules,<br/>first reader and code"]
+    C -->|"revise or repair, checked again<br/>(direct: at most one correction)"| X
+    C --> S["final style edit (reviewed)<br/>guard + fidelity"]
+    S --> REP["RunReport (Runs.ReportJson)"]
     REP --> RES["OrderCheckLines / OrderResultRules<br/>same sentences for web and MCP"]
 ```
 
@@ -45,6 +49,8 @@ flowchart TB
 | Orders, states, versions | `Application/Orders/OrderService.cs`, `Core/Domain/Orders/OrderStateResolver.cs` |
 | Questions before the start | `Infrastructure/Intake/LlmClarifier.cs`, `Core/Domain/Intake/QuestionGate.cs`, `Application/Intake/OrderIntakeService.cs` |
 | Files | `Infrastructure/Sources/SourceIntakeService.cs` (extraction in a child process), `Infrastructure/Sources/UploadTicketService.cs` |
+| Review rounds | `Infrastructure/Pipeline/Review/` (assembler in `Review/Assembly/`), rules without a model in `Core/Domain/Review/`, switches `ReviewOptions`, `StylePassOptions` |
+| Final style edit | `Infrastructure/Pipeline/Review/Style/` (prompt `lektorat.de.md`, hash-checked), client `llm-style` in `Infrastructure/Llm/` |
 | Direct path | `Infrastructure/Pipeline/Assembly/DirectPipelineAssembler.cs`, `Infrastructure/Pipeline/Direct/` |
 | The setup and models | `Core/Domain/Crew/SystemCrew.cs`, `Core/Domain/Crew/Models/ModelMatrix.cs`, `Application/Crew/Models/ModelAssignmentService.cs`, `Infrastructure/Crew/ModelCatalog.cs` |
 | Running runs | `Web/Services/RunOrchestratorService.cs` |
@@ -60,15 +66,16 @@ flowchart TB
 
 All paths are below `src/Geef.Atelier.*`.
 
-## One way of writing, one setup
+## Two setups in code
 
-`SystemCrew` holds one setup that exists only in code: `direct` (writer, `DeterministicChecksReviewer`, `SourceFactCheckReviewer`,
-at most one correction). Every LLM role carries a `ModelSlot`; the concrete model is assigned per run from `ModelMatrix` and the
+`SystemCrew` holds two setups that exist only in code: `reviewed` (shipped, [08-crew-system.md](08-crew-system.md#setup-reviewed-review-rounds-d-093))
+and `direct` (writer, `DeterministicChecksReviewer`, `SourceFactCheckReviewer`, at most one correction). Every LLM role carries a `ModelSlot`; the concrete model is assigned per run from `ModelMatrix` and the
 live catalog (D-066) and frozen in the run's snapshot. The grounding of a run is only `OrderGroundingStep` (the order's files and,
 if looked up, the passages) plus the web research (`OrderResearchService` with the Tavily client; `Research:*`, `Tavily:Endpoint`,
 `Tavily:ApiKey`). A start without a search key logs a warning, and research then ends without a search.
 
-`PipelineAssemblerSelector` asks the registered assemblers; the only production one, `DirectPipelineAssembler`, accepts `direct`.
+`PipelineAssemblerSelector` asks the registered assemblers: `ReviewedPipelineAssembler` accepts `reviewed`,
+`DirectPipelineAssembler` accepts `direct`.
 A run none accepts fails with "This task was set up in a way this version cannot run. Please start it again."
 
 ## MCP tools
@@ -116,6 +123,12 @@ When you add a switch that changes what a person can do, add it to `HowItWorksFe
   only the HTTP counterparts (D-067). Every new pipeline path gets a test here.
 - **Browser:** Playwright tests in `tests/Geef.Atelier.Tests/Web/E2E` (`WebTestHost`); with `ATELIER_SCREENSHOT_DIR` some of them
   store screenshots.
+- **Review rounds:** the rules in `Core/Domain/Review` are pure and tested without a model, among them a simulation of the
+  acceptance rule, a termination test and the time budget (`RunTimeBudgetTests`: no run with the shipped limits passes the run time
+  limit). The end-to-end host runs the shipped switches; tests of the direct path switch the rounds off with
+  `AtelierEndToEndHost.DirectPath()`, so the way back stays covered.
+- **Operation scripts:** `cli-proxy/tests` tests the smoke, watch and self-update scripts against fakes;
+  `OperationScriptQueryTests` runs their database queries against the migrated schema.
 - **Measuring tools:** `tools/Eval` (blind pairwise comparison), `tools/IntakeEval` (clarifier), `tools/FactCheckEval` (fact check),
   `tools/ResearchEval` (research). Changing the prompt or schema of the clarifier, the fact check or the passage picker makes the
   stored measurement invalid; for the clarifier and the fact check, tests with input hashes turn red until it is measured again.

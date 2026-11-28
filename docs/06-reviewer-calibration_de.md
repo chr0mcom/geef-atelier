@@ -2,7 +2,7 @@
 
 *[English](06-reviewer-calibration.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-27 (D-091: Stufe 8d, die Prüfschleife, für die dieser Standard geschrieben wurde, ist entfernt; Abschnitte als historisch markiert, Abschnitt zur Convergence aktualisiert; zuvor 2026-05-24, D-058: Pflicht-Findings-Regel ergänzt; Tool-Call-Retry im cli-proxy)*
+*Letzte Aktualisierung: 2026-11-28 (D-093: Prüfrunden gibt es wieder, mit eigenen Regeln; davor 2026-11-27: D-091: Stufe 8d, die Prüfschleife, für die dieser Standard geschrieben wurde, ist entfernt; Abschnitte als historisch markiert, Abschnitt zur Convergence aktualisiert; zuvor 2026-05-24, D-058: Pflicht-Findings-Regel ergänzt; Tool-Call-Retry im cli-proxy)*
 
 Dieses Dokument beschreibt den **Atelier-Standard für Reviewer-Severity** und die **Convergence-Policy-Strategie**.
 
@@ -11,6 +11,14 @@ Dieses Dokument beschreibt den **Atelier-Standard für Reviewer-Severity** und d
 > hinzuzufügen, sind unten **historisch**. Die Prüfer des Direktwegs beschreibt
 > [08-crew-system_de.md](08-crew-system_de.md#vorlage-direct-zwei-prüfer-d-073); dort legt der Code den Schweregrad eines
 > Befunds fest, und nur `Error` oder höher blockiert.
+
+> **Prüfrunden seit D-093.** Der ausgelieferte Weg hat wieder Prüfrunden, mit einer neuen Kalibrierung, die auf die Fehler der
+> alten antwortet: Keine Prüfung muss etwas finden; was blockiert, entscheidet der Code anhand des vor dem Schreiben
+> festgelegten Maßstabs (`Blocking` nur für durchgefallene Prüfungen ohne Modell und für ein ausdrücklich verlangtes Kriterium mit
+> Zitat oder benannter Lücke, die der Code prüfen kann; alles andere ist ein `Hint` oder, wenn sein Zitat nicht zu finden ist,
+> `Unverified` und geht an niemanden); eine ausgefallene Prüfung ist nie ein Befund; und eine neue Fassung wird nach Beleg
+> angenommen. Regeln: [D-093](05-decisions-log_de.md),
+> [08-crew-system_de.md](08-crew-system_de.md#aufstellung-reviewed-prüfrunden-d-093).
 
 ## Severity-Taxonomie (Atelier-Standard)
 
@@ -69,7 +77,7 @@ Die Policy wird via `ConvergenceOptions` (`src/Geef.Atelier.Infrastructure/Confi
 | `DetectRegression` | true | false |
 | `StagnationThreshold` | 3 | 2 |
 
-Jeder Lauf schreibt also einmal und korrigiert höchstens einmal. Was ein Lauf ausliefert, der nicht konvergiert, beschreibt
+Jeder Lauf von `direct` schreibt also einmal und korrigiert höchstens einmal; `reviewed` hat eigene Abbruchregeln (D-093). Was ein Lauf ausliefert, der nicht konvergiert, beschreibt
 [08-crew-system_de.md](08-crew-system_de.md#konvergenz-und-auslieferung).
 
 ### Begründung: AbortOnCritical=false als Default
@@ -81,7 +89,7 @@ D-025 dokumentiert die Entscheidungspunkte hinter dieser Kalibrierung.
 ## Neue Reviewer hinzufügen
 
 *In Stufe 8d entfernt (D-091).* Es gibt keine Reviewer-Profile in der Datenbank und keine Seiten, um welche anzulegen. Die
-Prüfungen des Direktwegs sind Profile in `SystemCrew`, deren Implementierungen `DirectPipelineAssembler` einsetzt; eine neue
+Prüfungen beider Aufstellungen sind Profile in `SystemCrew`, deren Implementierungen die Assembler einsetzen; eine neue
 Prüfung braucht Code.
 
 ## Learning-Evaluation-Crew — strenge Kalibrierung (D-054)

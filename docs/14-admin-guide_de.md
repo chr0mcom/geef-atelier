@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](14-admin-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-27 („Extra careful“ samt Schalter entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, Werkstatt-Editoren, ältere Prüfschleife und ältere MCP-Werkzeuge samt Schaltern entfernt; davor `Orders:TellOnce = On`, Zusatz zu D-083; `Research:Mode = On`, Zusatz zu D-074)*
+*Letzte Aktualisierung: 2026-11-28 (Prüfrunden und Abschluss-Lektorat samt Schaltern, OpenRouter als Voraussetzung, D-093; davor 2026-11-27: „Extra careful“ samt Schalter entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, Werkstatt-Editoren, ältere Prüfschleife und ältere MCP-Werkzeuge samt Schaltern entfernt; davor `Orders:TellOnce = On`, Zusatz zu D-083; `Research:Mode = On`, Zusatz zu D-074)*
 
 Dieser Leitfaden ist für die Administration: Menschen, die Konten anlegen, entscheiden, welche Funktionen an sind, und sich um die
 Anbieter kümmern. Installation und Betrieb beschreiben der [Leitfaden für Entwicklung und Betrieb](15-developer-guide_de.md)
@@ -25,14 +25,16 @@ Person, der der Auftrag gehört, D-075). Exportieren und anhalten kann sie ihn.
 
 ## Funktionen schalten
 
-Funktionen, die nicht für alle gedacht sind, haben einen Schalter. Ein Schalter gilt für alle und kann bei dreien zuerst für
-einzelne Personen gesetzt werden (Ausnahme je Benutzername). Für Fragen, Text ändern, Nachschlagen, Faktenprüfung, Dateien aus
-einem Assistenten und „Tell Atelier once“ liest die Seite **How it works** (`/how-it-works`) dieselben Einstellungen und dieselben
+Funktionen, die nicht für alle gedacht sind, haben einen Schalter. Ein Schalter gilt für alle und kann bei vieren zuerst für
+einzelne Personen gesetzt werden (Ausnahme je Benutzername). Für Prüfrunden, Abschluss-Lektorat, Fragen, Text ändern,
+Nachschlagen, Faktenprüfung, Dateien aus einem Assistenten und „Tell Atelier once“ liest die Seite **How it works** (`/how-it-works`) dieselben Einstellungen und dieselben
 Ausnahmen; sie zeigt davon also nichts als verfügbar, was die betrachtende Person nicht bekommt, und muss beim Einschalten nicht
 geändert werden.
 
 | Funktion | Einstellung | Standard im Code | Ausgeliefert in `appsettings.json` | Ausnahme je Person |
 |---|---|---|---|---|
+| Mehrere Prüfungen, Überarbeiten und erneutes Prüfen, mit Beratern (D-093) | `Review:Mode` (`Off`, `On`) | `On` | `On` (D-093) | `Review:ModeOverrides:<user>` |
+| Abschluss-Lektorat jedes Textes mit Prüfrunden (D-093) | `StylePass:Mode` (`Off`, `On`) | `On` | `On` (D-093) | – |
 | Fragen vor dem Start | `Orders:IntakeMode` (`Off`, `Shadow`, `On`) | `Shadow` | `On` (D-072) | – |
 | Fertigen Text ändern | `Orders:Revise` (`Off`, `On`) | `Off` | `On` (D-078) | `Orders:ReviseOverrides:<user>` |
 | Im Web nachschlagen | `Research:Mode` (`Off`, `On`) | `Off` | `On` (Zusatz zu D-074) | `Research:ModeOverrides:<user>` |
@@ -45,8 +47,17 @@ geändert werden.
 
 Was die Werte bedeuten:
 
-- **Faktenprüfung:** `Off` ruft nichts auf; `Shadow` prüft und speichert, zeigt nichts; `Report` prüft und zeigt, ändert den Text
-  nie; `On` darf zusätzlich einmal korrigieren (D-073). Einen Modus, den sie nicht kennt, beschreibt die Seite How it works als
+- **Prüfrunden:** Mit `On` (ausgeliefert und Vorgabe) geht jeder neue Auftrag den Weg mit einem Plan, mehreren getrennten
+  Prüfungen, Überarbeitungen, die erneut geprüft werden, und dem Abschluss-Lektorat. Mit `Off` gehen neue Aufträge den einfacheren
+  Weg mit einem Schreibaufruf und höchstens einer Korrektur; ein Text, dessen Schreiben schon eingereiht ist, behält seinen Weg.
+  Die Grenzen (`Review:MaxVersions` 4, `Review:MaxModelCalls` 28, `Review:RunTimeLimit` 55 Minuten und weitere unter `Review:*`)
+  werden beim Start geprüft; ein unbrauchbarer Wert verhindert den Start. Ein Auftrag dauert meist einige Minuten und braucht 7 bis
+  etwa 20 Modellaufrufe.
+
+- **Faktenprüfung:** `Off` ruft nichts auf; `Shadow` prüft und speichert, zeigt nichts; `Report` prüft und zeigt; bei `On`
+  blockiert ein Teil der Funde (D-073). Mit Prüfrunden geht bei `Report` jede gemeldete Stelle einmal an den Schreiber, der sie
+  stehen lässt, wenn Auftrag oder Dateien sie decken, und sie sonst streicht oder eine Lücke lässt (D-093); ohne Prüfrunden ändert
+  `Report` den Text nie, und `On` darf einmal korrigieren. Einen Modus, den sie nicht kennt, beschreibt die Seite How it works als
   „meldet“ („points things out“).
 - **Recherche** braucht die Fragen (`Orders:IntakeMode = On`), weil ihre Suchthemen aus dem Lesen des Auftrags stammen. Sie läuft
   nie, wenn der Auftrag Dateien hat, und nur für die erste Version (D-074). Tagesgrenzen: `Research:DailyOrderCap`,
@@ -90,6 +101,30 @@ flowchart LR
     X --> H
 ```
 
+## Das Abschluss-Lektorat (OpenRouter)
+
+Jeder Text mit Prüfrunden endet mit einem Lektorat durch das Modell Kimi K3.1 Pro über OpenRouter (D-093). Kein anderes Modell
+springt dafür ein.
+
+- **Für diesen letzten Schritt ist ein OpenRouter-Schlüssel nötig.** Setz `LLM_OPENROUTER_API_KEY` (siehe `.env.example`). Ohne
+  Schlüssel werden Texte ohne das Lektorat geliefert, und das Ergebnis sagt es; beim Start steht eine Warnung im Log.
+- **Stell im OpenRouter-Konto „ZDR only“ ein.** Atelier sendet mit jeder Anfrage `zdr: true` und `data_collection: deny` und lässt
+  nur die Anbieter aus `StylePass:Providers` zu. Die Angabe in der Anfrage allein schließt Endpunkte mit Sicherheitsaufbewahrung
+  nicht aus. Wir empfehlen, für diese Modellgruppe im OpenRouter-Konto oder in einer Guardrail für den Schlüssel „ZDR only“
+  einzuschalten und an einer echten Anfrage zu prüfen, dass der Anbieter, der geantwortet hat, in OpenRouters Liste der Anbieter
+  ohne Datenspeicherung steht.
+- **Guthaben:** OpenRouter rechnet jede Anfrage ab. Ist das Guthaben aufgebraucht, werden Texte ohne das Lektorat geliefert, jedes
+  Ergebnis sagt, dass der Dienst kein Guthaben mehr hat, der Lauf bekommt die Warnung `style.no_credit`, und
+  `scripts/atelier-watch.sh` meldet es schon beim ersten solchen Lauf ([Betriebsanleitung](ops/atelier-watch.md)). Füll das
+  Guthaben auf; der Alarm endet mit dem nächsten Lauf, der das Lektorat ausführt. Ein Text, dem nur das Lektorat fehlt, kann es auf
+  seiner Auftragsseite nachträglich bekommen.
+- **Was gesendet wird:** der fertige Text, die Textsorte, feste Zusatzauflagen (etwa eine Länge, Pflichtwörter und Passagen, die
+  wörtlich bleiben müssen) und beim zweiten Versuch kurze Zeilen dazu, was schiefging; darunter kann ein vom Planungsschritt
+  formulierter Satz sein. Auftrag, Antworten, About-me-Angaben und Dateien werden in diesem Schritt nicht gesendet. Die
+  Datenschutzseite sagt das; prüf, dass dein eigener Datenschutztext unter Site settings dem nicht widerspricht.
+- **Rückweg:** `StylePass__Mode=Off` lässt das Lektorat weg und sagt das; `Review__Mode=Off` geht zurück zum Weg ohne Prüfrunden.
+  Prüf vor jeder Änderung, dass kein Auftrag wartet oder geschrieben wird und das Gateway gesund ist.
+
 ## Konten und KI-Assistenten
 
 - Der erste Administrator kommt aus `ATELIER_USER` und `ATELIER_PASSWORD_HASH` und wird beim Start angelegt oder abgeglichen.
@@ -107,8 +142,9 @@ Rollenbeschreibungen bearbeitest du nicht; diese Editoren wurden in Stufe 8d ent
   (D-066). Claude läuft über das CLI-Gateway als `claude-cli`, OpenAI als `codex-cli`.
 - **Anbieter** (`/crew/providers`, nur Administration): Die HTTP-Anbieter kommen mit dem System und sind nur lesbar; einen
   CLI-Anbieter kannst du hinzufügen.
-- **Läufe** (`/runs`): Jede Version eines Auftrags ist ein Lauf. Die Lauf-Seite zeigt Aufstellung, Runden, Befunde, Tokens und Kosten.
-  Einen gescheiterten oder abgebrochenen Lauf des Standardwegs kann man dort fortsetzen („Resume“).
+- **Läufe** (`/runs`): Jede Version eines Auftrags ist ein Lauf. Die Lauf-Seite zeigt Aufstellung, Runden mit ihren
+  Entscheidungen und Gründen, Befunde, Tokens und Kosten, auch die der Berater. Einen gescheiterten oder abgebrochenen Lauf kann
+  man dort fortsetzen („Resume“); fehlt einem Lauf nur das Abschluss-Lektorat, bietet die Seite an, nur diesen Schritt nachzuholen.
 
 ## Datenbank
 
@@ -119,6 +155,10 @@ Baseline angleichen. Für den Rückweg auf ein Image von vor D-092 diese Sicheru
 
 ## Worauf achten
 
+- `scripts/atelier-watch.sh` meldet, wenn Lektorat, Planung oder eine Prüfung bei drei Läufen in Folge ausfallen, wenn das Lektorat
+  dreimal den Text unverändert zurückgibt, und sofort, wenn es kein Guthaben hatte.
+- Nach einem Deploy stellt `scripts/atelier-smoke.sh` einen echten Auftrag und besteht nur, wenn Prüfungen und Lektorat gelaufen
+  sind.
 - Der Faktenprüfer meldet auch harmlose Sätze (Schlussformeln, Unterschriften) und kann etwas übersehen (D-075). Sag den Leuten,
   dass sie die offenen Punkte lesen sollen, statt einer kurzen Liste zu vertrauen.
 - Eine Änderung am Prompt des Klärers oder des Faktenprüfers macht die gespeicherten Messungen ungültig (D-072, D-073); solche
