@@ -45,7 +45,7 @@
                 <h3 class="name">It writes</h3>
                 @if (Features.Reviewed)
                 {
-                    <p class="copy" data-testid="landing-step-plan">First, another AI works out what your text has to meet. Then an AI writer drafts the whole text from what you gave it, including your files. Where a fact is missing, it is asked to leave a gap instead of making something up.</p>
+                    <p class="copy" data-testid="landing-step-plan">An AI works out what your text has to meet. Then a writer AI drafts it from what you gave, including your files. Where a fact is missing, it is asked to leave a gap.</p>
                 }
                 else
                 {
@@ -64,7 +64,7 @@
                 <h3 class="name">@(Features.Reviewed ? "It checks and improves" : "It checks")</h3>
                 @if (Features.Reviewed)
                 {
-                    <p class="copy" data-testid="landing-step-checks">Several separate checks read the text: automatic ones without AI, and AIs that compare it with what you asked for and read it as its reader would. If something needs work, the writer improves the text and it is checked again, in at most @Features.MaxReviewVersions versions.</p>
+                    <p class="copy" data-testid="landing-step-checks">Several separate checks read the text. If something needs work, the writer improves it and it is checked again, in at most @Features.MaxReviewVersions versions.</p>
                 }
                 else
                 {
@@ -83,7 +83,7 @@
                     <span class="ord" aria-hidden="true">@Number("polish")</span>
                     <div class="ico" aria-hidden="true"><LandingIllustrations Name="PhaseExecution" /></div>
                     <h3 class="name">It edits the wording</h3>
-                    <p class="copy">At the end, one more AI edits the wording to take out stock phrases. It may reword any passage. The edit is compared with the checked text; where the comparison finds that it changed what the text says, that edit is not used. If this step cannot be done, you get the checked text, and the result says so.</p>
+                    <p class="copy">One more AI takes out stock phrases and may reword any passage. Where a comparison finds that this changed what the text says, that edit is not used. If the step cannot be done, the result says so.</p>
                     <p class="pip-row"><span class="pip" aria-hidden="true"></span>Compared with the checked text</p>
                 </li>
             }
@@ -132,7 +132,7 @@
 
     string? FactCheckSentence => Features.FactCheck switch
     {
-        FactCheckOffer.MayFixOnce or FactCheckOffer.ReportsOnly when Features.Reviewed => "One of the checks compares the facts in the text with what you gave. What may not be backed can go back to the writer to look at; what is still open is shown to you.",
+        FactCheckOffer.MayFixOnce or FactCheckOffer.ReportsOnly when Features.Reviewed => "One check compares the facts with what you gave. What may not be backed can go back to the writer; what stays open is shown to you.",
         FactCheckOffer.MayFixOnce => "Another AI compares the facts in the text with what you gave and points out what may not be backed. For some of it the writer gets one more try; the rest is shown to you.",
         FactCheckOffer.ReportsOnly => "Another AI compares the facts in the text with what you gave and points out what may not be backed. It does not change the text.",
         _ => null,
