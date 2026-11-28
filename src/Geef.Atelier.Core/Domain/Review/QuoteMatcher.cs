@@ -10,7 +10,10 @@ namespace Geef.Atelier.Core.Domain.Review;
 /// </summary>
 public sealed record QuoteHit(bool Found, string? Excerpt, int ParagraphIndex, bool Exact);
 
-/// <summary>Finds quotes of models in a text, tolerant of inline markup and ellipses.</summary>
+/// <summary>
+/// Finds quotes of models in a text, tolerant of inline markup and ellipses. A passage found only approximately counts only when it
+/// holds the same digit sequences in the same order as the quote, so that a long quote with a wrong figure is never taken as proof.
+/// </summary>
 public static partial class QuoteMatcher
 {
     /// <summary>Longest quote that is looked up; models quote at most a few sentences.</summary>
@@ -177,12 +180,21 @@ public static partial class QuoteMatcher
                 start--;
             while (end < haystack.Text.Length && char.IsLetterOrDigit(haystack.Text[end - 1]) && char.IsLetterOrDigit(haystack.Text[end]))
                 end++;
+            if (match.Kind == QuoteMatchKind.Approximate && !SameDigits(needle, haystack.Text[start..end]))
+                continue;
             var range = haystack.OriginalRange(start, end - start);
             if (range.End > range.Start)
                 return Result(text, [range], false);
         }
         return (NotFound, []);
     }
+
+    private static bool SameDigits(string quote, string located) => DigitRuns(quote).SequenceEqual(DigitRuns(located), StringComparer.Ordinal);
+
+    private static IEnumerable<string> DigitRuns(string value) => DigitRun().Matches(QuoteVerifier.Normalize(value)).Select(m => m.Value);
+
+    [GeneratedRegex(@"\d+", RegexOptions.CultureInvariant)]
+    private static partial Regex DigitRun();
 
     private static int Words(string value) =>
         value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Count(w => w.Any(char.IsLetterOrDigit));

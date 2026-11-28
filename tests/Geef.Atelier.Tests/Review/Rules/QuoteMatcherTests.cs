@@ -132,6 +132,19 @@ public sealed class QuoteMatcherTests
         Assert.Equal(3, hit.ParagraphIndex);
     }
 
+    [Theory]
+    [InlineData("The harbour office charges 45 euros for every mooring in the northern basin each calendar month", true)]
+    [InlineData("The harbour office charges 45 euros for each mooring in the northern basin each calendar month", true)]
+    [InlineData("The harbour office charges 54 euros for each mooring in the northern basin each calendar month", false)]
+    [InlineData("The harbour office charges euros for each mooring in the northern basin every single calendar month", false)]
+    [InlineData("The harbour office charges 45 euros for each 2 moorings in the northern basin each calendar month", false)]
+    public void An_approximate_match_needs_the_same_figures_as_the_passage(string quote, bool found)
+    {
+        const string text = "The harbour office charges 45 euros for every mooring in the northern basin each calendar month.";
+
+        Assert.Equal(found, QuoteMatcher.Locate(text, quote).Found);
+    }
+
     [Fact]
     public void An_invented_quote_is_not_found() =>
         Assert.False(QuoteMatcher.Locate(Text, "Bei Regen findet das Fest im großen Saal der Schule statt").Found);
