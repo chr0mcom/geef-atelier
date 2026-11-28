@@ -22,6 +22,10 @@ internal sealed class LlmTrafficRecorder
     public IReadOnlyList<RecordedLlmCall> CallsFor(LlmRole role) =>
         Calls.Where(c => c.Role == role).ToList();
 
+    /// <summary>All calls sent through the named HTTP client <paramref name="clientName"/> in arrival order.</summary>
+    public IReadOnlyList<RecordedLlmCall> CallsOn(string clientName) =>
+        Calls.Where(c => c.ClientName == clientName).ToList();
+
     /// <summary>The full prompt text of every executor call.</summary>
     public IReadOnlyList<string> ExecutorPrompts() =>
         CallsFor(LlmRole.Executor).Select(c => c.PromptText).ToList();
@@ -37,7 +41,9 @@ internal sealed class LlmTrafficRecorder
         foreach (var call in Calls)
         {
             sb.Append('#').Append(call.Index).Append(' ').Append(call.Role)
+              .Append(" client=").Append(call.ClientName)
               .Append(" model=").Append(call.Model ?? "-")
+              .Append(" schema=").Append(call.SchemaName ?? "-")
               .Append(" docMode=").Append(call.DocumentMode)
               .Append(" promptChars=").Append(call.PromptText.Length)
               .Append(" contextChars=").Append(call.ContextDocument?.Length ?? 0)
