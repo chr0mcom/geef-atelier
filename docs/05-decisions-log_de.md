@@ -4149,22 +4149,34 @@ einem Protokoll je Lauf):
    weitergegeben. Keine Prüfung muss etwas finden. Eine ausgefallene Prüfung ist nie ein Befund.
 4. **Redaktionsberater** (nur wenn etwas zu ändern ist): macht aus den Punkten einen Plan (was ändern, was behalten, welche
    Hinweise weglassen und warum). Blockierende Punkte kann er nicht verwerfen; hält er einen für falsch, wird daraus „erst prüfen
-   und stehen lassen, wenn er schon erfüllt ist“. Faktenpunkte der Faktenprüfung im Modus `Report` gehen je einmal an den
-   Schreiber, mit dem Auftrag, eine durch Auftrag oder Dateien gedeckte Passage stehen zu lassen und sonst die Angabe zu streichen
-   oder einen Platzhalter zu setzen.
+   und stehen lassen, wenn er schon erfüllt ist“. Im Modus `Report` gehen die Faktenpunkte, die der Faktenfilter als sicher
+   einstuft, je einmal an den Schreiber, gleich was die Redaktion sagt, mit dem Auftrag, eine durch Auftrag oder Dateien gedeckte
+   Passage stehen zu lassen und sonst die Angabe zu streichen oder einen Platzhalter zu setzen. Die übrigen Faktenpunkte sind
+   Hinweise, die die Redaktion mit Begründung weglassen kann.
 5. **Überarbeitung oder gezielte Reparatur**, danach **Nachprüfung durch dieselben Prüfungen** („behoben“, „steht noch“ oder neu).
    Ein neuer Punkt zählt nur dann gegen die neue Fassung, wenn seine Passage geändert wurde.
 6. **Annahme nach Beleg (Regel E1b).** Eine Fassung, die einen großen Teil des Textes verloren hat, obwohl niemand eine Kürzung
-   verlangte, wird abgelehnt. Streng und je Punkt zählt nur Nachprüfbares: Eine Prüfung ohne Modell, die vorher besser war und
+   verlangte, wird abgelehnt; Sätze mit einem Punkt, den der Schreiber streichen sollte, zählen nicht als verloren. Hat die
+   Faktenprüfung oder die Vorgabenprüfung die beste Fassung beantwortet und die neue nicht, lässt sich die neue nicht beurteilen,
+   und sie ersetzt die beste nicht. Streng und je Punkt zählt nur Nachprüfbares: Eine Prüfung ohne Modell, die vorher besser war und
    jetzt nicht besteht, oder ein verlangtes Kriterium, das die beste Fassung erfüllt und die neue bricht, führt zu einer gezielten
-   Reparatur. Fakten werden **insgesamt** verglichen: Erst mehr Faktenpunkte als in der besten Fassung führen zu einer Reparatur.
-   Sonst wird die neue Fassung angenommen, wenn die Summe aus nicht bestandenen Prüfungen, gebrochenen Kriterien, übrigen
-   blockierenden Punkten und Faktenpunkten sinkt, oder gleich bleibt, während mindestens ein früherer Punkt als behoben bestätigt
-   ist und in geänderten Passagen kein neues ernstes Problem steht. Ausgeliefert wird immer die beste Fassung.
-   **Warum die strengere erste Regel falsch war:** Sie wertete jeden neuen Faktenpunkt in einer geänderten Passage als „schlechter“.
-   Die Faktenprüfung findet in fast jeder umgeschriebenen Passage irgendeine neue Kleinigkeit; mit echten Modellen wurden deshalb
-   deutlich bessere Fassungen verworfen und eine erste Fassung mit Erfindungen ausgeliefert. Eine Regel, die einzelne neue Punkte
-   statt des Gesamtergebnisses bewertet, lässt das Rauschen der Prüfer entscheiden.
+   Reparatur. Das folgt dem Urteil zum Kriterium, auch wenn die Meldung des Verstoßes nichts zitiert oder nur sinngemäß. Alles
+   andere wird **insgesamt gewogen**: Jede Fassung bekommt über alle ihre Befunde einen Wert, mit 3 für jede nicht bestandene Prüfung
+   und jedes verletzte verlangte Kriterium, 2 für jeden anderen offenen blockierenden Punkt und 1 für jeden Faktenpunkt. Ein
+   niedrigerer Wert wird angenommen; die neuen Punkte bleiben offen und gehen in die nächste Überarbeitung. Ein höherer Wert führt
+   zu einer Reparatur, wenn die Fassung eine Prüfung oder ein Kriterium behoben oder einen Punkt erledigt hat, und sonst zur
+   Ablehnung. Bei gleichem Wert wird nur angenommen, wenn mindestens ein früherer Punkt als erledigt bestätigt ist, in geänderten
+   Passagen kein neues ernstes Problem steht und es nicht mehr Faktenpunkte sind als vorher. Ausgeliefert wird immer die nach diesen
+   Regeln beste Fassung. Je Linie gibt es höchstens eine Reparatur und keine über die Grenze der Fassungen hinaus; ist keine mehr
+   möglich, wird die Fassung abgelehnt. Eine Meldung ohne Zitat, dass etwas fehlt, zählt nur dann allein gegen die neue Fassung, wenn
+   die beste Fassung das Kriterium laut Prüfung erfüllte oder, bei einem in dieser Runde ergänzten Kriterium, eine Zahl oder Adresse
+   zeigt, dass die beste Fassung das Fehlende enthielt; sonst zählt sie für beide.
+   **Warum die ersten beiden Formen der Regel falsch waren:** Die erste wertete jeden neuen Faktenpunkt in einer geänderten Passage
+   als „schlechter“. Die Faktenprüfung findet in fast jeder umgeschriebenen Passage irgendeine neue Kleinigkeit; mit echten Modellen
+   wurden deshalb deutlich bessere Fassungen verworfen und eine erste Fassung mit Erfindungen ausgeliefert. Die zweite verglich die
+   Faktenpunkte insgesamt, ließ aber weiter ihre Zahl allein entscheiden: Eine erste Fassung ohne Faktenpunkt, der etwas Verlangtes
+   fehlte, blieb stehen, weil jede Überarbeitung, die es ergänzte, auch einen Faktenpunkt bekam. Eine Regel, in der eine Art von
+   Punkten allein entscheidet, lässt das Rauschen der Prüfer entscheiden.
 7. **Ende der Schleife:** nichts mehr offen; höchstens vier geschriebene Fassungen; zwei Ablehnungen in Folge; eine
    Überarbeitung, die nicht geschrieben werden konnte; Prüfungen, die bei der Nachprüfung nicht antworten; oder eine Grenze für
    Modellaufrufe, Eingabe oder Zeit. Als erfüllt gilt ein Lauf nur, wenn an der gelieferten Fassung nichts Blockierendes oder
@@ -4177,7 +4189,7 @@ einem Protokoll je Lauf):
    eine vierte Fassung gibt es daher nur in schnellen Läufen. Die Aufrufe der Berater, der Prüfungen und des Lektorats gehen durch
    ein Tor je Dienst (der Schreiber nicht); das Zeitlimit einer solchen Rolle beginnt erst nach dem Tor.
 9. **Modelle** kommen aus der Modellmatrix (D-066). Die stärkeren Modelle urteilen in den Beraterrollen; jeder Ersatz kommt aus
-   einem anderen Abo; Codex bekommt je Prüfrunde höchstens zwei Aufrufe, weil dieses Kontingent geteilt wird.
+   einem anderen Abo.
 
 **Entscheidung – das Abschluss-Lektorat** (immer der letzte Schritt, über den **ganzen** Text, auch bei geänderten Fassungen):
 
@@ -4197,14 +4209,19 @@ einem Protokoll je Lauf):
   Überschriften bei vorgegebener Gliederung, Zuwachs und starke Kürzung; am ganzen Text darf keine bestandene Prüfung ohne Modell
   mehr durchfallen.
 - **Inhaltstreue durch ein Modell:** veränderte, dazugekommene oder verlorene Angaben und durch das Lektorat gebrochene verlangte
-  Kriterien, jeweils nur angenommen, wenn der Code die Zitate findet.
+  Kriterien, jeweils nur angenommen, wenn der Code die Zitate findet. Eine verlorene Zahl, ein Name, Datum, Schritt, eine
+  Bedingung, Einschränkung, Zusage, Bitte, ein Beispiel, eine Definition oder Position ist immer ein Verstoß. Von anderen
+  gestrichenen Aussagen werden bis zu `StylePass:MaxDisclosedLosses` (2) geduldet; das Ergebnis sagt das dann und listet die auf,
+  die nicht mehr im Text stehen.
 - **Rückfallregeln:** Ein Abschnitt mit Verstoß geht auf den geprüften Text zurück. Ein Verstoß am ganzen Text oder mehr als die
-  Hälfte der Wörter in zurückgenommenen Abschnitten führt zu genau einem zweiten Versuch mit benannten Verstößen; hält auch der
-  nicht, wird das Lektorat nicht verwendet. Ein Dienstausfall bekommt einen zweiten Versuch. HTTP 402 (kein Guthaben) wird nicht
+  Hälfte der Wörter in zurückgenommenen Abschnitten führt zu genau einem zweiten Versuch mit benannten Verstößen. Verletzt auch
+  der zweite noch etwas in einzelnen Abschnitten, gehen diese auf den geprüften Text zurück, und das Lektorat wird teilweise
+  verwendet; scheitert er weiter am ganzen Text oder in jedem Abschnitt, wird es nicht verwendet. Ein Dienstausfall bekommt einen zweiten Versuch. HTTP 402 (kein Guthaben) wird nicht
   wiederholt, und der Lauf warnt mit `style.no_credit`. Ist der Vergleich nicht möglich, wird das Lektorat nicht verwendet. Eine
   unveränderte Antwort heißt auch so. In jedem Fall bekommt die Person einen Text, und das Ergebnis sagt, ob das Lektorat
   angewendet, teilweise angewendet, unverändert zurückgegeben oder nicht angewendet wurde, und warum. Fehlt einem Lauf nur das
-  Lektorat, lässt es sich allein nachholen.
+  Lektorat, lässt sich nur dieser Schritt nachholen: Das kann nur die Person veranlassen, die den Text bestellt hat, und angeboten
+  wird es nur, solange das Lektorat auf diesem Server laufen kann.
 
 **Sichtbar für die Person** (Web und MCP mit denselben Sätzen): der Plan, jede Runde mit jeder Prüfung samt Namen und Zustand, was
 geändert wurde, was offen blieb oder nicht befolgt wurde, die gelieferte Fassung und das Lektorat mit Wortzahlen davor und danach.
@@ -4230,15 +4247,17 @@ ihre zusätzlichen Spalten; ein älteres Image läuft darauf, zeigt neue Läufe 
 `reviewed`-Läufe mit dem vorhandenen Satz ab.
 
 **Betrieb.** `scripts/atelier-smoke.sh` besteht nur mit Prüfrunden im Ergebnis, angewendetem Lektorat und weniger Wörtern danach
-(Zeitlimit 2.700 s). `scripts/atelier-watch.sh` meldet wiederholte Ausfälle von Lektorat, Planung oder einer Prüfung,
-wiederholt unveränderte Lektorate und sofort ein Lektorat ohne Guthaben. `scripts/cli-proxy-selfupdate.sh` tauscht das Gateway nur
-aus, wenn eine lesende Abfrage keinen wartenden oder laufenden Lauf zeigt.
+(Zeitlimit 3.900 s, über der längsten Laufzeit). `scripts/atelier-watch.sh` meldet wiederholte Ausfälle von Lektorat, Planung oder
+einer Prüfung, wiederholt unveränderte Lektorate und sofort ein Lektorat ohne Guthaben. `scripts/cli-proxy-selfupdate.sh` baut und
+tauscht das Gateway nur, wenn eine lesende Abfrage keinen wartenden oder laufenden Lauf und keinen Auftrag in der Klärung zeigt,
+geprüft vor dem Bauen und vor dem Tausch.
 
-**Stand der Messung.** Ein kleiner Blindvergleich an erfundenen Aufgaben zeigte Gewinne dort, wo erste Entwürfe Fakten- oder
-Längenfehler hatten, und keinen klaren Unterschied bei einfachen Aufgaben. Das ist **noch kein Nachweis einer allgemeinen
-Verbesserung**. Die größere Messung mit vorab festgelegter Regel, die ihn führen könnte, steht aus; wird die Regel verfehlt, wird
-die Schleife nachgebessert, nicht entfernt. Die Fehlerraten im Simulationstest der Annahmeregel sind Annahmen, keine Messwerte. Bei
-kurzen und mittleren erfundenen Aufgaben dauerte ein Auftrag meist 2 bis 8 Minuten; lange Texte können länger brauchen.
+**Stand der Messung.** Ein kleiner Blindvergleich an erfundenen Aufgaben fiel gemischt aus. Die Prüfrunden halfen dort, wo der erste
+Entwurf eine Längenvorgabe brach oder Aussagen hinzufügte, die nichts deckte. Bei einem werbenden Text, einer Bewerbung, wurde die
+geprüfte Fassung schlechter beurteilt als der erste Entwurf. Einfache Aufgaben zeigten keinen klaren Unterschied. Das **zeigt keine
+allgemeine Verbesserung**. Die geplante Abnahmemessung mit vorab festgelegter Regel steht aus; wird die Regel verfehlt, wird die
+Schleife nachgebessert, nicht entfernt. Die Fehlerraten im Simulationstest der Annahmeregel sind Annahmen, keine Messwerte. Ein
+kurzer Text dauert meist 2 bis 10 Minuten; lange Texte können länger brauchen.
 
 **Beleg.** Die Regeln als reiner Code mit Unit-Tests (Zitate, Maßstab, Befunde, Plan, Annahme mit Simulation, Abbruchregeln,
 Terminierung, Zeitrechnung, Antwort des Lektorats, Wächter gegen gespeicherte Ausgaben zu erfundenen Texten, Filter der
@@ -4247,7 +4266,9 @@ abgelehnte Fassungen, jeden Ausfall einer Rolle, das Lektorat mit seinen Rückf�
 Aus-Schalter und gespeicherte ältere Berichte; Browser-Tests für das, was die Person sieht; Tests der drei Skripte, deren Abfragen
 auch gegen das migrierte Schema.
 
-**Bekannte Grenzen.** „Behoben“ beruht auf dem Urteil der Prüfung, die den Punkt erhoben hat. Die Zuordnung eines neuen Punkts zu
+**Bekannte Grenzen.** „Behoben“ beruht auf dem Urteil der Prüfung, die den Punkt erhoben hat; ein Punkt der Faktenprüfung gilt als
+erledigt, wenn die gemeldete Passage nicht mehr dasteht, was nicht zeigt, dass der neue Wortlaut stimmt. Die Gewichte des Werts
+sind eine Entscheidung, keine Messwerte: Drei neue Faktenpunkte wiegen so viel wie eine verfehlte Vorgabe. Die Zuordnung eines neuen Punkts zu
 geänderten Passagen setzt voraus, dass der Schreiber Unberührtes wörtlich lässt. Das Lektorat braucht OpenRouter; ohne Guthaben
 oder Schlüssel wird jeder Text ohne es geliefert, und das steht dabei. Sehr lange Texte, die in Stücken lektoriert werden, sind
 weniger getestet als kurze.

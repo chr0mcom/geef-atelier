@@ -111,7 +111,9 @@ for it.
 - **Credit:** OpenRouter bills each request. When the credit runs out, texts are delivered without the style edit, each result says
   that the service has no credit left, the run gets the warning `style.no_credit`, and `scripts/atelier-watch.sh` alerts at the first
   such run ([ops guide, German](ops/atelier-watch.md)). Top up the credit; the alarm closes with the next run that does the edit. A
-  text that only misses the style edit can be given it afterwards on its order page.
+  text that only misses the style edit can be given it afterwards by the person who ordered it, on its order page. An administrator
+  cannot start that step for someone else's text: it would send their text to OpenRouter again and add a version to their order. The
+  button is not offered while the edit is switched off or no key is set.
 - **What is sent:** the finished text, the kind of text, fixed extra rules (such as a length, words that must appear and passages
   that must stay word for word) and, on a second try, short lines about what went wrong, which can include a sentence worded by the
   planning step. The request, answers, About me details and files are not sent in this step. The privacy page says this; check that
@@ -138,7 +140,7 @@ You do not build teams or edit role descriptions; those editors were removed in 
   CLI provider.
 - **Runs** (`/runs`): every version of an order is one run. The run page shows the setup, the rounds with their decisions and
   reasons, findings, tokens and cost, including what the advisors cost. A failed or stopped run can be resumed there; a run that only
-  misses the final style edit offers to make just that step.
+  misses the final style edit offers to make just that step to the person who ordered the text.
 
 ## Database
 

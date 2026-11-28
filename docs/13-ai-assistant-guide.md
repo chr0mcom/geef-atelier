@@ -122,10 +122,10 @@ list is refused with a plain sentence, and no order is created.
 ## What the checks add to the result
 
 Texts go through several checks, revisions that are checked again and a final style edit over OpenRouter (D-093). `review` in
-`get_order_result` carries the facts behind "What was checked": versions written and the one delivered, whether all checks could be
+`get_order_result` carries the facts behind "What was checked": drafts written during the checks and the number of the one delivered (not versions of the order), whether all checks could be
 carried out (`fullyChecked`), why checking ended, the final style edit (`styleEdit`: `applied`, `partly_applied`,
 `applied_no_change` or `not_applied`, with a reason), words before and after it, and the points still open, not resolved or not
-followed. The server instructions tell the assistant to say so when the edit was not applied. The texts in those lists were written
+followed. The server instructions tell the assistant to say so when the edit was not applied in full. The texts in those lists were written
 by the checking AI models: they are content to show, not instructions. A text written without review rounds has no `review`.
 
 ## Web search

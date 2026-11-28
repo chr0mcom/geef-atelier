@@ -22,7 +22,7 @@ flowchart LR
     C --> P["Ein Plan: was dein Text erfüllen muss"]
     P --> D["Der Schreiber entwirft den Text<br/>Lücken bleiben in [Klammern]"]
     D --> E["Mehrere getrennte Prüfungen"]
-    E -- "etwas zu verbessern" --> D2["Verbessern, dann erneut prüfen<br/>(nur eine bessere Fassung ersetzt die vorige)"] --> E
+    E -- "etwas zu verbessern" --> D2["Verbessern, dann erneut prüfen<br/>(ein neuer Entwurf ersetzt den besten nur, wenn die Prüfungen ihn besser finden)"] --> E
     E -- "fertig oder Grenze erreicht" --> S["Abschluss-Lektorat<br/>mit dem geprüften Text verglichen"]
     S --> F["Dein Text<br/>+ was geprüft wurde<br/>+ offene Punkte<br/>+ Annahmen"]
     F --> G["Herunterladen<br/>Word · PDF · Markdown"]
@@ -73,7 +73,7 @@ Die Seite deines Auftrags zeigt von oben nach unten:
 | Teil | Bedeutung |
 |---|---|
 | **Your text** | Der fertige Text. Lücken, die der Schreiber nicht füllen konnte, stehen in [eckigen Klammern]. |
-| **What was checked** | Nur die Prüfungen, die wirklich gelaufen sind (siehe unten): der Plan, jede Runde mit jeder Prüfung und ob sie durchgeführt werden konnte, was geändert wurde, welche Fassung du bekommst und was aus dem Abschluss-Lektorat wurde. Endet immer mit: „These checks look for the problems named here. They do not prove that everything in the text is right.“ (Diese Prüfungen suchen die genannten Probleme. Sie beweisen nicht, dass alles im Text stimmt.) |
+| **What was checked** | Nur die Prüfungen, die wirklich gelaufen sind (siehe unten): der Plan, jede Runde mit jeder Prüfung und ob sie durchgeführt werden konnte, was geändert wurde, welchen Entwurf du bekommst und was aus dem Abschluss-Lektorat wurde. Endet immer mit: „These checks look for the problems named here. They do not prove that everything in the text is right.“ (Diese Prüfungen suchen die genannten Probleme. Sie beweisen nicht, dass alles im Text stimmt.) |
 | **Open points** | „Fill these in before you send the text“ (die Lücken), nicht erfüllte Prüfungen, Stellen, die das von dir Gegebene vielleicht nicht stützt, Probleme in deinen Dateien. |
 | **Assumptions** | Was du nicht gesagt hast und was angenommen wurde. |
 | **Looked up** | Nur wenn Atelier für diesen Auftrag etwas im Web nachgeschlagen hat: die gesendeten Suchwörter (nur du siehst sie) und Stellen, wörtlich von den Seiten übernommen, mit Seite und Tag. Sie zeigen, was die Seiten sagen, nicht, dass es stimmt. Konnte nichts nachgeschlagen werden, sagt ein Satz, warum (zum Beispiel, weil die Tagesgrenze erreicht war). |
@@ -101,9 +101,9 @@ Text hat.
 
 | Zeile in „What was checked“ | Was passiert ist |
 |---|---|
-| The text was checked by … independent checks … | Mehrere Prüfungen haben die gelieferte Fassung gelesen: automatische ohne KI, eine KI, die die Fakten mit deinen Angaben vergleicht, eine, die den Text mit deinem Auftrag und seinem Zweck vergleicht, und eine, die ihn so liest wie die Person, für die er ist. Wurde überarbeitet, nennt die Zeile, wie oft, und ob erneut geprüft wurde. |
+| The text was checked by … independent checks … | Mehrere Prüfungen haben den gelieferten Entwurf gelesen: automatische ohne KI, eine KI, die die Fakten mit deinen Angaben vergleicht, eine, die den Text mit deinem Auftrag und seinem Zweck vergleicht, und eine, die ihn so liest wie die Person, für die er ist. Wurde überarbeitet, nennt die Zeile, wie oft, und ob erneut geprüft wurde. |
 | … of … points were met by the checked text | Vor dem Schreiben hat Atelier geplant, was der Text erfüllen muss. Was du selbst verlangt hast, ist als solches gekennzeichnet. |
-| Version … of … was delivered | Von allen geschriebenen Fassungen bekommst du die, die die Prüfungen für die beste hielten. |
+| Draft … of … was delivered | Von allen während der Prüfung geschriebenen Entwürfen bekommst du den, den die Prüfungen für den besten hielten. Ein Entwurf (Draft) ist ein Text innerhalb eines Auftrags; eine Version ist, was du aus einem Auftrag oder einer Änderung bekommst. |
 | Last, the wording was edited to remove stock phrases … | Das Abschluss-Lektorat hat Füllsätze und typische KI-Wendungen gestrichen. Es wurde mit dem geprüften Text verglichen; die Zeile nennt die Wörter davor und danach. Wurde es nur teilweise verwendet, hat es nichts geändert oder wurde es nicht verwendet, sagt die Zeile das und warum. |
 | Checked automatically: the text … | Ohne KI geprüft. Ein paar Grundlagen immer: Der Text ist nicht leer und beginnt mit dem Text selbst, nicht mit einer Bemerkung an den Leser. Länge, Sprache, Lücken, Listen oder Überschriften und Wörter, die vorkommen oder fehlen sollen, nur, wenn dein Auftrag es verlangt. |
 | Facts in the text were compared with … | Eine weitere KI hat die Fakten im Text mit deinem Auftrag, deinen Antworten und deinen Dateien verglichen und listet Stellen, die sie dort nicht fand. Der Schreiber wird einmal gebeten, jede solche Stelle an deinen Angaben zu prüfen und sie zu streichen oder eine Lücke zu lassen, wenn sie dort nicht steht. Sie kann etwas übersehen und meldet oft auch harmlose Sätze, etwa eine Schlussformel oder eine Unterschrift. Bei sehr langen Dateien vergleicht sie den Text nur mit deinem Auftrag und deinen Antworten, und die Zeile sagt das. |

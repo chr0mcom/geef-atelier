@@ -117,7 +117,10 @@ springt dafür ein.
   Ergebnis sagt, dass der Dienst kein Guthaben mehr hat, der Lauf bekommt die Warnung `style.no_credit`, und
   `scripts/atelier-watch.sh` meldet es schon beim ersten solchen Lauf ([Betriebsanleitung](ops/atelier-watch.md)). Füll das
   Guthaben auf; der Alarm endet mit dem nächsten Lauf, der das Lektorat ausführt. Ein Text, dem nur das Lektorat fehlt, kann es auf
-  seiner Auftragsseite nachträglich bekommen.
+  seiner Auftragsseite nachträglich bekommen. Nachholen kann den Schritt nur die Person, die den Text bestellt hat. Ein
+  Administrator kann ihn nicht für einen fremden Text starten: Dabei ginge der Text erneut an OpenRouter, und im Auftrag der
+  anderen Person entstünde eine neue Version. Der Knopf erscheint nicht, solange das Lektorat ausgeschaltet oder kein Schlüssel
+  eingetragen ist.
 - **Was gesendet wird:** der fertige Text, die Textsorte, feste Zusatzauflagen (etwa eine Länge, Pflichtwörter und Passagen, die
   wörtlich bleiben müssen) und beim zweiten Versuch kurze Zeilen dazu, was schiefging; darunter kann ein vom Planungsschritt
   formulierter Satz sein. Auftrag, Antworten, About-me-Angaben und Dateien werden in diesem Schritt nicht gesendet. Die
@@ -145,7 +148,8 @@ Direktweg. Teams baust du nicht, und Rollenbeschreibungen bearbeitest du nicht; 
   CLI-Anbieter kannst du hinzufügen.
 - **Läufe** (`/runs`): Jede Version eines Auftrags ist ein Lauf. Die Lauf-Seite zeigt Aufstellung, Runden mit ihren
   Entscheidungen und Gründen, Befunde, Tokens und Kosten, auch die der Berater. Einen gescheiterten oder abgebrochenen Lauf kann
-  man dort fortsetzen („Resume“); fehlt einem Lauf nur das Abschluss-Lektorat, bietet die Seite an, nur diesen Schritt nachzuholen.
+  man dort fortsetzen („Resume“); fehlt einem Lauf nur das Abschluss-Lektorat, bietet die Seite der Person, die den Text bestellt hat, an, nur diesen
+  Schritt nachzuholen.
 
 ## Datenbank
 

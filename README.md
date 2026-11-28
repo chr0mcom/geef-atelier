@@ -75,7 +75,7 @@ Each point names the decision that describes it.
   asked to leave placeholders; the result lists them under "Fill these in before you send the text" (D-069, D-073).
 - **Checks, improves and checks again.** A planning step writes down what the text has to meet; separate checks read it; a second
   advisor decides what to change; the same checks check the new version, and it replaces the earlier one only when they judge it
-  better. At most four versions, with limits on time and model calls (D-093).
+  better. At most four drafts, with limits on time and model calls (D-093).
 - **Edits the wording at the end.** Every text ends with a style edit by Kimi K3.1 Pro over OpenRouter that takes out filler and
   typical AI phrases, compared with the checked text; where it changed what the text says, it is not used there. The result says
   what became of it (D-093).
@@ -87,8 +87,9 @@ Each point names the decision that describes it.
 Atelier writes every text on this **one way**, long ones too. There is no choice between a quick and a thorough way. An
 administrator can switch back to the simpler way with one check and at most one correction (`Review:Mode = Off`). A short text
 usually takes 2 to 10 minutes; a long text with files can take up to about an hour. A small blind comparison on invented tasks
-showed gains where first drafts had factual or length errors and no clear difference on simple tasks; that is not yet proof of a
-general improvement (D-093).
+was mixed: the review rounds helped where the first draft broke a length requirement or added statements that nothing backed; in
+one persuasive text, a job application, the checked version was judged worse than the first draft; simple tasks showed no clear
+difference. This does not show a general improvement, and the planned acceptance measurement is still open (D-093).
 
 Limits: the text can still be wrong; the fact check can miss things and also flags harmless sentences (D-075); Atelier is not a
 chat; it does not learn from earlier texts (the learning loop was removed, D-091; of a memory only About me with "Tell Atelier

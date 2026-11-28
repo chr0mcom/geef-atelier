@@ -171,7 +171,7 @@ Etappe 4 hängt `lookedUp` an (`null`, wenn für den Auftrag nichts im Web nachg
 }
 ```
 
-`versionsWritten` und `deliveredVersion` zählen die Fassungen, die der Schreiber beim Prüfen dieser Version des Auftrags
+`versionsWritten` und `deliveredVersion` zählen die Entwürfe, die der Schreiber beim Prüfen dieser Version des Auftrags
 geschrieben hat; es sind nicht die Versionsnummern des Auftrags. `styleEditReason` steht nur bei `not_applied`. Mit `hiddenNote`
 sind die vier Listen leer, weil ihre Texte die About-me-Angaben der bestellenden Person wiederholen können; leere Listen sagen dann
 nichts. Die Texte in den Listen haben die prüfenden Modelle geschrieben oder sie wiederholen den Text: Inhalt zum Zeigen, nie

@@ -21,7 +21,7 @@ flowchart LR
     C --> P["A plan: what your text has to meet"]
     P --> D["The writer drafts the text<br/>gaps stay in [brackets]"]
     D --> E["Several separate checks"]
-    E -- "something worth changing" --> D2["Improve, then check again<br/>(only a better version replaces the one before)"] --> E
+    E -- "something worth changing" --> D2["Improve, then check again<br/>(a new draft replaces the best one only when the checks judge it better)"] --> E
     E -- "done, or the limit is reached" --> S["Final style edit<br/>compared with the checked text"]
     S --> F["Your text<br/>+ what was checked<br/>+ open points<br/>+ assumptions"]
     F --> G["Download<br/>Word · PDF · Markdown"]
@@ -69,7 +69,7 @@ The page of your request shows, from top to bottom:
 | Part | What it means |
 |---|---|
 | **Your text** | The finished text. Gaps the writer could not fill stand in [square brackets]. |
-| **What was checked** | Only the checks that really ran (see below): the plan, every round with every check and whether it could be completed, what was changed, which version you got and what became of the final style edit. Always ends with: "These checks look for the problems named here. They do not prove that everything in the text is right." |
+| **What was checked** | Only the checks that really ran (see below): the plan, every round with every check and whether it could be completed, what was changed, which draft you got and what became of the final style edit. Always ends with: "These checks look for the problems named here. They do not prove that everything in the text is right." |
 | **Open points** | "Fill these in before you send the text" (the gaps), checks that were not met, passages that may not be backed by what you gave, problems found in your files. |
 | **Assumptions** | What you did not say and what was assumed. |
 | **Looked up** | Only when Atelier looked something up on the web for this request: the search words that were sent (only you see them), and passages copied word for word from the pages, with the page and the day. They show what the pages say, not that it is true. If nothing could be looked up, one sentence says why (for example, the daily limit was reached). |
@@ -95,9 +95,9 @@ that step. It starts a new version from the text you have; it is not offered onc
 
 | Line in "What was checked" | What happened |
 |---|---|
-| The text was checked by … independent checks … | Several checks read the delivered version: automatic checks without AI, an AI that compares the facts with what you gave, one that compares the text with your request and its purpose, and one that reads it as the person it is for. If it was revised, the line says how often, and whether it was checked again. |
+| The text was checked by … independent checks … | Several checks read the delivered draft: automatic checks without AI, an AI that compares the facts with what you gave, one that compares the text with your request and its purpose, and one that reads it as the person it is for. If it was revised, the line says how often, and whether it was checked again. |
 | … of … points were met by the checked text | Before writing, Atelier planned what the text has to meet. The points you asked for in your own words are marked as such. |
-| Version … of … was delivered | Of all versions written, you get the one the checks judged best. |
+| Draft … of … was delivered | Of all drafts written during the checks, you get the one the checks judged best. A draft is a text written inside one request; a version is what you get from a request or a change. |
 | Last, the wording was edited to remove stock phrases … | The final style edit took out filler and typical AI phrases. It was compared with the checked text; the line says how many words there were before and after. If it was used only in part, changed nothing or was not used, the line says so and why. |
 | Checked automatically: the text … | Checked without AI. A few basics always: the text is not empty and starts with the text itself, not with a remark to the reader. Length, language, gaps, lists or headings and words to use or avoid only when your request asked for them. |
 | Facts in the text were compared with … | Another AI compared the facts in the text with your request, your answers and your files and lists passages it could not find there. The writer is asked once to check each such passage against what you gave and to remove it or leave a gap if it is not there. It can miss things, and it often points at harmless sentences too, such as a closing line or a signature. With very long files it compares the text only with your request and answers, and the line says so. |

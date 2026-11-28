@@ -3992,20 +3992,32 @@ below answers one of these.
    passed on. No check has to find anything. A failed check is never a finding.
 4. **Revision advisor** (only when a change is needed): turns the points into a plan (what to change, what to keep, which
    suggestions to leave and why). Blocking points cannot be dropped; one it thinks wrong becomes "check first, and leave it if it is
-   already met". Fact points of the fact check in `Report` mode go to the writer once each, with the instruction to keep a passage
-   that the request or the files support and otherwise cut the claim or leave a placeholder.
+   already met". In `Report` mode, the fact points the fact filter treats as certain go to the writer once each, whatever the
+   revision advisor says, with the instruction to keep a passage
+   that the request or the files support and otherwise cut the claim or leave a placeholder. The other fact points are suggestions,
+   which the advisor may leave out with a reason.
 5. **Revision or targeted repair**, then **checking again by the same checks** ("fixed", "still there", or new). A new point counts
    against the new version only when its passage was changed.
 6. **Acceptance on evidence (rule E1b).** A version that lost a large share of the text although nothing asked to cut it is
-   rejected. Strict point by point is only what can be verified: a check without a model that did better before and now fails, or a
-   criterion asked for that the best version met and the new one breaks, leads to one targeted repair. Facts are compared **as a
-   whole**: only more fact points than in the best version lead to a repair. Otherwise the new version is accepted when the sum of
-   failed checks, broken criteria, other blocking points and fact points goes down, or stays equal while at least one earlier point
-   is confirmed as fixed and no new serious problem stands in a changed passage. The delivered text is always the best version.
-   **Why the stricter first rule was wrong:** it treated every new fact point in a changed passage as "worse". The fact check finds
-   some new small point in almost every rewritten passage, so with real models clearly better versions were rejected and a first
-   version with invented claims was delivered. A rule that judges single new points instead of the whole result lets reviewer noise
-   decide.
+   rejected; sentences that held a point the writer was asked to take out do not count as lost. If the fact check or the rules
+   review answered about the best version and not about the new one, the new one cannot be judged and does not replace it. Strict
+   point by point is only what can be verified: a check without a model that did better before and now fails, or a criterion asked
+   for that the best version met and the new one breaks, leads to one targeted repair. This follows the verdict about the criterion,
+   also when the report of the violation quotes nothing or only paraphrases. Everything else is **weighed as a whole**: each version
+   gets one score over all its findings, with 3 for each failed check or violated criterion asked for, 2 for each other open blocking
+   point and 1 for each fact point. A lower score is accepted, and its new points stay open for the next revision. A higher score
+   leads to a repair if the version fixed a check or a criterion or resolved a point, and is rejected otherwise. An equal score is
+   accepted only if at least one earlier point is confirmed as resolved, no new serious problem stands in a changed passage and there
+   are no more fact points than before. There is at most one repair per line of versions and none beyond the version limit; where
+   none is left, the version is rejected. The delivered text is always the best version by these rules. A report without a quote that
+   something is missing counts against the new version alone only when the best version was judged to meet that criterion, or, for a
+   criterion added in this round, when a number or an address shows that the best version held what is missing; otherwise it counts
+   for both.
+   **Why the first two forms of the rule were wrong:** the first treated every new fact point in a changed passage as "worse". The
+   fact check finds some new small point in almost every rewritten passage, so with real models clearly better versions were rejected
+   and a first version with invented claims was delivered. The second compared the fact points as a whole but still let their number
+   alone decide: a first version with no fact point that missed something asked for was kept, because every revision that added it
+   also got a fact point. A rule that lets one kind of point decide on its own lets reviewer noise decide.
 7. **Stop rules:** clean; at most four written versions; two rejections in a row; a revision that could not be written; checks that
    could not answer the recheck; or a limit on model calls, input or time. A run counts as converged only when nothing blocking or
    unjudged is open on the delivered version and at least two model checks, the rules check among them, answered in the first round
@@ -4017,7 +4029,7 @@ below answers one of these.
    reached only in fast runs. The calls of the advisors, the checks and the style edit pass a gate per service (the writer does
    not), and such a role's time limit starts after the gate.
 9. **Models** come from the model matrix (D-066). The stronger models judge in the advisor roles; every substitute is from another
-   subscription; Codex gets at most two calls per check round, because that quota is shared.
+   subscription.
 
 **Decision – the final style edit** (always the last step, over the **whole** text, in changed versions too):
 
@@ -4036,13 +4048,18 @@ below answers one of these.
   placeholders, code, quoted passages, required and protected passages, language, typography in non-German texts, headings when the
   structure is fixed, growth and heavy shrinking; on the whole text no check without a model that passed may fail.
 - **Fidelity comparison by a model:** changed, added or lost facts and criteria asked for that the edit broke, each accepted only
-  with quotes the code finds.
+  with quotes the code finds. A lost figure, name, date, step, condition, restriction, commitment, request, example, definition or
+  position is always a violation. Of other statements the edit left out, up to `StylePass:MaxDisclosedLosses` (2) are let pass; the
+  result then says so and lists those that are no longer in the text.
 - **Fallback rules:** a section with a violation returns to the checked text. A violation of the whole text, or more than half of
-  the words returned, leads to one second try with the violations named; if it still fails, the edit is not used. A service failure
+  the words returned, leads to one second try with the violations named. If the second try still breaks something in single
+  sections, those return to the checked text and the edit is used in part; if it still fails for the whole text or in every section,
+  it is not used. A service failure
   gets one second try. HTTP 402 (no credit) is not retried, and the run warns with `style.no_credit`. If the comparison cannot run,
   the edit is not used. An unchanged answer is named as such. In every case the person gets a text, and the result says whether the
   edit was applied, applied in part, returned the text unchanged or was not applied, and why. A run whose only gap is the style
-  edit can catch it up on its own.
+  edit can be given just that step afterwards: only the person who ordered the text can ask for it, and it is offered only while the
+  edit can run on this server.
 
 **Visible to the person** (web and MCP with the same sentences): the plan, every round with every check by name and state, what was
 changed, what stayed open or was not followed, the delivered version and the style edit with words before and after.
@@ -4068,15 +4085,17 @@ older image runs on it, shows new runs with their text and the basic report, and
 sentence.
 
 **Operations.** `scripts/atelier-smoke.sh` passes only with review rounds in the result, an applied style edit and fewer words
-afterwards (2,700 s limit). `scripts/atelier-watch.sh` alerts on repeated failures of the style edit, the planning step or a check,
-on repeated unchanged edits, and at once when the style edit had no credit. `scripts/cli-proxy-selfupdate.sh` replaces the gateway
-only when a read-only query shows no run waiting or running.
+afterwards (3,900 s limit, above the longest run). `scripts/atelier-watch.sh` alerts on repeated failures of the style edit, the
+planning step or a check, on repeated unchanged edits, and at once when the style edit had no credit.
+`scripts/cli-proxy-selfupdate.sh` builds and replaces the gateway only when a read-only query shows no run waiting or running and
+no order still being clarified, checked before the build and before the swap.
 
-**Measurement status.** A small blind comparison on invented tasks showed gains where first drafts had factual or length errors, and
-no clear difference on simple tasks. That is **not yet proof of a general improvement**. The larger measurement with a rule fixed in
-advance, which could show one, is still open; if it fails, the loop is improved, not removed. The error rates in the simulation test
-of the acceptance rule are assumptions, not measured values. On short and medium invented tasks a job usually took 2 to 8 minutes;
-long texts can take longer.
+**Measurement status.** A small blind comparison on invented tasks was mixed. The review rounds helped where the first draft broke a
+length requirement or added statements that nothing backed. In one persuasive text, a job application, the checked version was
+judged worse than the first draft. Simple tasks showed no clear difference. This **does not show a general improvement**. The planned
+acceptance measurement, with a rule fixed in advance, is still open; if it fails, the loop is improved, not removed. The error rates
+in the simulation test of the acceptance rule are assumptions, not measured values. A short text usually takes 2 to 10 minutes; long
+texts can take longer.
 
 **Proof.** Rules as pure code with unit tests (quotes, standard, findings, plan, acceptance with a simulation, stop rules,
 termination, time budget, style envelope, guard against stored outputs for invented texts, fidelity filter, outcome rules); pipeline
@@ -4084,6 +4103,8 @@ and end-to-end tests over the real wiring for accepted, repaired and rejected ve
 its fallbacks, changed and resumed runs, the off switch and stored older reports; browser tests for what the person sees; tests of
 the three scripts, their queries also against the migrated schema.
 
-**Known limits.** "Fixed" rests on the judgement of the check that raised the point. Attributing a new point to the changed passages
+**Known limits.** "Fixed" rests on the judgement of the check that raised the point; a point of the fact check counts as resolved
+when the passage it flagged is gone, which does not show that the new wording is right. The weights of the score are a decision, not
+measured values: three new fact points weigh as much as one missed requirement. Attributing a new point to the changed passages
 assumes that the writer leaves untouched passages word for word. The style edit needs OpenRouter; without credit or a key, every
 text is delivered without it and says so. Very long texts that are edited in pieces have been tested less than short ones.

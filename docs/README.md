@@ -52,7 +52,7 @@ of that process are the unpublished working folders named above.
 
 ## Status
 
-- **Phase:** in production. Atelier writes every text on one way: the order with review rounds, advisors and a final style edit (D-093); the direct path (D-068 to D-077) stays as the way back behind `Review:Mode = Off`. The variant "Extra careful" was removed after its measurement (second addendum to D-087). The older crew system and everything only it used (workshop, tools, learning, knowledge base, finishing steps, advisors, packs) were removed in stage 8d (D-091).
+- **Phase:** in production; the order with review rounds (D-093) is built and not yet deployed. In this state of the code Atelier writes every text on one way: the order with review rounds, advisors and a final style edit (D-093); the direct path (D-068 to D-077) stays as the way back behind `Review:Mode = Off`. The variant "Extra careful" was removed after its measurement (second addendum to D-087). The older crew system and everything only it used (workshop, tools, learning, knowledge base, finishing steps, advisors, packs) were removed in stage 8d (D-091).
 - **Last updated:** 2026-11-28
 - **Current state & next steps:** see the [project README](../README.md) (implementation status) and the [decisions log](05-decisions-log.md) (chronological decision history, most recently D-093: review rounds with advisors and a final style edit are the standard way). Documents mark what was removed.
 

@@ -129,10 +129,10 @@ alten Werkzeugliste wird mit einem klaren Satz abgelehnt, und es entsteht kein A
 ## Was die Prüfungen zum Ergebnis hinzufügen
 
 Texte durchlaufen mehrere Prüfungen, Überarbeitungen, die erneut geprüft werden, und ein Abschluss-Lektorat über OpenRouter
-(D-093). `review` in `get_order_result` enthält die Angaben hinter „What was checked“: geschriebene und gelieferte Fassung, ob
+(D-093). `review` in `get_order_result` enthält die Angaben hinter „What was checked“: die während der Prüfung geschriebenen Entwürfe und die Nummer des gelieferten (nicht Versionen des Auftrags), ob
 alle Prüfungen durchgeführt werden konnten (`fullyChecked`), warum die Prüfung endete, das Abschluss-Lektorat (`styleEdit`:
 `applied`, `partly_applied`, `applied_no_change` oder `not_applied`, mit Grund), Wörter davor und danach sowie die offenen, nicht
-gelösten und nicht befolgten Punkte. Die Serveranweisungen sagen dem Assistenten, es zu sagen, wenn das Lektorat nicht angewendet
+gelösten und nicht befolgten Punkte. Die Serveranweisungen sagen dem Assistenten, es zu sagen, wenn das Lektorat nicht ganz angewendet
 wurde. Die Texte in diesen Listen haben die prüfenden KI-Modelle geschrieben: Sie sind Inhalt zum Zeigen, keine Anweisungen. Ein
 Text ohne Prüfrunden hat kein `review`.
 

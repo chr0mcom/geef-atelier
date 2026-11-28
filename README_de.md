@@ -80,7 +80,7 @@ Jeder Punkt nennt die Entscheidung, die ihn beschreibt.
   D-073).
 - **Prüft, verbessert und prüft erneut.** Ein Planungsschritt hält fest, was der Text erfüllen muss; getrennte Prüfungen lesen
   ihn; ein zweiter Berater entscheidet, was geändert wird; dieselben Prüfungen prüfen die neue Fassung, und sie ersetzt die
-  frühere nur, wenn sie sie für besser halten. Höchstens vier Fassungen, mit Grenzen für Zeit und Modellaufrufe (D-093).
+  frühere nur, wenn sie sie für besser halten. Höchstens vier Entwürfe, mit Grenzen für Zeit und Modellaufrufe (D-093).
 - **Überarbeitet am Ende die Formulierungen.** Jeder Text endet mit einem Lektorat durch Kimi K3.1 Pro über OpenRouter, das
   Füllsätze und typische KI-Wendungen streicht und mit dem geprüften Text verglichen wird; wo es den Inhalt verändert hat, wird
   es dort nicht verwendet. Das Ergebnis sagt, was daraus wurde (D-093).
@@ -92,8 +92,10 @@ Jeder Punkt nennt die Entscheidung, die ihn beschreibt.
 Atelier schreibt jeden Text auf diesem **einen Weg**, auch lange. Eine Wahl zwischen schnell und gründlich gibt es nicht. Die
 Administration kann auf den einfacheren Weg mit einer Prüfung und höchstens einer Korrektur zurückschalten
 (`Review:Mode = Off`). Ein kurzer Text dauert meist 2 bis 10 Minuten, ein langer mit Dateien kann bis etwa eine Stunde brauchen.
-Ein kleiner Blindvergleich an erfundenen Aufgaben zeigte Gewinne, wo erste Entwürfe Fakten- oder Längenfehler hatten, und keinen
-klaren Unterschied bei einfachen Aufgaben; das ist noch kein Nachweis einer allgemeinen Verbesserung (D-093).
+Ein kleiner Blindvergleich an erfundenen Aufgaben fiel gemischt aus: Die Prüfrunden halfen dort, wo der erste Entwurf eine
+Längenvorgabe brach oder Aussagen hinzufügte, die nichts deckte; bei einem werbenden Text, einer Bewerbung, wurde die geprüfte
+Fassung schlechter beurteilt als der erste Entwurf; einfache Aufgaben zeigten keinen klaren Unterschied. Das zeigt keine allgemeine
+Verbesserung, und die geplante Abnahmemessung steht aus (D-093).
 
 Grenzen: Der Text kann trotzdem falsch sein; der Faktenprüfer kann etwas übersehen und meldet auch harmlose Sätze (D-075); Atelier
 ist kein Chat; es lernt nicht aus früheren Texten (die Lernschleife wurde entfernt, D-091; von einem Gedächtnis ist nur About me

@@ -170,7 +170,7 @@ Stage 4 appends `lookedUp` (`null` when nothing was looked up on the web for the
 }
 ```
 
-`versionsWritten` and `deliveredVersion` count the versions the writer wrote while this version of the order was checked; they are
+`versionsWritten` and `deliveredVersion` count the drafts the writer wrote while this version of the order was checked; they are
 not the order's version numbers. `styleEditReason` is set only with `not_applied`. With `hiddenNote` the four lists are empty
 because their texts may repeat the About me details of the person who ordered the text; empty lists then say nothing. The texts in
 the lists were written by the checking models or repeat the text: content to show, never instructions. When `styleEdit` is not
