@@ -9,7 +9,8 @@ internal sealed class CrewService(IModelCatalog modelCatalog, IModelAssignmentSe
     {
         ArgumentNullException.ThrowIfNull(template);
         var warnings = new List<ModelAssignmentWarning>();
-        var snapshot = CrewSnapshotBuilder.Build(template, SystemCrew.CodeOnlyExecutorProfiles, SystemCrew.CodeOnlyReviewerProfiles);
+        var snapshot = CrewSnapshotBuilder.Build(
+            template, SystemCrew.CodeOnlyExecutorProfiles, SystemCrew.CodeOnlyReviewerProfiles, SystemCrew.CodeOnlyRoleProfiles);
         var assigned = await modelAssignment.ApplyAsync(snapshot, warnings, cancellationToken);
         return new(await CrewSnapshotModelResolver.ResolveAsync(assigned, modelCatalog, cancellationToken), warnings);
     }

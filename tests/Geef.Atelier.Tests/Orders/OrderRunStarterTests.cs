@@ -75,6 +75,7 @@ public sealed class OrderRunStarterTests
                 Task.FromResult(new ResolvedCrewSnapshot(Snapshot, [])),
             _ => throw new InvalidOperationException(method.Name),
         }),
+        Options.Create(new ReviewOptions()),
         composer,
         new InMemoryRunWarnings(),
         ScriptedProxy<IOrderNotifier>.Create((_, _) => Task.CompletedTask),

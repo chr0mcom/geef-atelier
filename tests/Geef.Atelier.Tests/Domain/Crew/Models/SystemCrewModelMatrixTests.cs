@@ -11,7 +11,7 @@ public sealed class SystemCrewModelMatrixTests
         foreach (var e in SystemCrew.CodeOnlyExecutorProfiles.Values)
             Assert.Equal(ModelSlot.Executor, e.ModelSlot);
         foreach (var r in SystemCrew.CodeOnlyReviewerProfiles.Values.Where(r => r.ModelSlot is not null))
-            Assert.True(r.ModelSlot!.Value.IsReviewerRole(), r.Name);
+            Assert.True(r.ModelSlot!.Value.IsReviewerRole() || r.ModelSlot is ModelSlot.ReaderReviewer or ModelSlot.FidelityReviewer, r.Name);
     }
 
     [Fact]
@@ -21,6 +21,19 @@ public sealed class SystemCrewModelMatrixTests
             Assert.Equal(ModelMatrix.Primary(e.ModelSlot!.Value, e.ModelDomain ?? ModelDomain.General), new ModelCandidate(e.Provider, e.Model));
         foreach (var r in SystemCrew.CodeOnlyReviewerProfiles.Values.Where(r => r.ModelSlot is not null))
             Assert.Equal(ModelMatrix.Primary(r.ModelSlot!.Value, r.ModelDomain ?? ModelDomain.General), new ModelCandidate(r.Provider, r.Model));
+        foreach (var role in SystemCrew.CodeOnlyRoleProfiles.Values)
+            Assert.Equal(ModelMatrix.Primary(role.ModelSlot, ModelDomain.General), new ModelCandidate(role.Provider, role.Model));
+    }
+
+    [Fact]
+    public void AReviewRoundCallsCodexAtMostTwice()
+    {
+        var codexChecks = SystemCrew.ReviewedTemplate.ReviewerProfileNames
+            .Select(name => SystemCrew.CodeOnlyReviewerProfiles[name])
+            .Where(r => r.Provider == ModelMatrix.CodexCli)
+            .Select(r => r.Name);
+
+        Assert.Equal([SystemCrew.SourceFactCheckProfile.Name, SystemCrew.RequirementsReviewName], codexChecks);
     }
 
     [Fact]

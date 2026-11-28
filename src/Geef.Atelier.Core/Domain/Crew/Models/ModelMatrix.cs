@@ -54,7 +54,8 @@ public static class ModelMatrix
     private static readonly ModelCandidate Fable = new(ClaudeCli, "claude-fable-latest");
     private static readonly ModelCandidate Astra = new(CodexCli, CodexAstraAlias);
     private static readonly ModelCandidate Sol = new(CodexCli, CodexSolAlias);
-    private static readonly ModelCandidate Neon = new("openrouter", "google/gemini-4-neon");
+    private static readonly ModelCandidate Neon = new(OpenRouter, "google/gemini-4-neon");
+    private static readonly ModelCandidate Kimi = new(OpenRouter, StyleEditorModel);
 
     /// <summary>
     /// Codex models the subscription serves (always-latest aliases first, then the concrete ids known at release);
@@ -69,7 +70,7 @@ public static class ModelMatrix
     private static readonly IReadOnlyList<ModelCandidate> StyleReviewer = [Sol, Opus, Sonnet];
     private static readonly IReadOnlyList<ModelCandidate> DomainReviewerCore = [Neon, Astra, Opus, Fable, Sonnet];
     private static readonly IReadOnlyList<ModelCandidate> DomainReviewerOther = [Astra, Neon, Opus, Fable, Sonnet];
-    private static readonly IReadOnlyList<ModelCandidate> StrategicAdvisor = [Fable, Astra];
+    private static readonly IReadOnlyList<ModelCandidate> StrategicAdvisor = [Opus, Astra];
     private static readonly IReadOnlyList<ModelCandidate> CriticalAdvisor = [Fable, Astra];
     private static readonly IReadOnlyList<ModelCandidate> TechnicalExpert = [Fable, Astra];
     private static readonly IReadOnlyList<ModelCandidate> AcademicExpert = [Astra, Opus];
@@ -80,6 +81,11 @@ public static class ModelMatrix
     private static readonly IReadOnlyList<ModelCandidate> Composer = [Opus, Sonnet, Sol];
     private static readonly IReadOnlyList<ModelCandidate> Helper = [Haiku, Sonnet];
     private static readonly IReadOnlyList<ModelCandidate> Intake = [Sonnet, Sol];
+    private static readonly IReadOnlyList<ModelCandidate> RequirementsReviewer = [Sol, Sonnet];
+    private static readonly IReadOnlyList<ModelCandidate> ReaderReviewer = [Sonnet, Sol];
+    private static readonly IReadOnlyList<ModelCandidate> IterationAdvisor = [Opus, Sol];
+    private static readonly IReadOnlyList<ModelCandidate> StyleEditor = [Kimi];
+    private static readonly IReadOnlyList<ModelCandidate> FidelityReviewer = [Sonnet, Sol];
 
     /// <summary>Ordered candidates for <paramref name="slot"/> in <paramref name="domain"/>; never empty.</summary>
     public static IReadOnlyList<ModelCandidate> CandidatesFor(ModelSlot slot, ModelDomain domain = ModelDomain.General) =>
@@ -103,6 +109,11 @@ public static class ModelMatrix
             ModelSlot.Composer => Composer,
             ModelSlot.Helper => Helper,
             ModelSlot.Intake => Intake,
+            ModelSlot.RequirementsReviewer => RequirementsReviewer,
+            ModelSlot.ReaderReviewer => ReaderReviewer,
+            ModelSlot.IterationAdvisor => IterationAdvisor,
+            ModelSlot.StyleEditor => StyleEditor,
+            ModelSlot.FidelityReviewer => FidelityReviewer,
             _ => ProseExecutor,
         };
 

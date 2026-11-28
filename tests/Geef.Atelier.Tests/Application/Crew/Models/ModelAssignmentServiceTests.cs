@@ -286,6 +286,77 @@ public sealed class ModelAssignmentServiceTests
         Assert.Empty(warnings);
     }
 
+    [Fact]
+    public async Task TheReviewedSetupGetsOpusForItsAdvisorsSonnetForReaderAndFidelityAndKimiForTheStyleEdit()
+    {
+        var warnings = new List<ModelAssignmentWarning>();
+
+        var result = await Service().ApplyAsync(ReviewedSnapshot(), warnings);
+
+        Assert.Equal(Opus, new ModelCandidate(result.Executor.Provider, result.Executor.Model));
+        Assert.Equal(
+            ["", "gpt-astra-latest", "gpt-sol-latest", "claude-sonnet-latest", "", "claude-sonnet-latest"],
+            result.Reviewers.Select(r => r.Model));
+        Assert.Equal(
+            [Opus, Opus, new ModelCandidate("openrouter", "moonshotai/kimi-k3.1-pro")],
+            result.Roles!.Select(r => new ModelCandidate(r.Provider, r.Model)));
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
+    public async Task ASetupWithoutRolesKeepsNone()
+    {
+        var snapshot = CrewSnapshotBuilder.Build(SystemCrew.DirectTemplate, SystemCrew.CodeOnlyExecutorProfiles, SystemCrew.CodeOnlyReviewerProfiles);
+
+        var result = await Service().ApplyAsync(snapshot);
+
+        Assert.Null(result.Roles);
+    }
+
+    [Fact]
+    public async Task WithoutOpenRouterTheStyleEditorKeepsItsOnlyModelAndAddsNoWarning()
+    {
+        var catalog = new FakeCatalog { Reported = { ["openrouter"] = [] } };
+        var warnings = new List<ModelAssignmentWarning>();
+
+        var result = await Service(catalog).ApplyAsync(ReviewedSnapshot(), warnings);
+
+        var editor = result.Roles!.Single(r => r.Name == SystemCrew.StyleEditorName);
+        Assert.Equal(("openrouter", "moonshotai/kimi-k3.1-pro"), (editor.Provider, editor.Model));
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
+    public async Task TheStyleEditorIsPaidWithoutCountingAgainstTheReviewerCap()
+    {
+        var result = await Service().AssignAsync(ModelSlot.StyleEditor, ModelDomain.General);
+
+        Assert.True(result.Candidate.IsPaid);
+        Assert.False(result.IsFallback);
+        Assert.Null(result.Warning);
+    }
+
+    [Fact]
+    public async Task ChecksWithoutAModelDoNotCountAsPaidReviewers()
+    {
+        var withoutModel = new ReviewerAssignmentRequest(null, null, new ModelCandidate("", ""));
+
+        var result = await Service().AssignReviewersAsync([withoutModel, withoutModel, Managed(ModelSlot.DomainReviewer)], ModelDomain.Legal, Opus);
+
+        Assert.Equal(Neon, result[2].Candidate);
+    }
+
+    [Fact]
+    public async Task ARequirementsReviewOfASolWriterGoesToTheOtherFamily()
+    {
+        var result = await Service().AssignAsync(ModelSlot.RequirementsReviewer, ModelDomain.General, Sol);
+
+        Assert.Equal(Sonnet, result.Candidate);
+    }
+
+    private static CrewSnapshot ReviewedSnapshot() => CrewSnapshotBuilder.Build(
+        SystemCrew.ReviewedTemplate, SystemCrew.CodeOnlyExecutorProfiles, SystemCrew.CodeOnlyReviewerProfiles, SystemCrew.CodeOnlyRoleProfiles);
+
     private static ReviewerAssignmentRequest Managed(ModelSlot slot) => new(slot, null, new ModelCandidate("", ""));
 
     private sealed class FakeCatalog : IModelCatalog

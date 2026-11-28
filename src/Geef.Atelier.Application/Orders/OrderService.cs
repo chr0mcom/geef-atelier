@@ -40,6 +40,7 @@ internal sealed class OrderService(
     IUserProfileRepository profiles,
     IIntakeShadowRepository shadows,
     IOptions<IntakeOptions> intakeOptions,
+    IOptions<ReviewOptions> reviewOptions,
     IOrderIntakeSignal? intakeSignal = null) : IOrderService
 {
     internal const string EmptyRequestMessage = "Please describe what you need.";
@@ -101,7 +102,7 @@ internal sealed class OrderService(
             return new OrderSubmission(order.Id, OrderStateResolver.Resolve(order.State, null).State, null, notices);
         }
 
-        var resolved = await crewService.ResolveOrderSnapshotAsync(ct);
+        var resolved = await crewService.ResolveOrderSnapshotAsync(reviewOptions.Value, order.CreatedByUser, ct);
         var profile = await profiles.GetAsync(request.CreatedByUser, ct);
         var run = resolved.ToFirstRun(order, briefComposer.Compose(new OrderBriefInput(order, null, [], profile)).Text, now);
         await CreateAsync(() => orders.CreateWithFirstRunAsync(order, links, run, ct));
@@ -370,7 +371,7 @@ internal sealed class OrderService(
             throw new OrderRevisionException(TooManyVersions(options));
 
         var linked = await sources.ListForOrderAsync(order.Id, includeText: false, ct);
-        var resolved = await crewService.ResolveOrderSnapshotAsync(ct);
+        var resolved = await crewService.ResolveOrderSnapshotAsync(reviewOptions.Value, order.CreatedByUser, ct);
         var briefing = RevisionBrief.Compose(shown.BriefingText ?? string.Empty, change, next);
         var run = resolved.ToRevisionRun(order, shown, briefing, change, next, now);
 
