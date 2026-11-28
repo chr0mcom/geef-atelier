@@ -24,7 +24,8 @@ The earlier system (templates and profiles in the database, editors and further 
 |---|---|
 | **ExecutorProfile** | The writer: name, display name, system prompt, provider, model, `MaxTokens`, optional `ModelSlot`. |
 | **ReviewerProfile** | A check of the draft, with the same fields. The implementation is injected when the pipeline is built. |
-| **CrewTemplate** | A setup in code: writer, checks, evaluation strategy, convergence override, domain. |
+| **RoleProfile** | A model role besides the writer and the checks: the two advisors and the style editor (only in `reviewed`). |
+| **CrewTemplate** | A setup in code: writer, checks, further roles, evaluation strategy, convergence override, domain. |
 | **CrewSnapshot** | The fully embedded copy of the setup, stored as JSONB in `Runs.CrewSnapshot`. |
 
 ## The setup
@@ -54,7 +55,7 @@ is the research in the grounding step ([below](#research-in-the-grounding-step-d
 |---|---|---|---|---|
 | `strategy-advisor` | advisor, before version 1 | `StrategicAdvisor` | Claude Opus, Codex Astra | writes the standard the text is checked against; no wording proposals |
 | `direct-writer` | writer | `Executor` | Claude Opus, Codex Sol | writes, revises and repairs |
-| `deterministic-checks` | check without a model | – | – | the checks of the direct path plus a length derived from minutes or pages (never blocking) |
+| `deterministic-checks` | check without a model | – | – | the checks of the direct path plus, when your rules give no length to check, a length the planning advisor read as minutes, pages or words (never blocking) |
 | `source-fact-check` | check | `FactReviewer` | Codex Astra, Claude Opus, Gemini 4 Neon (paid), Claude Sonnet | unchanged fact check of D-073 |
 | `requirements-review` | check | `RequirementsReviewer` | Codex Sol, Claude Sonnet | rules and purpose against the standard |
 | `reader-review` | check | `ReaderReviewer` | Claude Sonnet, Codex Sol | reads as the person the text is for |
@@ -63,20 +64,26 @@ is the research in the grounding step ([below](#research-in-the-grounding-step-d
 | `style-guard` | check without a model | – | – | numbers, links, quotes, required passages and more, section by section |
 | `fidelity-review` | check | `FidelityReviewer` | Claude Sonnet, Codex Sol | compares the edit with the checked text |
 
-Advisors are assigned without excluding the writer's model; a substitute of any of these roles comes from another subscription;
-Codex gets at most two calls per check round. How a version is accepted, when the loop stops and how the final edit falls back:
+The candidates are the matrix order; which one a run gets is decided by the rules under [Model matrix](#model-matrix-d-066).
+Advisors are assigned without excluding the writer's model. The substitute of an advisor or of a model check comes from another
+subscription; the style editor has none, and the writer may move to another account of the same CLI but never to another model.
+With the first choices, the fact check and the requirements review run on Codex, and `Review:MaxConcurrentCalls` lets only one
+Codex call run at a time. How a version is accepted, when the loop stops and how the final edit falls back:
 [D-093](05-decisions-log.md). The best version and everything between passes live in the run's ledger, not in the SDK's best-draft
-choice; a converged run therefore delivers the best checked version after the final style edit.
+choice; every run therefore delivers the best version by these rules, followed by the final style edit where it ran and was
+used.
 
 ## EvaluationStrategies
 
-The enum `EvaluationStrategy` keeps `Parallel` (0), `Sequential` (1), `FailFast` (2) and `Priority` (3), because stored
-snapshots name them. The setup uses `Parallel`: all checks run and all findings are collected.
+The enum `EvaluationStrategy` has `Parallel` (0), `Sequential` (1), `FailFast` (2), `Priority` (3) and `Staged` (4); the numbers
+are stored in snapshots. `direct` uses `Parallel`: all checks run and all findings are collected. `reviewed` uses `Staged`
+(`StagedEvaluationStrategy`): in a check round all checks run side by side and the round is then judged; in the round of the style
+edit the guard runs first, then the fidelity comparison.
 
 ## CrewSnapshot format (SchemaVersion 4)
 
-The example shows the **structure** of `direct`; `reviewed` has more reviewers and the role profiles. Prompts are cut and model
-ids are placeholders. Enums are stored as numbers.
+The example shows the **structure** of `direct`; `reviewed` has more reviewers, the role profiles (`roles`) and
+`evaluationStrategy` 4. Prompts are cut and model ids are placeholders. Enums are stored as numbers.
 
 ```json
 {
@@ -110,7 +117,7 @@ not know, is refused as well when the pipeline is built: there is no text withou
 
 ## Model matrix (D-066)
 
-A profile states its **role** (`ModelSlot`), the setup states its **domain** (`ModelDomain`; `direct` is `General`), and
+A profile states its **role** (`ModelSlot`), the setup states its **domain** (`ModelDomain`; both setups are `General`), and
 `Core/Domain/Crew/Models/ModelMatrix` holds the ordered candidates. `SystemCrew` has no model literals: the binding shown on a
 profile is the primary of its slot. Claude runs through `claude-cli`, OpenAI through `codex-cli`.
 
@@ -121,19 +128,20 @@ profile is the primary of its slot. Claude runs through `claude-cli`, OpenAI thr
 | `Intake` | questions before writing (D-071) | Claude Sonnet, Codex Sol |
 | `GroundingRefiner` | picking passages in the research | Claude Sonnet, Codex Sol |
 
-The enum and the matrix keep further slots and domains that no setup uses now; the numbers are stored in old snapshots, so
-members are only ever appended.
+The further slots of `reviewed` are in [its table](#setup-reviewed-review-rounds-d-093). The enum and the matrix keep still
+other slots and domains that no setup uses now; the numbers are stored in old snapshots, so members are only ever appended.
 
 **Model assignment** (`IModelAssignmentService.ApplyAsync`, once per run, when the snapshot is built):
 
-- A candidate must be reported by the live catalog. An unreachable catalog counts as available, an HTTP provider without its
-  API key as unavailable.
+- A candidate that the live catalog does not list is chosen only when no listed one is permitted. An unreachable catalog
+  counts as available, an HTTP provider without its API key as unusable.
 - All rules live in one function (`ModelChooser`), guarded by `ModelAssignmentInvariantTests`. Hard rules are never relaxed:
-  the provider is usable, and a paid candidate goes only to a reviewer, only in the Legal or Academic domain or from 3
-  reviewers of the same slot on, and to at most 2 reviewers per setup. With the setup of today the fact check therefore never
-  gets a paid model.
-- Reviewers with a slot do not share the writer's model while a permitted alternative exists, and prefer another vendor
-  family.
+  the provider is usable, and a paid candidate goes only to a reviewing role, only in the Legal or Academic domain or from 3
+  reviewers of the same slot on, and to at most 2 reviewers per setup. The one exception is the style editor, whose only model
+  is paid: it is always permitted and does not count. With the setups of today the fact check therefore never gets a paid model.
+- Checks with a slot do not share the writer's model while a permitted alternative exists. The reviewing slots
+  (`ModelSlotExtensions.IsReviewerRole`, among them the fact check and the requirements review) also prefer another vendor
+  family; the first reader and the fidelity comparison do not, so their first candidate keeps its place.
 - A profile without a slot keeps its binding. If it is the writer's model, a warning says so.
 - A fallback or a missing plurality becomes the run warning `model.assignment`.
 - The matrix names family aliases (`claude-opus-latest`, `gpt-sol-latest`, `gpt-astra-latest`). The cli-proxy resolves them
@@ -148,8 +156,8 @@ The rationale for the matrix is in D-066 in the decisions log.
 Only findings of severity `Error` or higher block. A reviewer whose call fails is isolated and does not block; the run gets
 the warning `review.reviewer_failed`.
 
-- A converged run delivers its last version.
-- A run that does not converge delivers the version with the fewest rejecting reviews (the later one on a tie) with the
+- A converged run of `direct` delivers its last version.
+- A run of `direct` that does not converge delivers the version with the fewest rejecting reviews (the later one on a tie) with the
   outcome "delivered with open points". Without any text it ends as failed.
 - `Runs.Outcome` is set after the report (`Runs.ReportJson`) has been written
   ([02-architecture](02-architecture.md#run-outcome-and-runstatus)). If the result cannot be stored completely, the run gets
@@ -220,7 +228,7 @@ by the same application in a **separate process**, so a hostile file can never t
 | Managed memory | `ExtractionMemoryLimitBytes` | 1 GiB | `DOTNET_GCHeapHardLimit` in the child; a watchdog also kills it above the limit plus 256 MiB |
 | Text | `MaxExtractedChars` | 3,000,000 characters | reading stops, "This file contains far more text than we can use. Please upload a shorter version." |
 | Answer size | `ExtractionMaxOutputBytes` | 20 MiB | process killed, file unreadable; sized for the text limit at up to six bytes per UTF-16 unit (emoji and format characters are written as `\uXXXX`, letters of the basic plane are not escaped) plus room for the JSON |
-| Environment | — | — | cleared; only `PATH`, `HOME`/`TMPDIR` (the private upload directory), GC settings and the extraction limits as JSON |
+| Environment | — | — | cleared; only `PATH`, `HOME`/`TMPDIR` (the private upload directory), a few .NET runtime and GC settings and the extraction limits as JSON |
 | Working directory | — | — | the private upload directory |
 
 A crash (for example a stack overflow, exit code 128 and above), an out-of-memory exit or a kill ends as a receipt
@@ -254,6 +262,9 @@ services of a shared host. If the host has less memory to spare, lower `Extracti
 
 ## Automatic length check of the direct path (D-070 addendum)
 
+Note (2026-11-28): `reviewed` uses the same checks without a model and adds the never-blocking length from the planning advisor
+([D-093](05-decisions-log.md)).
+
 The length check without a model is deliberately conservative: it blocks only when the request is clear and the text
 is far off; otherwise it leaves a note. `RequestConstraintExtractor` reads lengths only outside quotes, code and text
 attached after a lead-in ("Answer this e-mail:"). `LengthRuleGate` then lets a length become a blocking check only
@@ -274,19 +285,24 @@ The rate of false blocks is measured on synthetic, independently labelled reques
 The template `direct` (`SystemCrew.DirectTemplate`) runs the writer once and corrects at most once (`MaxIterations: 2`).
 It has two reviewers, both injected at pipeline build time by `DirectPipelineAssembler`.
 
+Note (2026-11-28): both are also part of `reviewed`, with the same fact check, prompts and filter. How their points enter the
+review rounds is described in [D-093](05-decisions-log.md); below, "correction" and the effect of the modes describe `direct`.
+
 | Reviewer | Profile | Model | What it does |
 |---|---|---|---|
 | Automatic checks | `deterministic-checks` | none | `DraftCheckEvaluator`: not empty, no remark before the text, length, language, placeholders (in square brackets, up to 300 characters on one line; the fact check drops a flagged passage inside a placeholder only up to 200 characters, so a claim in a longer bracket is kept), forbidden patterns and words, required words, written calculations. Blocking failures → `Error`, the rest `Info`. |
 | Fact check | `source-fact-check` | slot `FactReviewer` (today Codex Astra; not the writer's model, another vendor family preferred) | `SourceFactCheckReviewer`: compares the facts of the text with the request, the answers, the profile and the files (`FactCheckPrompts`, version `fact-check-1`). |
 
-The fact check runs for every order of the direct path; only `Direct:FactCheckMode = Off`, `Shadow` or a failure of the
+The fact check runs for every order of both setups; only `Direct:FactCheckMode = Off`, `Shadow` or a failure of the
 model and its one fallback leave the facts unchecked, and "What was checked" says so.
 
 - **Material** comes from the grounding step (`AtelierContextKeys.FactMaterial`): request, answers of the person and of
-  the client, profile and files, for a revision the text to revise as `S0`. Assumptions and the writer's notes are never
-  material. Above `Direct:FactCheckMaxMaterialChars` (150,000 characters of material and text) the check gets the file map
+  the client, profile and files, and, when the run revises a file of the order, that text as `S0` (never an earlier version of
+  the text itself). Assumptions and the writer's notes are never material. Above `Direct:FactCheckMaxMaterialChars` (150,000 characters of material and text) the check gets the file map
   instead of the content.
-- **Filter of the code** (`FactFindingFilter`): a finding stays only with a word-for-word quote; whether it blocks follows from
+- **Filter of the code** (`FactFindingFilter`): a finding about the text stays only when its quote is found in the text (word
+  for word after normalisation or, from five words on, nearly so; the stored passage is cut from the text); quotes of
+  instructions and material must stand word for word. Whether it blocks follows from
   where its quotes stand (request, the person's answers and profile block; the client's answers are hints; contradictions
   in the files never block). A reason that names a link, an address or account or access details never drops the finding:
   the reason is replaced by a fixed sentence, the quote of the text stays (an invented IBAN is exactly what the person must
@@ -307,7 +323,8 @@ model and its one fallback leave the facts unchecked, and "What was checked" say
   passage that the second check does not flag again still rejects. Flagged passages an earlier check could not list stay
   counted. Quotes are widened to whole words, so an unchanged passage never counts as "removed"; without a check of the
   delivered wording, "Removed or replaced" adds that the statement may still be in the text in other words.
-- **Modes:** `Report` (shipped) → findings `Warning`, decision `Approved`, the text is never changed; `On` → blocking findings
+- **Modes:** `Report` (shipped) → findings `Warning`, decision `Approved`; on `direct` the text is never changed because of
+  them, while in `reviewed` the points the filter treats as certain go to the writer once each to be checked (D-093); `On` → blocking findings
   `Error` and `Rejected`, the writer gets fixed sentences; `Shadow` → `Info` with metadata `shadow`, nothing shown.
 - **Fallback:** when the model cannot be reached, one more attempt with the next candidate of `FactReviewer` that is neither
   the writer's model nor from the provider that failed nor paid per token (`FactCheckModelFallback`, today Sonnet). The
@@ -317,7 +334,7 @@ model and its one fallback leave the facts unchecked, and "What was checked" say
   `fact.source_conflict`) and `Quote`; `Runs.FactCheckMode` holds the mode of the run. When an account is
   deleted or renamed, its runs lose every copy of the About me details: the block in the briefing, the briefing in the stored
   events (`PipelineStartedEvent.Input` and any other text of an event that holds the block or the details word for word) and
-  what the fact check copied into report, findings and events. Runs cleaned by an earlier version are cleaned again with the
+  what the fact check and the model checks of the review rounds copied into report, findings and events. Runs cleaned by an earlier version are cleaned again with the
   details still held in their events.
 - **Recalculation never says "right":** the check of written calculations in the text and of totals in the files names only
   what looks clearly wrong and asks the person to check it; otherwise "What was checked" says at most that nothing clearly
@@ -325,7 +342,7 @@ model and its one fallback leave the facts unchecked, and "What was checked" say
 
 ## Research in the grounding step (D-074)
 
-The grounding step of the direct path (`OrderGroundingStep`) loads the order's files in full text and can add passages looked
+The grounding step of both setups (`OrderGroundingStep`) loads the order's files in full text and can add passages looked
 up on the web. This research (Tavily, section `Tavily` with `Endpoint` and `ApiKey`; without a key nothing is sent) is the
 only access to the web. The step asks
 `IOrderResearchService.EnsureAsync` before it renders the files, with the version of the run (from the assembler), whether the
@@ -404,13 +421,19 @@ ORDER BY 4 DESC, 1, 2;
 
 ## Change run on the direct path (D-075, part B)
 
-A run that changes an earlier version of the order ("Change something", `revise_order`) always uses the direct path. It carries
+The heading is older than D-093: since then (2026-11-28) a new change run uses the same setup as any new run of the person
+(`reviewed` while the review rounds are on, otherwise `direct`; "Resume" keeps the setup of the run it resumes). What follows
+applies to both, except where it speaks of the correction pass. In `reviewed` the standard of a change run also gets two fixed
+points (the newest change is made; everything else stays as it is), and the changed text goes through the review rounds and the
+final style edit.
+
+A run that changes an earlier version of the order ("Change something", `revise_order`) carries
 `RunEntity.RevisionHint` (the person's change including the sentences of the quick buttons), `ParentRunId` (the run of the shown
 version) and `SeedDraftText` (its delivered text). The order service creates the run; "Resume" on a failed or stopped change run
 creates one the same way (`RunService.ResumeRunAsync`: the same `RevisionHint`, the version shown now as `ParentRunId` and seed, its
 brief composed again, stored through `TryAddRevisionRunAsync`). It refuses with `RunNotResumableException` and creates no run when
 the change run already has its own text (`RevisionLines.ResumeChangedText`; the run page shows the sentence instead of the button) or
-when a later version of the order has a text (`RevisionLines.ResumeLaterVersion`). The direct path does the following:
+when a later version of the order has a text (`RevisionLines.ResumeLaterVersion`). A change run does the following:
 
 - **Grounding:** the assembler passes `RevisionHint` to `OrderGroundingStep`, which sets the context key
   `AtelierContextKeys.RevisionHint`. The earlier text is only the seed, never material of the fact check. As for any revision, the
@@ -419,7 +442,8 @@ when a later version of the order has a text (`RevisionLines.ResumeLaterVersion`
   block as "earlier change: already made in the text – do not make it again, keep it"; the heading says that the newest change wins
   and that the person's words take precedence over the blocks "Assumptions …" and "Not given by the person". `BriefingSections.Parse`
   gives the changes back apart from the answers (`BriefParts.Changes`, the last one as the newest), and the material of the fact check
-  keeps them that way (`FactMaterial.Changes`). Only the checker's prompt writes them under the answers of the person, with a short
+  keeps them that way (`FactMaterial.Changes`). Only the material block of the prompts (`MaterialBlock`: the fact check and, since
+  D-093, roles of the review rounds) writes them under the answers of the person, with a short
   mark ("newest change, version n" / "earlier change, version n; a newer change wins where they differ", `FactChange.Marked`) before
   the unchanged words. Quotes are looked up in the words only; in a change run (`FactMaterial.IsRevision`) the filter first takes the
   mark out of every quote of the checker (`FactChange.WithoutMarks`), so a quote that is only a mark is no instruction and no stored
@@ -475,3 +499,7 @@ The code of the following parts is gone; their database tables and columns were 
   the successor.
 
 Parts removed earlier, in stage 8c, are recorded in D-089.
+
+Note (2026-11-28): since D-093 there are review rounds and advisors again, as a new design that exists only in code (see
+[Setup `reviewed`](#setup-reviewed-review-rounds-d-093) and [What changed in version 2.1](17-version-2-1.md)). The code listed
+above stays removed.

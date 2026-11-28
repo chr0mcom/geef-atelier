@@ -29,14 +29,14 @@ Three CSS palettes via the `html.palette-{name}` class:
 | MaxAge | 365 days |
 | HttpOnly | `false` (JS interop reads/sets it) |
 | SameSite | Strict |
-| Secure | Production only |
+| Secure | The endpoint sets it outside Development; the script sets it on HTTPS |
 | Logout | Does NOT delete the cookie |
 
 ### Theme-switch mechanics
 
 Primary: `window.atelier.setTheme(name)` (JS interop) — switches instantly without a page reload, sets the cookie.
 
-Fallback: `POST /settings/theme` (form POST) — for no-JS scenarios, redirect to the referer.
+Fallback: `POST /settings/theme` (form POST, signed-in users only) — for no-JS scenarios, redirect to the referer.
 
 ### Server-side rendering
 
@@ -83,6 +83,10 @@ Code class names stay unchanged (no breaking changes in persistence/schema):
 |-----------|-----------|
 | `deterministic-checks` | `Automatic checks` |
 | `source-fact-check` | `Fact check` |
+| `requirements-review` | `Your rules and the purpose` |
+| `reader-review` | `A critical first reader` |
+| `style-guard` | `Checks of the final edit` |
+| `fidelity-review` | `Comparison with the checked text` |
 | All others | Unchanged (fallback) |
 
 A setup without a display name shows its stored name (`GetTemplateDisplay`).
@@ -121,15 +125,17 @@ Implementation: `Geef.Atelier.Web.Display.ReviewerDisplay.ToDisplay(name)`.
 
 | File | Description |
 |-------|-------------|
-| `UI/Orders/OrderReviewDetails.razor` | Inside "What was checked": the plan (advice folded), every round with every check and its state, what the writer was asked for, the comparison with the version before, open, unresolved and not followed points, and the final style edit |
-| `UI/Orders/FinalEditCatchUp.razor` | Button to make only the missing final style edit, on the order page (owner only) and the run page |
+| `UI/Orders/OrderReviewDetails.razor` | Inside "What was checked" on the order page, and under the same heading on the run page: the plan (advice folded), every round with every check and its state, what the writer was asked for, the comparison with the version before, open, unresolved and not followed points, and the final style edit |
+| `UI/Orders/FinalEditCatchUp.razor` | Button to make only the missing final style edit, on the order page and the run page (on both only for the person who ordered the text) |
+| `Display/ReviewRunDisplay.cs` | Labels of the rounds on the technical run page (`IterationPanel`, `FindingItem`): what each draft was, whether it was used and what became of each finding |
 
 ## Mock stubs (.coming-soon)
 
-At the PS-3 design translation several UI elements were not connected yet. What is left: the export button of the manuscript block
-on the technical run page (`Manuscript.razor`) is still disabled; the text of an order is downloaded as Word, PDF or Markdown on
-the order page (D-070). The other stubs of that time were implemented (cost display, accounts, connected clients) or removed
-with their pages (D-091). The public pages `/pricing`, `/status` and `/changelog` show the component `ComingSoon`.
+At the PS-3 design translation several UI elements were not connected yet. What is left: the running-runs indicator
+(`GlobalPulse.razor`) is still empty. The manuscript block of the technical run page (`Manuscript.razor`) only copies the text;
+the text of an order is downloaded as Word, PDF or Markdown on the order page (D-070). The other stubs of that time were
+implemented (cost display, accounts, connected clients) or removed with their pages (D-091). The public pages `/pricing`,
+`/status` and `/changelog` show the component `ComingSoon`.
 
 ## CSS architecture
 
@@ -142,12 +148,13 @@ with their pages (D-091). The public pages `/pricing`, `/status` and `/changelog
 
 **Route:** `/` — `Landing.razor`, `[AllowAnonymous]`, Static SSR (no `@rendermode`), `LandingLayout.razor`. It reads the same
 settings as "How it works" through `HowItWorksFeatures` (`FeaturesFor(viewer)`) and passes the result to the sections, so asking,
-changing, web research and the fact check are only described when they are on for the viewer, and every number comes from the
-settings.
+changing, web research, the fact check, the review rounds and the final style edit are only described when they are on for the
+viewer, and every number comes from the settings.
 
 **Sections (in order):** `LandingNav` (signed in: My work / Write something), `LandingHero`, `LandingExample` (made-up example as an
-annotated proof sheet, built from the fixed sentences of `OrderCheckLines` and the leads of `HowItWorks`), `LandingSteps` (four or
-five steps of the standard way, "one more try, at most"), `LandingCapabilities` (six points and "What
+annotated proof sheet, built from the fixed sentences of `OrderCheckLines` and the leads of `HowItWorks`), `LandingSteps` (four
+to six steps of the standard way; the arc over the checks says "improved, then checked again" with review rounds and "one more
+try, at most" without them), `LandingCapabilities` (six points and "What
 Atelier does not do"), `LandingAudiences` (#for-whom), `LandingPrivacy`, `LandingFilm` (video unchanged until a new one exists; the
 text next to it says that it shows an earlier version), `LandingClosing`, `LandingFooter`. Inline SVGs in
 `LandingIllustrations.razor` via `Name`.
@@ -163,7 +170,7 @@ the film.
 order), `LandingLinksTests` (every link resolves), `Web/E2E/LandingFlowTests` (light/dark × desktop/phone: no sideways scrolling,
 no layout shift, contrast of every text, keyboard, steps).
 
-**Stub pages:** `Components/Pages/Public/` — `[AllowAnonymous]` Static SSR pages using `LandingLayout`: `/pricing`, `/docs`,
+**Further public pages:** `Components/Pages/Public/` — `[AllowAnonymous]` Static SSR pages using `LandingLayout`: `/pricing`, `/docs`,
 `/self-host`, `/status`, `/changelog`, `/contact`, `/imprint`, `/privacy`, `/terms`.
 
 **Asset injection:** `App.razor` injects `atelier-landing.css` for the public pages and `js/landing.js` only for `Path == "/"`.

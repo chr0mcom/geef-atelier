@@ -25,7 +25,8 @@ Das frühere System (Vorlagen und Profile in der Datenbank, Editoren und weitere
 |---|---|
 | **ExecutorProfile** | Der Schreiber: Name, Anzeigename, System-Prompt, Provider, Modell, `MaxTokens`, optional `ModelSlot`. |
 | **ReviewerProfile** | Eine Prüfung des Entwurfs mit denselben Feldern. Die Implementierung wird beim Bau der Pipeline eingesetzt. |
-| **CrewTemplate** | Eine Aufstellung im Code: Schreiber, Prüfungen, Evaluationsstrategie, Convergence-Override, Domäne. |
+| **RoleProfile** | Eine Modellrolle neben Schreiber und Prüfungen: die zwei Berater und der Style-Editor (nur in `reviewed`). |
+| **CrewTemplate** | Eine Aufstellung im Code: Schreiber, Prüfungen, weitere Rollen, Evaluationsstrategie, Convergence-Override, Domäne. |
 | **CrewSnapshot** | Die vollständig eingebettete Kopie der Aufstellung, als JSONB in `Runs.CrewSnapshot` gespeichert. |
 
 ## Die Aufstellung
@@ -56,7 +57,7 @@ Werkzeuge; der **einzige Zugang zum Web** ist die Recherche im Grounding-Schritt
 |---|---|---|---|---|
 | `strategy-advisor` | Berater, vor Fassung 1 | `StrategicAdvisor` | Claude Opus, Codex Astra | schreibt den Maßstab, gegen den geprüft wird; keine Formulierungsvorschläge |
 | `direct-writer` | Schreiber | `Executor` | Claude Opus, Codex Sol | schreibt, überarbeitet und repariert |
-| `deterministic-checks` | Prüfung ohne Modell | – | – | die Prüfungen des Direktwegs plus eine aus Minuten oder Seiten abgeleitete Länge (nie blockierend) |
+| `deterministic-checks` | Prüfung ohne Modell | – | – | die Prüfungen des Direktwegs plus, wenn die Vorgaben keine prüfbare Länge enthalten, eine Länge, die der Planungsberater als Minuten, Seiten oder Wörter gelesen hat (nie blockierend) |
 | `source-fact-check` | Prüfung | `FactReviewer` | Codex Astra, Claude Opus, Gemini 4 Neon (bezahlt), Claude Sonnet | unveränderte Faktenprüfung aus D-073 |
 | `requirements-review` | Prüfung | `RequirementsReviewer` | Codex Sol, Claude Sonnet | Vorgaben und Zweck gegen den Maßstab |
 | `reader-review` | Prüfung | `ReaderReviewer` | Claude Sonnet, Codex Sol | liest wie die Person, für die der Text ist |
@@ -65,20 +66,26 @@ Werkzeuge; der **einzige Zugang zum Web** ist die Recherche im Grounding-Schritt
 | `style-guard` | Prüfung ohne Modell | – | – | Zahlen, Links, Zitate, Pflichtpassagen und mehr, Abschnitt für Abschnitt |
 | `fidelity-review` | Prüfung | `FidelityReviewer` | Claude Sonnet, Codex Sol | vergleicht das Lektorat mit dem geprüften Text |
 
-Berater werden zugewiesen, ohne das Modell des Schreibers auszuschließen; der Ersatz jeder dieser Rollen kommt aus einem anderen
-Abo; Codex bekommt je Prüfrunde höchstens zwei Aufrufe. Wann eine Fassung angenommen wird, wann die Schleife endet und wie das
-Lektorat zurückfällt: [D-093](05-decisions-log_de.md). Die beste Fassung und alles zwischen den Durchgängen liegt im Protokoll
-des Laufs, nicht in der Best-Draft-Wahl des SDK; ein konvergierter Lauf liefert also die beste geprüfte Fassung nach dem
-Abschluss-Lektorat.
+Die Kandidaten stehen in der Reihenfolge der Matrix; welchen ein Lauf bekommt, entscheiden die Regeln unter
+[Modellmatrix](#modellmatrix-d-066). Berater werden zugewiesen, ohne das Modell des Schreibers auszuschließen. Der Ersatz eines
+Beraters oder einer Modell-Prüfung kommt aus einem anderen Abo; der Style-Editor hat keinen, und der Schreiber darf auf ein
+anderes Konto derselben CLI wechseln, aber nie auf ein anderes Modell. Mit den ersten Wahlen laufen Faktenprüfung und Prüfung
+der Vorgaben auf Codex, und `Review:MaxConcurrentCalls` lässt nur einen Codex-Aufruf gleichzeitig zu. Wann eine Fassung
+angenommen wird, wann die Schleife endet und wie das Lektorat zurückfällt: [D-093](05-decisions-log_de.md). Die beste Fassung und
+alles zwischen den Durchgängen liegt im Protokoll des Laufs, nicht in der Best-Draft-Wahl des SDK; jeder Lauf liefert also die
+nach diesen Regeln beste Fassung, gefolgt vom Abschluss-Lektorat, wo es lief und verwendet wurde.
 
 ## EvaluationStrategies
 
-Das Enum `EvaluationStrategy` behält `Parallel` (0), `Sequential` (1), `FailFast` (2) und `Priority` (3), weil gespeicherte
-Snapshots sie nennen. Die Aufstellung nutzt `Parallel`: Alle Prüfungen laufen, alle Befunde werden gesammelt.
+Das Enum `EvaluationStrategy` hat `Parallel` (0), `Sequential` (1), `FailFast` (2), `Priority` (3) und `Staged` (4); die Zahlen
+stehen in Snapshots. `direct` nutzt `Parallel`: Alle Prüfungen laufen, alle Befunde werden gesammelt. `reviewed` nutzt `Staged`
+(`StagedEvaluationStrategy`): In einer Prüfrunde laufen alle Prüfungen gleichzeitig, dann wird die Runde bewertet; in der Runde
+des Lektorats läuft zuerst der Wächter, dann der Inhaltsvergleich.
 
 ## CrewSnapshot-Format (SchemaVersion 4)
 
-Das Beispiel zeigt den **Aufbau** von `direct`; `reviewed` hat mehr Prüfer und die Rollenprofile. Prompts sind gekürzt, Modell-IDs sind Platzhalter. Enums werden als Zahlen gespeichert.
+Das Beispiel zeigt den **Aufbau** von `direct`; `reviewed` hat mehr Prüfer, die Rollenprofile (`roles`) und
+`evaluationStrategy` 4. Prompts sind gekürzt, Modell-IDs sind Platzhalter. Enums werden als Zahlen gespeichert.
 
 ```json
 {
@@ -113,7 +120,7 @@ es keinen Text.
 
 ## Modellmatrix (D-066)
 
-Ein Profil nennt seine **Rolle** (`ModelSlot`), die Aufstellung ihre **Domäne** (`ModelDomain`; `direct` ist
+Ein Profil nennt seine **Rolle** (`ModelSlot`), die Aufstellung ihre **Domäne** (`ModelDomain`; beide Aufstellungen sind
 `General`), und `Core/Domain/Crew/Models/ModelMatrix` hält die geordneten Kandidaten. `SystemCrew` enthält keine
 Modell-Literale: Die an einem Profil gezeigte Bindung ist der erste Kandidat seines Slots. Claude läuft über `claude-cli`,
 OpenAI über `codex-cli`.
@@ -125,19 +132,22 @@ OpenAI über `codex-cli`.
 | `Intake` | Rückfragen vor dem Schreiben (D-071) | Claude Sonnet, Codex Sol |
 | `GroundingRefiner` | Auswahl der Ausschnitte in der Recherche | Claude Sonnet, Codex Sol |
 
-Enum und Matrix behalten weitere Slots und Domänen, die derzeit keine Aufstellung nutzt; die Zahlen stehen in alten
-Snapshots, deshalb werden Einträge nur angehängt.
+Die weiteren Slots von `reviewed` stehen in [dessen Tabelle](#aufstellung-reviewed-prüfrunden-d-093). Enum und Matrix behalten
+noch andere Slots und Domänen, die derzeit keine Aufstellung nutzt; die Zahlen stehen in alten Snapshots, deshalb werden
+Einträge nur angehängt.
 
 **Modellzuweisung** (`IModelAssignmentService.ApplyAsync`, einmal je Lauf beim Bau des Snapshots):
 
-- Ein Kandidat muss vom Live-Katalog gemeldet sein. Ein nicht erreichbarer Katalog zählt als verfügbar, ein HTTP-Provider
-  ohne API-Schlüssel als nicht verfügbar.
+- Ein Kandidat, den der Live-Katalog nicht listet, wird nur gewählt, wenn kein gelisteter erlaubt ist. Ein nicht
+  erreichbarer Katalog zählt als verfügbar, ein HTTP-Provider ohne API-Schlüssel als nicht nutzbar.
 - Alle Regeln stehen in einer Funktion (`ModelChooser`), abgesichert durch `ModelAssignmentInvariantTests`. Harte Regeln
-  werden nie gelockert: Der Provider ist nutzbar, und ein bezahlter Kandidat geht nur an einen Reviewer, nur in der Domäne
-  Legal oder Academic oder ab 3 Reviewern desselben Slots, und an höchstens 2 Reviewer je Aufstellung. Bei der heutigen
-  Aufstellung bekommt die Faktenprüfung deshalb nie ein bezahltes Modell.
-- Reviewer mit Slot teilen sich das Modell des Schreibers nicht, solange es eine erlaubte Alternative gibt, und bevorzugen
-  eine andere Anbieterfamilie.
+  werden nie gelockert: Der Provider ist nutzbar, und ein bezahlter Kandidat geht nur an eine prüfende Rolle, nur in der
+  Domäne Legal oder Academic oder ab 3 Reviewern desselben Slots, und an höchstens 2 Reviewer je Aufstellung. Die eine Ausnahme
+  ist der Style-Editor, dessen einziges Modell bezahlt ist: Er ist immer erlaubt und zählt nicht mit. Bei den heutigen
+  Aufstellungen bekommt die Faktenprüfung deshalb nie ein bezahltes Modell.
+- Prüfungen mit Slot teilen sich das Modell des Schreibers nicht, solange es eine erlaubte Alternative gibt. Die prüfenden
+  Slots (`ModelSlotExtensions.IsReviewerRole`, darunter die Faktenprüfung und die Prüfung der Vorgaben) bevorzugen außerdem
+  eine andere Anbieterfamilie; der Erstleser und der Inhaltsvergleich nicht, damit ihr erster Kandidat seinen Platz behält.
 - Ein Profil ohne Slot behält seine Bindung. Ist es das Modell des Schreibers, sagt eine Warnung das.
 - Ein Ausweichen oder eine fehlende Modellvielfalt wird zur Lauf-Warnung `model.assignment`.
 - Die Matrix nennt Familien-Aliase (`claude-opus-latest`, `gpt-sol-latest`, `gpt-astra-latest`). Der cli-proxy löst sie auf
@@ -153,8 +163,8 @@ Die Begründung der Matrix steht in D-066 im Entscheidungsprotokoll.
 überschreibt, kommen aus dem Abschnitt `Convergence`. Nur Befunde ab Schweregrad `Error` blockieren. Ein Reviewer, dessen
 Aufruf scheitert, wird isoliert und blockiert nicht; der Lauf bekommt die Warnung `review.reviewer_failed`.
 
-- Ein konvergierter Lauf liefert seine letzte Fassung aus.
-- Ein Lauf, der nicht konvergiert, liefert die Fassung mit den wenigsten ablehnenden Prüfungen (bei Gleichstand die spätere)
+- Ein konvergierter Lauf von `direct` liefert seine letzte Fassung aus.
+- Ein Lauf von `direct`, der nicht konvergiert, liefert die Fassung mit den wenigsten ablehnenden Prüfungen (bei Gleichstand die spätere)
   mit dem Ergebnis „mit offenen Punkten geliefert“. Ohne jeden Text endet er als gescheitert.
 - `Runs.Outcome` wird gesetzt, nachdem der Bericht (`Runs.ReportJson`) geschrieben ist
   ([02-architecture](02-architecture_de.md#lauf-ergebnis-outcome-und-runstatus)). Lässt sich das Ergebnis nicht vollständig
@@ -227,7 +237,7 @@ dieselbe Anwendung in einem **eigenen Prozess**, damit eine bösartige Datei den
 | Verwalteter Speicher | `ExtractionMemoryLimitBytes` | 1 GiB | `DOTNET_GCHeapHardLimit` im Kind; ein Wächter beendet es zusätzlich oberhalb der Grenze plus 256 MiB |
 | Text | `MaxExtractedChars` | 3.000.000 Zeichen | Lesen endet, „This file contains far more text than we can use. Please upload a shorter version.“ |
 | Antwortgröße | `ExtractionMaxOutputBytes` | 20 MiB | Prozess wird beendet, Datei unlesbar; bemessen auf die Textgrenze mit höchstens sechs Byte je UTF-16-Einheit (Emoji und Formatzeichen werden als `\uXXXX` geschrieben, Buchstaben der Grundebene nicht maskiert) plus Platz für das JSON |
-| Umgebung | — | — | geleert; nur `PATH`, `HOME`/`TMPDIR` (das private Upload-Verzeichnis), GC-Einstellungen und die Extraktionsgrenzen als JSON |
+| Umgebung | — | — | geleert; nur `PATH`, `HOME`/`TMPDIR` (das private Upload-Verzeichnis), einige Einstellungen der .NET-Laufzeit und der Speicherbereinigung und die Extraktionsgrenzen als JSON |
 | Arbeitsverzeichnis | — | — | das private Upload-Verzeichnis |
 
 Ein Absturz (etwa ein Stack Overflow, Exit-Code ab 128), ein Speicherende oder ein Abbruch endet als Quittung mit
@@ -262,6 +272,9 @@ schützt die anderen Dienste eines gemeinsam genutzten Hosts. Hat der Host wenig
 
 ## Automatische Längenprüfung des Direktwegs (Zusatz zu D-070)
 
+Hinweis (2026-11-28): `reviewed` nutzt dieselben Prüfungen ohne Modell und ergänzt die nie blockierende Länge des
+Planungsberaters ([D-093](05-decisions-log_de.md)).
+
 Die Längenprüfung ohne Modell ist bewusst konservativ: Sie blockiert nur bei eindeutiger Lage und grober Abweichung;
 sonst bleibt es bei einer Notiz. `RequestConstraintExtractor` liest Längen nur außerhalb von Anführungszeichen, Code
 und Text, der nach einer Einleitung angehängt ist („Antworte auf diese Mail:“). `LengthRuleGate` lässt eine Länge nur
@@ -283,19 +296,25 @@ Falsch-Blockier-Rate wird an synthetischen, unabhängig beschrifteten Aufträgen
 In der Vorlage `direct` (`SystemCrew.DirectTemplate`) schreibt der Schreiber einmal und korrigiert höchstens einmal
 (`MaxIterations: 2`). Sie hat zwei Prüfer, beide setzt `DirectPipelineAssembler` beim Bau der Pipeline ein.
 
+Hinweis (2026-11-28): Beide gehören auch zu `reviewed`, mit derselben Faktenprüfung, denselben Prompts und demselben Filter. Wie
+ihre Punkte in die Prüfrunden eingehen, beschreibt [D-093](05-decisions-log_de.md); unten beschreiben „Korrektur“ und die
+Wirkung der Stufen `direct`.
+
 | Prüfer | Profil | Modell | Was er tut |
 |---|---|---|---|
 | Automatische Prüfungen | `deterministic-checks` | keins | `DraftCheckEvaluator`: nicht leer, keine Vorrede, Länge, Sprache, Platzhalter (in eckigen Klammern, bis 300 Zeichen auf einer Zeile; der Faktenprüfer verwirft eine gemeldete Stelle innerhalb eines Platzhalters nur bis 200 Zeichen, damit eine Aussage in einer längeren Klammer stehen bleibt), verbotene Formen und Wörter, verlangte Wörter, ausgeschriebene Rechnungen. Blockierendes → `Error`, Rest `Info`. |
 | Faktenprüfung | `source-fact-check` | Slot `FactReviewer` (heute Codex Astra; nicht das Schreibermodell, eine andere Anbieterfamilie bevorzugt) | `SourceFactCheckReviewer`: vergleicht die Tatsachen im Text mit Wortlaut, Antworten, Profil und Dateien (`FactCheckPrompts`, Version `fact-check-1`). |
 
-Die Faktenprüfung läuft bei jedem Auftrag des Direktwegs. Nur `Direct:FactCheckMode = Off`, `Shadow` oder ein Ausfall des
+Die Faktenprüfung läuft bei jedem Auftrag beider Aufstellungen. Nur `Direct:FactCheckMode = Off`, `Shadow` oder ein Ausfall des
 Modells samt seinem einen Ersatz lassen die Tatsachen ungeprüft, und „What was checked“ sagt das.
 
 - **Material** kommt aus dem Grounding (`AtelierContextKeys.FactMaterial`): Wortlaut, Antworten der Person und des Clients,
-  Profil und Dateien, bei einer Überarbeitung der Ausgangstext als `S0`. Annahmen und Notizen des Schreibers sind nie
-  Material. Über `Direct:FactCheckMaxMaterialChars` (150.000 Zeichen Material und Text) bekommt die Prüfung die Dateikarte
+  Profil und Dateien und, wenn der Lauf eine Datei des Auftrags überarbeitet, deren Text als `S0` (nie eine frühere Version
+  des Textes selbst). Annahmen und Notizen des Schreibers sind nie Material. Über `Direct:FactCheckMaxMaterialChars` (150.000 Zeichen Material und Text) bekommt die Prüfung die Dateikarte
   statt des Inhalts.
-- **Filter des Codes** (`FactFindingFilter`): Ein Befund bleibt nur mit wörtlichem Zitat; ob er blockiert, folgt aus der
+- **Filter des Codes** (`FactFindingFilter`): Ein Befund zum Text bleibt nur, wenn sein Zitat im Text gefunden wird (nach
+  Normalisierung wortgleich oder, ab fünf Wörtern, annähernd; die gespeicherte Stelle ist aus dem Text geschnitten); Zitate aus
+  Vorgaben und Material müssen wörtlich dastehen. Ob er blockiert, folgt aus der
   Fundstelle (Wortlaut, Antworten der Person und Profil blockieren; Antworten des Clients sind Hinweise; Widersprüche der
   Dateien blockieren nie). Eine Begründung mit Link, Adresse, Konto- oder Zugangsdaten verwirft den Befund nie: Die Begründung
   wird durch einen festen Satz ersetzt, das Zitat aus dem Text bleibt (eine erfundene IBAN muss die Person sehen); unsichere
@@ -316,7 +335,8 @@ Modells samt seinem einen Ersatz lassen die Tatsachen ungeprüft, und „What wa
   blockierende Stelle, die die zweite Prüfung nicht erneut meldet, deshalb weiter ab. Nicht gelistete Stellen früherer Prüfungen
   bleiben gezählt. Zitate werden auf ganze Wörter erweitert, damit eine unveränderte Stelle nie als „entfernt“ gilt; ohne
   Prüfung der ausgelieferten Fassung ergänzt „Removed or replaced“, dass die Aussage umformuliert noch enthalten sein kann.
-- **Stufen:** `Report` (ausgeliefert) → Befunde `Warning`, Urteil `Approved`, der Text wird nie geändert; `On` → blockierende
+- **Stufen:** `Report` (ausgeliefert) → Befunde `Warning`, Urteil `Approved`; auf `direct` wird der Text ihretwegen nie
+  geändert, in `reviewed` gehen die Punkte, die der Filter für sicher hält, je einmal zum Prüfen an den Schreiber (D-093); `On` → blockierende
   Befunde `Error` und `Rejected`, der Schreiber bekommt feste Sätze; `Shadow` → `Info` mit Metadatum `shadow`, nichts sichtbar.
 - **Ersatzmodell:** Ist das Modell nicht erreichbar, folgt ein Versuch mit dem nächsten Kandidaten von `FactReviewer`, der
   weder das Schreibermodell noch vom gescheiterten Anbieter noch bezahlt ist (`FactCheckModelFallback`, heute Sonnet). Das
@@ -326,7 +346,7 @@ Modells samt seinem einen Ersatz lassen die Tatsachen ungeprüft, und „What wa
   `fact.source_conflict`) und `Quote`; `Runs.FactCheckMode` hält den Modus des Laufs. Wird ein Konto gelöscht
   oder umbenannt, verlieren seine Läufe jede Kopie der About-me-Angaben: den Block im Auftrag, den Auftrag in den gespeicherten
   Ereignissen (`PipelineStartedEvent.Input` und jeder andere Text eines Ereignisses, der den Block oder die Angaben wörtlich
-  enthält) und was die Faktenprüfung in Bericht, Befunde und Ereignisse kopiert hat. Läufe, die eine frühere Version schon
+  enthält) und was die Faktenprüfung und die Modell-Prüfungen der Prüfrunden in Bericht, Befunde und Ereignisse kopiert haben. Läufe, die eine frühere Version schon
   bereinigt hat, werden mit den Angaben aus ihren Ereignissen erneut bereinigt.
 - **Die Rechenprüfung sagt nie „stimmt“:** Die Prüfung ausgeschriebener Rechnungen im Text und der Summen in den Dateien nennt
   nur, was eindeutig falsch aussieht, und bittet die Person, es zu prüfen; sonst sagt „What was checked“ höchstens, dass nichts
@@ -334,7 +354,7 @@ Modells samt seinem einen Ersatz lassen die Tatsachen ungeprüft, und „What wa
 
 ## Recherche im Grounding-Schritt (D-074)
 
-Der Grounding-Schritt des Direktwegs (`OrderGroundingStep`) lädt die Dateien des Auftrags im Volltext und kann Ausschnitte
+Der Grounding-Schritt beider Aufstellungen (`OrderGroundingStep`) lädt die Dateien des Auftrags im Volltext und kann Ausschnitte
 aus dem Web anhängen. Diese Recherche (Tavily, Abschnitt `Tavily` mit `Endpoint` und `ApiKey`; ohne Schlüssel wird nichts
 gesendet) ist der einzige Zugang zum Web. Der Schritt fragt
 `IOrderResearchService.EnsureAsync`, bevor er die Dateien rendert, mit der Version des Laufs (vom Assembler), ob der Lauf einen
@@ -415,14 +435,20 @@ ORDER BY 4 DESC, 1, 2;
 
 ## Nachbesserungslauf im Direktweg (D-075, Teil B)
 
-Ein Lauf, der eine frühere Version des Auftrags ändert („Change something“, `revise_order`), läuft immer über den Direktweg. Er
+Die Überschrift ist älter als D-093: Seitdem (2026-11-28) nutzt ein neuer Nachbesserungslauf dieselbe Aufstellung wie jeder
+neue Lauf der Person (`reviewed`, solange die Prüfrunden an sind, sonst `direct`; „Resume“ behält die Aufstellung des
+fortgesetzten Laufs). Das Folgende gilt für beide, außer wo vom Korrekturdurchgang die Rede ist. In `reviewed` bekommt der
+Maßstab eines Nachbesserungslaufs außerdem zwei feste Punkte (die neueste Änderung ist gemacht; alles andere bleibt, wie es
+ist), und der geänderte Text durchläuft die Prüfrunden und das Abschluss-Lektorat.
+
+Ein Lauf, der eine frühere Version des Auftrags ändert („Change something“, `revise_order`),
 trägt `RunEntity.RevisionHint` (die Änderung der Person samt Sätzen der Schnellknöpfe), `ParentRunId` (Lauf der gezeigten Version)
 und `SeedDraftText` (deren ausgelieferter Text). Den Lauf legt der Auftragsdienst an; „Resume“ auf einem gescheiterten oder
 gestoppten Nachbesserungslauf legt ihn genauso an (`RunService.ResumeRunAsync`: dieselbe `RevisionHint`, die jetzt gezeigte Version
 als `ParentRunId` und Ausgangstext, ihr Brief neu zusammengesetzt, gespeichert über `TryAddRevisionRunAsync`). Er lehnt mit
 `RunNotResumableException` ab und legt keinen Lauf an, wenn der Nachbesserungslauf schon einen eigenen Text hat
 (`RevisionLines.ResumeChangedText`; die Laufseite zeigt den Satz statt des Knopfs) oder eine spätere Version des Auftrags einen Text hat
-(`RevisionLines.ResumeLaterVersion`). Der Direktweg macht daraus Folgendes:
+(`RevisionLines.ResumeLaterVersion`). Ein Nachbesserungslauf macht daraus Folgendes:
 
 - **Grounding:** Der Assembler reicht `RevisionHint` an `OrderGroundingStep`; der Schritt setzt den Kontextschlüssel
   `AtelierContextKeys.RevisionHint`. Der frühere Text ist nur Ausgangstext, nie Material des Faktenprüfers. Die Recherche liefert wie
@@ -431,7 +457,8 @@ als `ParentRunId` und Ausgangstext, ihr Brief neu zusammengesetzt, gespeichert �
   als „earlier change: already made in the text – do not make it again, keep it“; die Überschrift sagt, dass die neueste Änderung
   gilt und die Worte der Person den Blöcken „Assumptions …“ und „Not given by the person“ vorgehen. `BriefingSections.Parse` gibt die
   Änderungen getrennt von den Antworten zurück (`BriefParts.Changes`, die letzte als neueste), und das Material des Faktenprüfers
-  hält sie so (`FactMaterial.Changes`). Nur der Prompt des Prüfers schreibt sie unter die Antworten der Person, mit kurzer Marke
+  hält sie so (`FactMaterial.Changes`). Nur der Materialblock der Prompts (`MaterialBlock`: die Faktenprüfung und seit D-093 Rollen
+  der Prüfrunden) schreibt sie unter die Antworten der Person, mit kurzer Marke
   („newest change, version n“ / „earlier change, version n; a newer change wins where they differ“, `FactChange.Marked`) vor dem
   unveränderten Wortlaut. Nachgeschlagen werden Zitate nur in den Worten; in einem Nachbesserungslauf (`FactMaterial.IsRevision`)
   nimmt der Filter die Marke vorher aus jedem Zitat des Prüfers (`FactChange.WithoutMarks`), sodass ein reines Marken-Zitat keine
@@ -488,3 +515,7 @@ Der Code der folgenden Teile ist entfernt; ihre Datenbanktabellen und -spalten w
   Fehler, der den Nachfolger nennt.
 
 Schon in Stufe 8c entfernte Teile hält D-089 fest.
+
+Hinweis (2026-11-28): Seit D-093 gibt es wieder Prüfrunden und Berater, als neuen Entwurf, der nur im Code steht (siehe
+[Aufstellung `reviewed`](#aufstellung-reviewed-prüfrunden-d-093) und [Was sich in Version 2.1 geändert hat](17-version-2-1_de.md)).
+Der oben aufgeführte Code bleibt entfernt.

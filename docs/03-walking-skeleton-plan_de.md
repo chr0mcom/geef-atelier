@@ -9,6 +9,10 @@
 > Grounding-Provider, der Vektor-Speicher, Lauf-Anhänge darin und das Template Studio), wurden entfernt, die meisten in
 > Stufe 8d (D-091). Den heutigen Stand beschreiben [08-crew-system_de.md](08-crew-system_de.md) und
 > [15-developer-guide_de.md](15-developer-guide_de.md).
+>
+> **Hinweis vom 2026-11-28:** Prüfrunden mit Beratern gehören seit Version 2.1 wieder zum Produkt, neu gebaut und nicht so, wie
+> dieser Plan oder sein Verlauf sie beschreibt: Die Aufstellung steht fest im Code, es gibt keine Crews oder Profile
+> einzurichten (D-093, [Was sich in Version 2.1 geändert hat](17-version-2-1_de.md)).
 
 Das Walking Skeleton ist die kleinste end-to-end-funktionale Version von Geef.Atelier: ein Auftrag wird über die UI oder via MCP gestellt, eine echte Geef-Pipeline läuft (mit echten LLM-Calls), Live-Status ist sichtbar, das Ergebnis wird angezeigt und persistiert. Quellen-Upload, Klassifikator, dynamische Crew, Advisor, Multi-Format-Export — alles weitere kommt später.
 

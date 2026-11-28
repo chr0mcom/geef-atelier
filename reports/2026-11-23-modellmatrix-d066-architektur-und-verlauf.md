@@ -1,5 +1,12 @@
 # D-066 — Verbindliche Architektur-Nachträge und GEEF-Verlauf
 
+> **Hinweis vom 2026-11-28:** Historischer Stand vom 2026-11-23; „verbindlich“ galt für diese Zeit. Composer, Materializer,
+> Validator und Template Studio gibt es nicht mehr (D-091). Der Satz in §9.2, dass nur Reviewer-Rollen bezahlte Kandidaten
+> haben, hat seit D-093 eine Ausnahme: Das Abschluss-Lektorat nutzt immer ein nach Verbrauch bezahltes Modell. Für die heutige
+> Zuweisung gelten die [Modellmatrix](../docs/08-crew-system_de.md#modellmatrix-d-066) und der Code
+> ([Was sich in Version 2.1 geändert hat](../docs/17-version-2-1_de.md)). Auf §8.4 verweist weiterhin
+> `scripts/cli-proxy-selfupdate.sh`.
+
 **Stand:** 2026-11-23. Dauerhafte Kopie der Abschnitte §7–§9 aus `geef_architecture.md` und des Evaluations-Logs. Die `geef_*`-Arbeitsdateien werden nach Phase 4.3 entfernt; die Decisions-Log-Einträge D-066/10–12 und `scripts/cli-proxy-selfupdate.sh` verweisen auf diese Datei.
 
 ---

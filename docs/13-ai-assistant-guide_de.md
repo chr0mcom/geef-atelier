@@ -128,8 +128,8 @@ alten Werkzeugliste wird mit einem klaren Satz abgelehnt, und es entsteht kein A
 
 ## Was die Prüfungen zum Ergebnis hinzufügen
 
-Texte durchlaufen mehrere Prüfungen, Überarbeitungen, die erneut geprüft werden, und ein Abschluss-Lektorat über OpenRouter
-(D-093). `review` in `get_order_result` enthält die Angaben hinter „What was checked“: die während der Prüfung geschriebenen Entwürfe und die Nummer des gelieferten (nicht Versionen des Auftrags), ob
+Texte durchlaufen mehrere Prüfungen, bei Bedarf Überarbeitungen (jede wird erneut geprüft) und ein Abschluss-Lektorat über
+OpenRouter (D-093). `review` in `get_order_result` enthält die Angaben hinter „What was checked“: die während der Prüfung geschriebenen Entwürfe und die Nummer des gelieferten (nicht Versionen des Auftrags), ob
 alle Prüfungen durchgeführt werden konnten (`fullyChecked`), warum die Prüfung endete, das Abschluss-Lektorat (`styleEdit`:
 `applied`, `partly_applied`, `applied_no_change` oder `not_applied`, mit Grund), Wörter davor und danach sowie die offenen, nicht
 gelösten und nicht befolgten Punkte. Die Serveranweisungen sagen dem Assistenten, es zu sagen, wenn das Lektorat nicht ganz angewendet
@@ -157,5 +157,7 @@ Text ohne Prüfrunden hat kein `review`.
 - Ändern hängt an einem Schalter (siehe How it works). Atelier bittet den Schreiber, nur die gewünschte Änderung zu machen, prüft
   aber nicht, dass sonst nichts geändert wurde. Das Abschluss-Lektorat kann auch andere Passagen umformulieren, und der Bericht
   nennt die Zahl.
-- Der Faktenprüfer meldet Stellen, die vielleicht nicht gestützt sind. Mit Prüfrunden wird der Schreiber einmal gebeten, jede
-  solche Stelle zu prüfen; ohne sie ändert er in der Standardeinstellung den Text nicht. Er kann etwas übersehen.
+- Der Faktenprüfer meldet Stellen, die vielleicht nicht gestützt sind. In der Standardeinstellung mit Prüfrunden wird der
+  Schreiber einmal gebeten, jede solche Stelle zu prüfen, die der Faktenfilter als sicher einstuft; die übrigen sind Vorschläge,
+  die weggelassen werden dürfen. Ohne Prüfrunden ändert die Faktenprüfung in der Standardeinstellung den Text nicht. Sie kann
+  etwas übersehen.

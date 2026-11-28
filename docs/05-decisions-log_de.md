@@ -1782,6 +1782,11 @@ auf einem festen Aufgabenset; echte Aufträge bleiben außerhalb von Git
 
 ## D-068 — Richtung Umbau: Auftrag, Direktweg, Rückfragen, Quellen, Gedächtnis (2026-11-24)
 
+> **Hinweis vom 2026-11-28:** In einem Punkt überholt. Die Richtung „ein Schreibaufruf, höchstens eine Korrektur“ gilt seit
+> [D-093](#d-093--prüfrunden-mit-beratern-und-abschluss-lektorat-sind-der-standardweg-2026-11-28) (Version 2.1) nicht mehr als
+> Standardweg: Prüfrunden mit Beratern und ein Abschluss-Lektorat sind zurück, in einem neuen Entwurf. Der Eintrag bleibt als
+> Stand seiner Zeit stehen.
+
 **Status:** beschlossen; bis Etappe 6 umgesetzt, dann mit D-077 abgeschlossen (Etappen 1b, 7, 8 und 9 nicht gebaut, je mit Auslöser). Richtungsentscheidung; die einzelnen Etappen bekommen eigene Einträge.
 
 **Ziel.** Ein Anwender, auch ein Laie, tippt einen Satz, gibt optional Dateien mit und bekommt in Minuten ein
@@ -3592,6 +3597,11 @@ neuen Beschreibungen unter Umständen erst in einer neuen Sitzung.
 
 ## D-087 — Neues „Extra careful“: Direktweg mit Gliederung hinter Schalter, Messung vorbereitet (2026-11-27)
 
+> **Hinweis vom 2026-11-28:** Teilweise umgekehrt durch
+> [D-093](#d-093--prüfrunden-mit-beratern-und-abschluss-lektorat-sind-der-standardweg-2026-11-28) (Version 2.1): Es blieb nicht bei
+> einem Schreibaufruf mit höchstens einer Korrektur; Prüfrunden mit Beratern und ein Abschluss-Lektorat sind der Standardweg. Der
+> Eintrag bleibt als Stand seiner Zeit stehen.
+
 **Status:** gebaut und getestet, ausgeliefert aus; die Messung ist vorbereitet, nicht ausgeführt.
 
 **Zweck.** Paket 7 des Restplans: Für lange, anspruchsvolle Texte soll „Extra careful“ etwas bringen, das der Standardweg nicht kann.
@@ -3941,6 +3951,11 @@ beschreibt den Stand davor.
 
 ## D-091 — Rückbau, Schnitt 2: nur der Standardweg bleibt (2026-11-27)
 
+> **Hinweis vom 2026-11-28:** Teilweise umgekehrt durch
+> [D-093](#d-093--prüfrunden-mit-beratern-und-abschluss-lektorat-sind-der-standardweg-2026-11-28) (Version 2.1): Berater und
+> Prüfrunden blieben nicht entfernt, sie kamen in einem neuen Entwurf zurück. Alles andere, was dieser Eintrag entfernt hat,
+> bleibt entfernt. Der Eintrag bleibt als Stand seiner Zeit stehen.
+
 **Kontext.** Stufe 8d des Rückbaus („Rückbau, Schnitt 2“). Sie ersetzt die Zwischenstufen 8a/8b: Die ältere Prüfschleife hat die
 Messung gegen den Standardweg verloren, und die in 8b geplante Teamauswahl wird nicht gebaut. Ziel: eine aufgeräumte, kleinere Codebasis, in der nur bleibt, was der Standardweg braucht. Die Datenbank wird später in einem eigenen Schritt aufgeräumt, nicht hier.
 
@@ -4118,7 +4133,8 @@ Dokumente, öffentliche Seiten und der Installationsweg wurden am Code geprüft.
 
 ## D-093 — Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg (2026-11-28)
 
-**Stand:** gebaut und getestet; eingeschaltet ausgeliefert (`Review:Mode = On`, `StylePass:Mode = On`). Der Eintrag kehrt die
+**Stand:** gebaut und getestet; eingeschaltet ausgeliefert (`Review:Mode = On`, `StylePass:Mode = On`); veröffentlicht als
+**Version 2.1**, für Leser erklärt in [Version 2.1: Was sich geändert hat](17-version-2-1_de.md). Der Eintrag kehrt die
 Teile von **D-087** und **D-091** um, nach denen nur ein Schreibaufruf mit höchstens einer Korrektur blieb und Berater und
 Prüfrunden entfernt wurden. Alles andere, was diese Einträge entfernt haben, bleibt entfernt (Composer und Teams, die Editoren,
 die Lernschleife, das Werkzeugsystem, die Wissensbasis, Abschlussschritte). Die alten Einträge werden nicht umgeschrieben.
@@ -4189,8 +4205,9 @@ einem Protokoll je Lauf):
    60 Minuten des Wächters). Eine Überarbeitung wird nur geplant, wenn sie noch vor die für das Lektorat freigehaltene Zeit passt;
    eine vierte Fassung gibt es daher nur in schnellen Läufen. Die Aufrufe der Berater, der Prüfungen und des Lektorats gehen durch
    ein Tor je Dienst (der Schreiber nicht); das Zeitlimit einer solchen Rolle beginnt erst nach dem Tor.
-9. **Modelle** kommen aus der Modellmatrix (D-066). Die stärkeren Modelle urteilen in den Beraterrollen; jeder Ersatz kommt aus
-   einem anderen Abo.
+9. **Modelle** kommen aus der Modellmatrix (D-066). Die stärkeren Modelle urteilen in den Beraterrollen; der Ersatz eines Beraters
+   oder einer Modell-Prüfung kommt von einem anderen Anbieter und nie von einem, der je Token abrechnet. Das Lektorat hat keinen
+   Ersatz (Korrektur vom 2026-11-28 nach Abgleich mit dem Code).
 
 **Entscheidung – das Abschluss-Lektorat** (immer der letzte Schritt, über den **ganzen** Text, auch bei geänderten Fassungen):
 

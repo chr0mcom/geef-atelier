@@ -1,5 +1,12 @@
 # Modellrecherche für Geef Atelier (Stand 2026-11-22)
 
+> **Hinweis vom 2026-11-28:** Historischer Bericht. Mehrere Rollen in den Empfehlungen (etwa Crew-Composer und
+> Transform-Finalizer) gehören nicht mehr zum Produkt (D-091). Seit Version 2.1 (D-093) gibt es Prüfrunden mit Planungs- und
+> Redaktionsberater und ein Abschluss-Lektorat, das immer `moonshotai/kimi-k3.1-pro` über OpenRouter nutzt. Welche Modelle
+> heute welche Rolle bekommen, steht in der [Modellmatrix](../docs/08-crew-system_de.md#modellmatrix-d-066) und in
+> [`ModelMatrix.cs`](../src/Geef.Atelier.Core/Domain/Crew/Models/ModelMatrix.cs), nicht in diesem Bericht
+> ([Was sich in Version 2.1 geändert hat](../docs/17-version-2-1_de.md)).
+
 Methodik und Lesehilfe: Recherche per Websuche und Seitenabruf am 2026-11-22. Kennzeichnung: **[belegt]** = Herstellerdokumentation oder unabhängige Quelle direkt gelesen; **[Hersteller]** = Eigenangabe, nicht unabhängig bestätigt; **[schwach]** = Aggregator, Blog, Einzeltest oder Forenbeitrag; **[alt]** = Quelle älter als 3 Monate (vor 2026-08-22) oder Modelle, die inzwischen überholt sind; **[Schluss]** = meine Schlussfolgerung, kein Quellenbefund. Direktabrufe von arena.ai und eqbench.com scheiterten (HTTP 403 bzw. leere Tabelle); Arena-Werte stammen daher aus Aggregatoren und sind als **[schwach]** zu lesen. Wichtigster Gesamtbefund: Es gibt **keinen belastbaren unabhängigen Benchmark für deutsche Textqualität mit den aktuellen 5.x/6.x/4-Modellen**; fast alle deutschsprachigen Messungen betreffen Modelle bis Opus 4.8 / GPT-5.5 / Gemini 3.1.
 
 ## 1. Stand der Frontier (November 2026)

@@ -12,28 +12,48 @@ Grundlage ist das offene [Geef SDK](https://github.com/chr0mcom/geef).
 ## Version 2: ein großes Update
 
 > [!IMPORTANT]
-> **Version 2.0.0 (November 2026) ist ein großer Umbau, der nicht abwärtskompatibel ist (Major Update).** Wer Atelier von früher
-> kennt: Fast alles an der Bedienung ist anders.
->
-> **→ [Was sich mit Version 2 geändert hat](docs/16-version-2_de.md)**: vorher und nachher, was neu ist, was weggefallen ist und
-> wie man umsteigt.
+> **Version 2 (November 2026) ist ein großer Umbau, der nicht abwärtskompatibel ist (Major Update).** Wer Atelier von früher
+> kennt: Fast alles an der Bedienung ist anders. Diese Seite beschreibt die aktuelle Version, **2.1**.
 >
 > **Du suchst Version 1, die Version mit den einstellbaren Crews, zum Beispiel aus einem Artikel?**
 > **→ [Version 1 ansehen](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0)** (Tag `v1.0.0`) · [Release v1.0.0](https://github.com/chr0mcom/geef-atelier/releases/tag/v1.0.0) ·
 > [lokal ausprobieren](https://github.com/chr0mcom/geef-atelier/blob/v1.0.0/README_de.md)
+>
+> **Neu in Version 2.1: Die Prüfrunden sind zurück.** Version 2.0 schrieb einen Text einmal, prüfte ihn einmal und korrigierte
+> ihn höchstens einmal. In Version 2.1 plant ein Berater jeden Text, vier getrennte Prüfungen lesen ihn, er wird unter einem
+> zweiten Berater überarbeitet und erneut geprüft, und am Ende streicht ein Abschluss-Lektorat die typischen KI-Wendungen.
+> **→ [Was sich mit Version 2.1 geändert hat](docs/17-version-2-1_de.md)**: die Rollen, eine Runde, das Abschluss-Lektorat, was
+> es kostet, was belegt ist und was nicht, und der Umstieg von 2.0.0.
+>
+> **→ [Was sich mit Version 2 geändert hat](docs/16-version-2_de.md)**: der Schritt von Version 1 zu 2.0, was neu ist, was
+> weggefallen ist und wie man umsteigt.
 
-Die wichtigsten Änderungen:
+| Version | Was sie ist | Wo |
+|---|---|---|
+| **2.1** (aktuell) | ein Schreibweg mit Prüfrunden, zwei Beratern und Abschluss-Lektorat | diese Seite · [was sich geändert hat](docs/17-version-2-1_de.md) |
+| 2.0 | der Umbau: ein Schreibweg mit einer Prüfung und höchstens einer Korrektur | [was sich geändert hat](docs/16-version-2_de.md) · [Tag `v2.0.0`](https://github.com/chr0mcom/geef-atelier/tree/v2.0.0) |
+| 1 | einstellbare Crews; wird nicht mehr gepflegt | [Tag `v1.0.0`](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0) · [Release](https://github.com/chr0mcom/geef-atelier/releases/tag/v1.0.0) |
+
+Die wichtigsten Änderungen seit Version 1:
 
 - **Keine Crews mehr.** Es gibt einen Weg zu schreiben, für alle gleich: dein Auftrag, höchstens drei überspringbare Fragen, ein
-  Plan, ein Schreiber, mehrere Prüfungen, Überarbeitungen, die erneut geprüft werden, und ein Abschluss-Lektorat (seit D-093;
-  davor eine Prüfung mit höchstens einer Korrektur). Vorlagen, Profile, Packs, Tools, Wissensbasis, Auto-Crew und Template Studio sind weg,
-  und eine Wahl zwischen juristischem, akademischem oder Marketing-Team gibt es nicht.
+  Plan, ein Schreiber, mehrere Prüfungen, Überarbeitungen, die erneut geprüft werden, und ein Abschluss-Lektorat (Plan, Prüfrunden
+  und Lektorat seit Version 2.1, D-093; Version 2.0 hatte eine Prüfung mit höchstens einer Korrektur). Vorlagen, Profile, Packs,
+  Tools, Wissensbasis, Auto-Crew und Template Studio sind weg, und eine Wahl zwischen juristischem, akademischem oder
+  Marketing-Team gibt es nicht.
+- **Prüfrunden und Berater (2.1):** Ein Planungsberater hält fest, was der Text erfüllen muss, ein Redaktionsberater entscheidet,
+  was geändert wird, und ein neuer Entwurf ersetzt den besten nur, wenn die Prüfungen das belegen. Die Rollen stehen fest; es
+  gibt nichts zusammenzustellen.
+- **Abschluss-Lektorat (2.1):** Jeder Text endet mit einem Lektorat seiner Formulierungen durch Kimi K3.1 Pro über OpenRouter,
+  verglichen mit dem geprüften Text. Es braucht einen OpenRouter-Schlüssel mit Guthaben; ohne ihn werden Texte ohne diesen
+  Schritt geliefert, und das steht dabei.
 - **Neu rund um deinen Auftrag:** Dateien im Volltext (bis zu einer Größengrenze), Recherche mit Belegen, ein ehrlicher Bericht,
   was geprüft wurde, **Change something** mit Versionen und **About me**.
 - **Neu für KI-Assistenten:** MCP-Werkzeuge rund um Aufträge. Die alten Werkzeugnamen gibt es nicht mehr, oder sie nennen nur
   noch ihren Nachfolger.
-- **Kein Upgrade am Ort:** Version 2 startet nicht auf einer Datenbank von Version 1.
-  [So steigst du um](docs/16-version-2_de.md#umstieg-von-version-1-auf-version-2).
+- **Kein Upgrade am Ort von Version 1:** Version 2 startet nicht auf einer Datenbank von Version 1
+  ([so steigst du um](docs/16-version-2_de.md#umstieg-von-version-1-auf-version-2)). **Von 2.0.0 auf 2.1** läuft das Update an
+  Ort und Stelle und behält die Datenbank ([Umstieg von 2.0.0](docs/17-version-2-1_de.md#umstieg-von-200)).
 
 ---
 
@@ -86,7 +106,8 @@ Jeder Punkt nennt die Entscheidung, die ihn beschreibt.
   es dort nicht verwendet. Das Ergebnis sagt, was daraus wurde (D-093).
 - **Sagt, was geprüft wurde – und was nicht.** „What was checked“ nennt nur Prüfungen, die gelaufen sind, nennt die, die nicht
   durchgeführt werden konnten, und endet mit dem Satz, dass sie nicht beweisen, dass der Text stimmt. Der Faktenprüfer meldet
-  Stellen, die vielleicht nicht gestützt sind; der Schreiber wird gebeten, jede einmal zu prüfen (D-073, D-093).
+  Stellen, die vielleicht nicht gestützt sind; die, bei denen er sicher ist, gehen je einmal an den Schreiber, der eine Stelle
+  nur stehen lässt, wenn Auftrag oder Dateien sie stützen (D-073, D-093).
 - **Ein Ort für jede Version.** Aufträge, Versionen und Exporte (Word, PDF, Markdown) in der Web-App und über MCP (D-070, D-075).
 
 Atelier schreibt jeden Text auf diesem **einen Weg**, auch lange. Eine Wahl zwischen schnell und gründlich gibt es nicht. Die
@@ -108,7 +129,8 @@ ihrer Seite da (D-074, nach bestandener Messung für alle eingeschaltet). Einen 
 
 | Dokument | Inhalt |
 |---|---|
-| [docs/16-version-2_de.md](docs/16-version-2_de.md) | **Was sich mit Version 2 geändert hat**, und wo Version 1 zu finden ist |
+| [docs/17-version-2-1_de.md](docs/17-version-2-1_de.md) | **Was sich mit Version 2.1 geändert hat**: Prüfrunden, Berater, Abschluss-Lektorat, Umstieg von 2.0.0 |
+| [docs/16-version-2_de.md](docs/16-version-2_de.md) | **Was sich mit Version 2 geändert hat** (der Schritt von Version 1 zu 2.0), und wo Version 1 zu finden ist |
 | [docs/README_de.md](docs/README_de.md) | Übersicht aller Dokumente |
 | [docs/05-decisions-log_de.md](docs/05-decisions-log_de.md) | Jede Entwurfsentscheidung und Messung, zuletzt D-093 (Prüfrunden und Abschluss-Lektorat) |
 | [docs/02-architecture_de.md](docs/02-architecture_de.md) | Schichten, Datenmodell, Schutzmechanismen, Schalter |
@@ -238,7 +260,9 @@ Verträge: [docs/04-mcp-integration_de.md](docs/04-mcp-integration_de.md), [docs
 Die Einstellungen stehen in `src/Geef.Atelier.Web/appsettings.json` und lassen sich durch Umgebungsvariablen des Webdienstes
 überschreiben (`__` statt `:`). Die Schalter, die ändern, was eine Person tun kann (Prüfrunden, Abschluss-Lektorat, Fragen, Text ändern, Nachschlagen,
 Faktenprüfung, Upload-Ticket, „Tell Atelier once“, die MCP-Erweiterungen, das Menü Workshop), stehen mit ihren
-Standardwerten im [Leitfaden für die Administration](docs/14-admin-guide_de.md#funktionen-schalten). Das Nachschlagen nutzt
+Standardwerten im [Leitfaden für die Administration](docs/14-admin-guide_de.md#funktionen-schalten); jede Variable aus `.env` und
+die Einstellungen, die ein Betreiber am häufigsten braucht, stehen unter
+[Einstellungen einer Installation](docs/14-admin-guide_de.md#einstellungen-einer-installation). Das Nachschlagen nutzt
 `Tavily:Endpoint` und `Tavily:ApiKey`; seine Grenzen stehen im Abschnitt `Research`. Die Einstellungen der entfernten Funktionen
 (`Mcp:LegacyTools`, `Orders:LegacySubmitDefaultMode`, `Convergence:BestDraft`, `Convergence:WriterBlockingOnly`,
 `Convergence:StopWithoutProgress`, `Learning:*`, `Knowledge:*`, `Embeddings:*`, `Finalizer:*`) gibt es nicht mehr (D-091), ebenso
@@ -463,7 +487,7 @@ Die Liste hält fest, wie das Projekt gewachsen ist. Sie bleibt zur Nachvollzieh
 
 **Schritt 8 ✅** Cookie-Auth — Single-User-Login, `[Authorize]` auf Pages, Login/Logout, `TestAuthenticationHandler` für E2E-Tests.
 
-**Schritt 9+ ✅** Crew-System, Advisor-Pässe, Template Studio (mit vollständigem Edit-Flow, D-043; in Stufe 8c entfernt, D-089), Domain-Templates, Grounding-Provider-CRUD, Vector-Store-RAG, PDF-Support, Cost-Tracking (Crew-System, Advisor, Domain-Templates, Grounding-Profile und Vektorspeicher in Stufe 8d entfernt, D-091).
+**Schritt 9+ ✅** Crew-System, Advisor-Pässe, Template Studio (mit vollständigem Edit-Flow, D-043; in Stufe 8c entfernt, D-089), Domain-Templates, Grounding-Provider-CRUD, Vector-Store-RAG, PDF-Support, Cost-Tracking (Crew-System, Advisor, Domain-Templates, Grounding-Profile und Vektorspeicher in Stufe 8d entfernt, D-091; zwei Berater als feste Rollen kamen mit Version 2.1 zurück, D-093).
 
 **MCP-OAuth ✅** Self-hosted OAuth 2.1 Authorization Server (RFC 8414/7591/7636/7009/8252) — Authorization-Code-Flow mit Pflicht-PKCE/S256, Opaque Tokens, Refresh-Rotation, Reuse-Detection.
 
@@ -512,13 +536,24 @@ Schutzschaltern, die Werkstatt mit ihren Editoren und dem Dashboard, der Live-Hu
 älteren MCP-Werkzeuge (fünf bleiben für eine Version als Stummel). Der Standardweg bleibt; „Extra careful“ wurde nach seiner
 Messung ebenfalls entfernt (zweiter Zusatz zu D-087). Keine Tabelle oder Spalte wurde gelöscht: Alte Aufträge und Läufe bleiben lesbar, und ein Lauf mit einer
 entfernten Aufstellung scheitert mit einem klaren Satz, statt zu laufen. Die früheren Einträge oben beschreiben, was zu ihrer Zeit
-gebaut wurde.
+gebaut wurde. *Hinweis vom 2026-11-28: Berater und Prüfrunden blieben nicht entfernt. Version 2.1 (D-093, unten) hat beide in
+einem neuen Entwurf zurückgebracht; alles andere in dieser Liste bleibt entfernt.*
 
 **Datenbank aufgeräumt (D-092) ✅** Eine Baseline-Migration ersetzt alle früheren; die Tabellen, Spalten und die Erweiterung
 `vector` der entfernten Teile, die alten Testaufträge und der Code, der nur Altdaten las, sind weg. Auf einer nicht umgestellten
 Datenbank startet die Anwendung nicht. Die früheren Einträge oben beschreiben den Stand zu ihrer Zeit.
 
-**Prüfrunden und Abschluss-Lektorat (D-093) ✅** Echte Prüfrunden mit Beratern sind wieder der Standardweg, in einem neuen Entwurf
-mit Annahme nach Beleg, gefolgt von einem Abschluss-Lektorat mit Kimi K3.1 Pro über OpenRouter. Der Direktweg bleibt als Rückweg.
+> **⬆ Hier endet Version 2.0** ([Tag `v2.0.0`](https://github.com/chr0mcom/geef-atelier/tree/v2.0.0)): ein Schreibweg mit einer
+> Prüfung und höchstens einer Korrektur.
+>
+> **⬇ Hier beginnt Version 2.1.** [Was sich geändert hat](docs/17-version-2-1_de.md).
 
-Vollständiger Scope: [docs/01-vision-and-scope.md](docs/01-vision-and-scope_de.md)
+**Prüfrunden und Abschluss-Lektorat (Version 2.1, D-093) ✅** Echte Prüfrunden mit Beratern sind wieder der Standardweg, in einem
+neuen Entwurf: Ein Planungsberater hält fest, was der Text erfüllen muss, vier getrennte Prüfungen lesen jeden Entwurf, ein
+Redaktionsberater plant die Änderungen, dieselben Prüfungen prüfen erneut, und ein neuer Entwurf ersetzt den besten nur nach
+Beleg (höchstens vier Entwürfe, mit Grenzen für Modellaufrufe und Zeit). Jeder Text endet mit einem Abschluss-Lektorat durch
+Kimi K3.1 Pro über OpenRouter, das Regeln im Code und ein Modell mit dem geprüften Text vergleichen. Der Direktweg aus Version
+2.0 bleibt als Rückweg (`Review:Mode = Off`). Eine additive Datenbank-Migration; nichts wird zurückgesetzt. Ein kleiner
+Blindvergleich fiel gemischt aus und zeigt keine allgemeine Verbesserung; die geplante Abnahmemessung steht aus.
+
+Vollständiger Scope: [docs/01-vision-and-scope_de.md](docs/01-vision-and-scope_de.md)

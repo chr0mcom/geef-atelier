@@ -8,6 +8,10 @@
 > (among them the review loop with its own crews and reviewer profiles, advisors, grounding provider types, the vector store,
 > run attachments in it and Template Studio) were removed, most of them in stage 8d (D-091). What exists now is described in
 > [08-crew-system.md](08-crew-system.md) and [15-developer-guide.md](15-developer-guide.md).
+>
+> **Note of 2026-11-28:** review rounds with advisors are part of the product again since version 2.1, built anew and not as
+> described in this plan or its history: the setup is fixed in code, there are no crews or profiles to set up (D-093,
+> [What changed in version 2.1](17-version-2-1.md)).
 
 The walking skeleton is the smallest end-to-end functional version of Geef.Atelier: a job is submitted via the UI or via MCP, a real Geef pipeline runs (with real LLM calls), live status is visible, the result is displayed and persisted. Source upload, classifier, dynamic crew, advisor, multi-format export — everything else comes later.
 

@@ -106,7 +106,7 @@ Text hat.
 | Draft … of … was delivered | Von allen während der Prüfung geschriebenen Entwürfen bekommst du den, den die Prüfungen für den besten hielten. Ein Entwurf (Draft) ist ein Text innerhalb eines Auftrags; eine Version ist, was du aus einem Auftrag oder einer Änderung bekommst. |
 | Last, the wording was edited to remove stock phrases … | Das Abschluss-Lektorat hat Füllsätze und typische KI-Wendungen gestrichen. Es wurde mit dem geprüften Text verglichen; die Zeile nennt die Wörter davor und danach. Wurde es nur teilweise verwendet, hat es nichts geändert oder wurde es nicht verwendet, sagt die Zeile das und warum. |
 | Checked automatically: the text … | Ohne KI geprüft. Ein paar Grundlagen immer: Der Text ist nicht leer und beginnt mit dem Text selbst, nicht mit einer Bemerkung an den Leser. Länge, Sprache, Lücken, Listen oder Überschriften und Wörter, die vorkommen oder fehlen sollen, nur, wenn dein Auftrag es verlangt. |
-| Facts in the text were compared with … | Eine weitere KI hat die Fakten im Text mit deinem Auftrag, deinen Antworten und deinen Dateien verglichen und listet Stellen, die sie dort nicht fand. Der Schreiber wird einmal gebeten, jede solche Stelle an deinen Angaben zu prüfen und sie zu streichen oder eine Lücke zu lassen, wenn sie dort nicht steht. Sie kann etwas übersehen und meldet oft auch harmlose Sätze, etwa eine Schlussformel oder eine Unterschrift. Bei sehr langen Dateien vergleicht sie den Text nur mit deinem Auftrag und deinen Antworten, und die Zeile sagt das. |
+| Facts in the text were compared with … | Eine weitere KI hat die Fakten im Text mit deinem Auftrag, deinen Antworten und deinen Dateien verglichen und listet Stellen, die sie dort nicht fand. Stellen, bei denen sie sicher ist, gehen je einmal an den Schreiber, der sie an deinen Angaben prüft und sie streicht oder eine Lücke lässt, wenn sie dort nicht stehen; die übrigen Stellen sind Hinweise, die auch stehen bleiben können. Sie kann etwas übersehen und meldet oft auch harmlose Sätze, etwa eine Schlussformel oder eine Unterschrift. Bei sehr langen Dateien vergleicht sie den Text nur mit deinem Auftrag und deinen Antworten, und die Zeile sagt das. |
 | Totals in your files … | Summen in deinen Dateien wurden ohne KI nachgerechnet. Passt eine nicht, siehst du beide Zahlen. |
 | Changed after the check | Was wegen einer Prüfung geändert wurde. |
 
@@ -151,9 +151,11 @@ nächsten Aufträge. Ob der Schreiber es wirklich verwendet, etwa deinen Gruß w
 ## Frühere Versionen von Atelier
 
 Frühere Versionen hatten andere Arbeitsweisen und ein Kästchen **Extra careful**. Beides ist weg: Atelier schreibt jeden Text,
-auch lange, auf demselben Weg, jetzt mit mehreren Prüfungen, Überarbeitungen und dem Abschluss-Lektorat (D-093). Die
-Administration kann auf den einfacheren Weg mit einer Prüfung und höchstens einer Korrektur zurückschalten; die Seite How it works
-sagt, welcher Weg eingeschaltet ist. Aufträge von vor dem Aufräumen der Datenbank gibt es nicht mehr.
+auch lange, auf demselben Weg. Seit Version 2.1 gehören dazu ein Plan, mehrere Prüfungen, Überarbeitungen und das
+Abschluss-Lektorat ([was sich mit Version 2.1 geändert hat](17-version-2-1_de.md)); Version 2.0 hatte eine Prüfung und höchstens
+eine Korrektur. Die Administration kann auf diesen einfacheren Weg zurückschalten; die Seite How it works sagt, welcher Weg
+eingeschaltet ist. Aufträge von vor dem Aufräumen der Datenbank gibt es nicht mehr. Die Version mit den einstellbaren Crews ist
+[Version 1](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0).
 
 ## Was Atelier um das Schreiben herum tut
 

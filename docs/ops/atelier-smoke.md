@@ -3,8 +3,8 @@
 Stand: 2026-11-28 · Skript: `scripts/atelier-smoke.sh` · Tests: `cli-proxy/tests/test_atelier_smoke_script.py`
 
 Diese Anleitung beschreibt die Bedienung, nicht einen bestimmten Server. Werte in spitzen Klammern
-(`<smoke-user>`, `<client-name>`, `<repo>`) wählt der Betreiber selbst; Standardwerte stehen im Kopf des
-Skripts und lassen sich per Umgebung überschreiben.
+(`<smoke-user>`, `<client-name>`, `<repo>`) wählt der Betreiber selbst; Standardwerte stehen im
+Skript und lassen sich per Umgebung überschreiben (Benutzername, Passwort und Client-ID liest es nur aus der Zugangsdatei).
 
 ## Was er macht
 
@@ -15,7 +15,7 @@ Skripts und lassen sich per Umgebung überschreiben.
 5. Erst danach Prüfung über `get_order_result`. Bestanden ist der Lauf nur, wenn **alles** gilt: `outcome` `Converged` oder `DeliveredWithOpenPoints`, Text vorhanden, das Ergebnis enthält die Prüfrunden (`review`), das Abschluss-Lektorat wurde angewendet (`review.styleEdit` = `applied`) und der gelieferte Text hat weniger Wörter als der geprüfte vor dem Lektorat (`wordsAfterStyleEdit` < `wordsBeforeStyleEdit`).
 6. Genau eine Ergebniszeile auf stdout mit Zahl der Fassungen, Modellaufrufen und Dauer, dazu der Exit-Code.
 
-**Voraussetzungen:** `Review:Mode = On` und `StylePass:Mode = On` für das Smoke-Konto, ein OpenRouter-Schlüssel mit Guthaben. Nach einem Rückweg mit einem dieser Schalter auf `Off` scheitert die Rauchprobe in Schritt 5 mit Ansage („review fehlt“ bzw. „Lektorat not_applied“); Anmeldung, Auftrag und Text sind dann trotzdem geprüft, wenn die Zeile nur diesen Grund nennt.
+**Voraussetzungen:** Für das Smoke-Konto gilt `Review:Mode = On` (ein Eintrag in `Review:ModeOverrides` für seinen Benutzernamen hat Vorrang), dazu `StylePass:Mode = On` (gilt für alle Konten) und ein OpenRouter-Schlüssel mit Guthaben. Nach einem Rückweg mit einem dieser Schalter auf `Off` scheitert die Rauchprobe in Schritt 5 mit Ansage („review fehlt“ bzw. „Lektorat not_applied“); Anmeldung, Auftrag und Text sind dann trotzdem geprüft, wenn die Zeile nur diesen Grund nennt.
 
 | Exit-Code | Bedeutung |
 |---|---|

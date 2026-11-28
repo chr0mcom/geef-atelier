@@ -1720,6 +1720,11 @@ blind pairwise comparison; real tasks stay outside Git ([`tools/Eval/README.md`]
 
 ## D-068 — Direction of the rebuild: order, direct path, questions, sources, memory (2026-11-24)
 
+> **Note of 2026-11-28:** superseded in one point. The direction "one writing call, at most one correction" is no longer the
+> standard way since [D-093](#d-093--review-rounds-with-advisors-and-a-final-style-edit-are-the-standard-way-2026-11-28)
+> (version 2.1): review rounds with advisors and a final style edit are back, in a new design. The entry stays as the state of
+> its time.
+
 **Status:** decided; implemented up to stage 6, then completed by D-077 (stages 1b, 7, 8 and 9 not built, each with a trigger). A direction decision; the individual stages get their own entries.
 
 **Goal.** A user, including a layperson, types one sentence, optionally adds files, and within minutes gets
@@ -3460,6 +3465,11 @@ descriptions may only take effect in a new session.
 
 ## D-087 — New “Extra careful”: direct path with an outline behind a switch, measurement prepared (2026-11-27)
 
+> **Note of 2026-11-28:** partly reversed by
+> [D-093](#d-093--review-rounds-with-advisors-and-a-final-style-edit-are-the-standard-way-2026-11-28) (version 2.1): it did not
+> stay at one writing call with at most one correction; review rounds with advisors and a final style edit are the standard way.
+> The entry stays as the state of its time.
+
 **Status:** built and tested, shipped off; the measurement is prepared, not run.
 
 **Purpose.** Package 7 of the remaining plan: for long, demanding texts “Extra careful” should bring something the standard way cannot.
@@ -3796,6 +3806,11 @@ that.
 
 ## D-091 — Cleanup, cut 2: only the standard way remains (2026-11-27)
 
+> **Note of 2026-11-28:** partly reversed by
+> [D-093](#d-093--review-rounds-with-advisors-and-a-final-style-edit-are-the-standard-way-2026-11-28) (version 2.1): advisors and
+> review rounds did not stay removed, they came back in a new design. Everything else this entry removed stays removed. The
+> entry stays as the state of its time.
+
 **Context.** Stage 8d of the cleanup ("removal cut 2"). It replaces the interim stages 8a/8b: the older review loop lost the
 measurement against the standard way, and the team choice that 8b had planned is not built. Goal: a clean, smaller code base in which only what the standard way needs stays. The database is cleaned up later in a separate step, not here.
 
@@ -3962,7 +3977,8 @@ The documents, the public pages and the installation path were checked against t
 
 ## D-093 — Review rounds with advisors and a final style edit are the standard way (2026-11-28)
 
-**Status:** built and tested; shipped switched on (`Review:Mode = On`, `StylePass:Mode = On`). It reverses the parts of **D-087**
+**Status:** built and tested; shipped switched on (`Review:Mode = On`, `StylePass:Mode = On`); released as **version 2.1**,
+explained for readers in [version 2.1: what changed](17-version-2-1.md). It reverses the parts of **D-087**
 and **D-091** that left one writing call with at most one correction and removed advisors and review rounds. Everything else those
 entries removed stays removed (composer and teams, the editors, the learning loop, the tool system, the knowledge base,
 finishing steps). Those entries are not rewritten.
@@ -4029,8 +4045,9 @@ below answers one of these.
    watch script). A revision is planned only when it still fits before the time kept for the style edit, so a fourth version is
    reached only in fast runs. The calls of the advisors, the checks and the style edit pass a gate per service (the writer does
    not), and such a role's time limit starts after the gate.
-9. **Models** come from the model matrix (D-066). The stronger models judge in the advisor roles; every substitute is from another
-   subscription.
+9. **Models** come from the model matrix (D-066). The stronger models judge in the advisor roles; the substitute of an advisor or
+   of a check by a model comes from another provider and never from one that bills per token. The final style edit has no
+   substitute (corrected on 2026-11-28 after a comparison with the code).
 
 **Decision – the final style edit** (always the last step, over the **whole** text, in changed versions too):
 

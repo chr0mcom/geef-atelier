@@ -7,9 +7,9 @@ public sealed class DocsAllowlistTests
     // ── Allowlist size ────────────────────────────────────────────────────
 
     [Fact]
-    public void Entries_HasThirteenAllowlistedDocs()
+    public void Entries_HasFifteenAllowlistedDocs()
     {
-        Assert.Equal(13, DocsService.Entries.Count);
+        Assert.Equal(15, DocsService.Entries.Count);
     }
 
     // ── Allowed slugs ─────────────────────────────────────────────────────
@@ -28,6 +28,8 @@ public sealed class DocsAllowlistTests
     [InlineData("13-ai-assistant-guide")]
     [InlineData("14-admin-guide")]
     [InlineData("15-developer-guide")]
+    [InlineData("16-version-2")]
+    [InlineData("17-version-2-1")]
     public void IsAllowed_KnownSlug_ReturnsTrue(string slug)
     {
         Assert.True(DocsService.IsAllowed(slug));

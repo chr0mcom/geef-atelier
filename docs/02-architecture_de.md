@@ -132,8 +132,9 @@ Darauf baut die Verdrahtung: Die Wahl der besten Fassung durch das SDK und sein 
 liegt im Protokoll); der Abschluss ruft kein Modell auf, wirft nie und liefert bei zweimaligem Aufruf dasselbe; das Lektorat ist
 ein Durchgang der Schleife; ein Berater fängt jeden Ausfall ab, auch den eigenen Zeitablauf, und legt einen Ersatz ins
 Protokoll. Die Aufrufe der Berater, der Prüfungen und des Lektorats gehen durch
-`IModelCallGate` (`Review:MaxConcurrentCalls`; der Schreiber nicht), und das Zeitlimit einer solchen Rolle beginnt nach dem Tor. Jede Gateway-Rolle verlangt `x-cli-proxy-failover: same-model` und bekommt höchstens
-einen zweiten Versuch beim anderen Anbieter. Grenzen und Abbruchregeln: [D-093](05-decisions-log_de.md).
+`IModelCallGate` (`Review:MaxConcurrentCalls`; der Schreiber nicht), und das Zeitlimit einer solchen Rolle beginnt nach dem Tor. Jede Gateway-Rolle verlangt `x-cli-proxy-failover: same-model` und bekommt je Aufruf höchstens
+einen zweiten Versuch beim anderen Anbieter; in einer Nachprüfung bekommt eine Modell-Prüfung, die dann immer noch ausgefallen ist, am Ende der Runde einen weiteren Versuch, wenn Budget und Zeit reichen. Grenzen und Abbruchregeln:
+[D-093](05-decisions-log_de.md).
 
 ## Die Pipeline des Direktwegs
 
@@ -177,7 +178,9 @@ Für jeden Lauf liest er den Snapshot streng, wählt den Assembler, führt die P
 (Ereignisse, Durchgänge, Befunde, Status und Text; Live-Updates über `IRunNotifier`), speichert die Kosten, lässt den
 Assembler den Bericht schreiben und setzt dann das Ergebnis. Ein Wächter fragt `Runs.CancellationRequested` ab; Abbruch
 durch die Person oder ein Stopp des Dienstes enden als `Aborted`. Ein unerwarteter Fehler endet als `Failed` mit einem von
-wenigen festen, einfachen Sätzen; die Einzelheiten gehen nur ins Log.
+wenigen festen, einfachen Sätzen; die Einzelheiten gehen nur ins Log. Hat ein Lauf mit Prüfrunden dann schon eine beste
+Fassung, wird stattdessen dieser Text geliefert (Status `Failed`, Ergebnis `DeliveredWithOpenPoints`, Warnung
+`run.stopped_early`).
 
 **Crash-Wiederherstellung beim Start:** Jeder Lauf, der noch `Running` ist, wird `Failed` („Service restarted“);
 `Pending`-Läufe ohne Snapshot, die älter sind als diese Instanz, werden `Failed`; Läufe mit Endstatus, aber ohne `Outcome`
@@ -249,7 +252,7 @@ Probleme, die ein Lauf umgangen hat, statt anzuhalten (D-067). Werden mit dem La
 | RunId | uuid (FK→Runs) | indiziert |
 | Iteration | int | nullable; Durchgang, in dem das Problem auftrat |
 | Source | varchar(100) | `grounding`, `review`, `model-assignment`, `llm`, `run`, `intake`, `advisor` oder `style` (`RunWarningSources`) |
-| Code | varchar(100) | stabiler maschinenlesbarer Code, z.B. `grounding.research_failed`, `grounding.source_warning`, `review.reviewer_failed`, `llm.failover`, `writer.partial_read`, `run.result_not_saved`, `run.restarted_while_finishing` (`RunWarningCodes`, `DirectWarningCodes`). |
+| Code | varchar(100) | stabiler maschinenlesbarer Code, z.B. `grounding.research_failed`, `grounding.source_warning`, `review.reviewer_failed`, `llm.failover`, `writer.partial_read`, `run.result_not_saved`, `run.restarted_while_finishing`, `run.stopped_early`, `advisor.plan_failed`, `review.not_fully_checked`, `style.not_applied` (`RunWarningCodes`, `DirectWarningCodes`). |
 | Message | text | kurze, einfache englische Erklärung für die Person |
 | CreatedAt | timestamptz | |
 
@@ -265,8 +268,9 @@ Probleme, die ein Lauf umgangen hat, statt anzuhalten (D-067). Werden mit dem La
 ## LLM-Provider-Schicht
 
 Provider sind Zeilen der Tabelle `Providers` (System-Provider wie `openrouter`, `claude-cli` und `codex-cli` sowie
-CLI-Provider, die ein Administrator anlegt); `Llm:ProvidersFallback` in der Konfiguration gilt für einen Namen, den der
-Provider-Dienst nicht kennt. `ILlmClientResolver` liefert einen `ILlmClient`: `OpenAiResponsesClient` für Endpunkte auf
+CLI-Provider, die ein Administrator anlegt). Bei HTTP-Providern steht die Verbindung in der Zeile; für jeden anderen Namen
+(die CLI-Provider wie `claude-cli` und `codex-cli` oder einen Namen, den der Provider-Dienst nicht kennt) kommt sie aus
+`Llm:ProvidersFallback` in der Konfiguration. `ILlmClientResolver` liefert einen `ILlmClient`: `OpenAiResponsesClient` für Endpunkte auf
 `api.openai.com`, sonst `OpenAiCompatibleClient`. Der Seitencontainer `cli-proxy` (FastAPI, Python) stellt die Abo-CLIs
 hinter OpenAI-kompatiblen Endpunkten bereit, einen je CLI (zum Beispiel `http://cli-proxy:8090/v1/claude`). Ein Aufruf, der
 nicht auf eine andere CLI wechseln darf, verlangt vom Gateway `x-cli-proxy-failover: same-model` (D-090).
@@ -274,9 +278,9 @@ nicht auf eine andere CLI wechseln darf, verlangt vom Gateway `x-cli-proxy-failo
 Das Abschluss-Lektorat hat einen eigenen HTTP-Client `llm-style` ohne automatische Wiederholung (eine wiederholte Anfrage würde
 berechnet und kostete Zeit); er sendet OpenRouters `provider`-Objekt mit `zdr` und `data_collection: deny` und liest den
 antwortenden Anbieter und die Kosten aus der Antwort. Die Prüfungen laufen bewusst auf anderen Modellen als der Schreiber, wo die
-Matrix es erlaubt. Der Tokenverbrauch geht über den Pipeline-Kontext in
+Matrix es erlaubt. Der Tokenverbrauch des Schreibers geht über den Pipeline-Kontext in
 `Runs.TokensTotal`; mit `CostTracking:Enabled` werden die Kosten je Akteur und Durchgang in `IterationActorCosts` abgelegt
-und am Lauf summiert. API-Schlüssel kommen aus Umgebungsvariablen; welche Namen änderbare Konfiguration nennen darf,
+und am Lauf summiert, und `Runs.TokensTotal` ist dann die Summe über alle erfassten Aufrufe. API-Schlüssel kommen aus Umgebungsvariablen; welche Namen änderbare Konfiguration nennen darf,
 begrenzt eine Positivliste (`EnvReference:Allowed` zusätzlich zu einer eingebauten Liste und dem Präfix `ATELIER_SECRET_*`).
 
 ## Schutzmechanismen am Lauf (D-067)
@@ -297,7 +301,9 @@ er einen Text liefert. `Runs.Outcome` ist das zusätzliche Signal, was der Lauf 
 stehen. Der erste Wert gilt. `Status` und `Outcome` können kurz auseinanderfallen, weil der Event-Sink den Status zuerst
 setzt; Clients warten deshalb, bis der Auftrag fertig ist und ein Ergebnis gesetzt ist (wie `scripts/atelier-smoke.sh`).
 Wird der Dienst dazwischen hart gestoppt, setzt die Crash-Wiederherstellung das Ergebnis: mit Text `Converged` (Status
-`Completed`) oder `DeliveredWithOpenPoints`, ohne Text `Failed`, dazu die Warnung `run.restarted_while_finishing`.
+`Completed`) oder `DeliveredWithOpenPoints`. Ohne gespeicherten Text liefert ein Lauf mit Prüfrunden seine beste Fassung
+(`DeliveredWithOpenPoints`), jeder andere Lauf ist `Failed`. Jeder dieser Läufe bekommt die Warnung
+`run.restarted_while_finishing`.
 
 ### Warnungen am Lauf
 
@@ -321,6 +327,9 @@ Technisches protokolliert wird, ersetzt `SecretRedactionExtensions` (Core) zugan
 | Der Snapshot eines Laufs fehlt, ist unlesbar, leer, von anderer Formatversion oder ohne Schreiber oder Prüfungen | `CrewSnapshot.DeserializeForRun` wirft `InvalidCrewSnapshotException`; der Lauf endet als `Failed` mit klarer Meldung. Eine Ersatz-Zusammenstellung gibt es nicht; das tolerante `Deserialize` dient nur der Anzeige. |
 | Ein Snapshot hat keine Prüfungen oder nennt eine unbekannte | `AtelierPipelineFactory` baut die Pipeline nicht; der Lauf endet als `Failed` mit Meldung. |
 | Ein Lauf hat eine Zusammenstellung, die kein Assembler annimmt | Er schlägt fehl mit „This task was set up in a way this version cannot run. Please start it again.“ |
+| Einer gespeicherten Zusammenstellung `reviewed` fehlt eine Prüfung oder eine Rolle der Prüfrunden | `ReviewedPipelineAssembler` wirft `InvalidCrewSnapshotException`; der Lauf endet als `Failed` mit Meldung, sodass nie still eine Runde ausfällt. |
+| Unbrauchbare Einstellungen der Prüfrunden oder des Lektorats: `Review:MaxVersions` unter 1, `Review:MaxModelCalls` unter 8, `StylePass:ReasoningEffort` leer oder `max`, oder (solange die Prüfrunden für jemanden an sind) Zeitlimits, die einen Lauf von mehr als 55 Minuten erlauben | Die Einstellungen werden beim Start geprüft, der Start bricht ab. |
+| Das Lektorat ist an, aber sein Anbieter hat keinen Schlüssel | Eine Warnung mit dem Namen der Variable beim Start (`StylePassStartupCheck`); Läufe mit Prüfrunden enden ohne Lektorat und sagen das. |
 | Ein Lauf ohne brauchbaren Snapshot wird fortgesetzt | `RunService.ResumeRunAsync` lehnt mit `RunNotResumableException` ab, statt einen Lauf anzulegen, der nie starten kann. |
 | Der Suchschlüssel fehlt | Eine Warnung mit dem Namen des Schlüssels beim Start (`ResearchKeyGuard`); Werte werden nie protokolliert. |
 
@@ -379,7 +388,7 @@ Die Schalter der Auftragsfunktionen, ihre ausgelieferten Werte und ihre Ausnahme
 `AtelierEndToEndHost` startet die **echte** Anwendung über `WebApplicationFactory<Program>` gegen eine eigene Datenbank je
 Test auf dem Testcontainers-Postgres der `PostgresFixture`. Migration, DI-Verdrahtung, Klärung, Orchestrator, Pipeline,
 Event-Sink und MCP-Endpunkt sind der produktive Code. Nur externes HTTP wird ersetzt: `ScriptedLlmEndpoint` steht für den
-cli-proxy und antwortet je Rolle, `LlmTrafficRecorder` zeichnet die Anfragen auf, `FakeTavilyEndpoint` und
+cli-proxy und für den Client `llm-style` des Lektorats und antwortet je Rolle, `LlmTrafficRecorder` zeichnet die Anfragen auf, `FakeTavilyEndpoint` und
 `FakeCliProxyModelsEndpoint` liefern Websuche und Modellliste, jeder andere benannte HTTP-Client ist gesperrt.
 
 ```bash
@@ -397,9 +406,12 @@ eigenen Ende-zu-Ende-Test bekommen, vom Eingang bis zum gespeicherten Ergebnis.
 `FactCheckEval` und `ResearchEval` messen Klärer, Faktenprüfung und Recherche.
 
 `scripts/atelier-smoke.sh` (ein Mini-Auftrag über MCP nach jedem Deploy: `submit_order`, bei Rückfragen einmal
-überspringen, `get_order_status` bis fertig, `get_order_result`) und `scripts/atelier-watch.sh` (Alarm bei hängenden Läufen
-und ungesundem cli-proxy) sind in [`ops/atelier-smoke.md`](ops/atelier-smoke.md) und
-[`ops/atelier-watch.md`](ops/atelier-watch.md) beschrieben.
+überspringen, `get_order_status` bis fertig und mit Ergebnis, `get_order_result`; bestanden nur mit Prüfrunden und einem
+angewendeten Lektorat, das den Text gekürzt hat) und `scripts/atelier-watch.sh` (Alarm bei hängenden Läufen, ungesundem
+cli-proxy oder Container und bei wiederholten Problemen von Läufen mit Prüfrunden, etwa einem ausfallenden oder nichts
+ändernden Lektorat, einem ausfallenden Planungsschritt oder ausfallenden Prüfungen oder fehlendem Guthaben für das
+Lektorat) sind in [`ops/atelier-smoke.md`](ops/atelier-smoke.md) und [`ops/atelier-watch.md`](ops/atelier-watch.md)
+beschrieben.
 
 ## UI-Architektur
 

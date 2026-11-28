@@ -22,13 +22,18 @@ services:
       - AtelierMcp__Token=${ATELIER_MCP_TOKEN}
       # Public address of this installation: OAuth metadata and the links of the upload ticket are built from it.
       - OAuth__Issuer=https://${ATELIER_DOMAIN}
+      # OpenRouter key: needed for the final style edit of every text (StylePass:Mode, shipped On). Without it the app
+      # starts with a warning and delivers texts without that step.
       - Llm__Providers__openrouter__ApiKey=${LLM_OPENROUTER_API_KEY}
       - Tavily__ApiKey=${TAVILY_API_KEY}
       - CliProxy__InternalApiToken=${ATELIER_INTERNAL_API_TOKEN:-}
       # Shared Bearer secret sent to the cli-proxy gateway (LlmClientResolver overrides the
       # claude-cli/codex-cli ApiKey with this when set). Empty → keeps appsettings default.
       - CLI_PROXY_API_KEY=${CLI_PROXY_API_KEY:-}
-      # Per-provider API keys read by ModelCatalog/LLM clients via each provider's api_key_env.
+      # Per-provider API keys read by ModelCatalog/LLM clients via each provider's api_key_env. Only the OpenRouter key is
+      # used by the shipped setups; the others are optional.
+      # Switches such as Review__Mode or StylePass__Mode are not passed from .env: set them under
+      # services.web.environment in a docker-compose.override.yml (docs/14-admin-guide.md, "Switching features").
       - LLM_OPENROUTER_API_KEY=${LLM_OPENROUTER_API_KEY}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}

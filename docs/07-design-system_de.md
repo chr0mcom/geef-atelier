@@ -29,14 +29,14 @@ Drei CSS-Paletten via `html.palette-{name}`-Klasse:
 | MaxAge | 365 Tage |
 | HttpOnly | `false` (JS-Interop liest/setzt) |
 | SameSite | Strict |
-| Secure | Nur in Production |
+| Secure | Der Endpunkt setzt es außerhalb von Development; das Skript setzt es bei HTTPS |
 | Logout | Löscht Cookie NICHT |
 
 ### Theme-Wechsel-Mechanik
 
 Primär: `window.atelier.setTheme(name)` (JS-Interop) — wechselt sofort ohne Page-Reload, setzt Cookie.
 
-Fallback: `POST /settings/theme` (Form-POST) — für No-JS-Szenarios, Redirect zum Referer.
+Fallback: `POST /settings/theme` (Form-POST, nur angemeldet) — für No-JS-Szenarios, Redirect zum Referer.
 
 ### Server-seitiges Rendering
 
@@ -83,6 +83,10 @@ Code-Klassen bleiben unverändert (keine Breaking Changes in Persistenz/Schema):
 |-----------|-----------|
 | `deterministic-checks` | `Automatic checks` |
 | `source-fact-check` | `Fact check` |
+| `requirements-review` | `Your rules and the purpose` |
+| `reader-review` | `A critical first reader` |
+| `style-guard` | `Checks of the final edit` |
+| `fidelity-review` | `Comparison with the checked text` |
 | Alle anderen | Unverändert (Fallback) |
 
 Eine Aufstellung ohne Anzeigenamen zeigt ihren gespeicherten Namen (`GetTemplateDisplay`).
@@ -121,16 +125,17 @@ Implementierung: `Geef.Atelier.Web.Display.ReviewerDisplay.ToDisplay(name)`.
 
 | Datei | Beschreibung |
 |-------|-------------|
-| `UI/Orders/OrderReviewDetails.razor` | In „What was checked“: der Plan (Rat aufklappbar), jede Runde mit jeder Prüfung und ihrem Zustand, der Auftrag an den Schreiber, der Vergleich mit der Vorfassung, offene, ungelöste und nicht befolgte Punkte und das Abschluss-Lektorat |
-| `UI/Orders/FinalEditCatchUp.razor` | Knopf, um nur das fehlende Abschluss-Lektorat nachzuholen, auf der Auftragsseite (nur Eigentümer) und der Lauf-Seite |
+| `UI/Orders/OrderReviewDetails.razor` | In „What was checked“ auf der Auftragsseite und unter derselben Überschrift auf der Lauf-Seite: der Plan (Rat aufklappbar), jede Runde mit jeder Prüfung und ihrem Zustand, der Auftrag an den Schreiber, der Vergleich mit der Vorfassung, offene, ungelöste und nicht befolgte Punkte und das Abschluss-Lektorat |
+| `UI/Orders/FinalEditCatchUp.razor` | Knopf, um nur das fehlende Abschluss-Lektorat nachzuholen, auf der Auftragsseite und der Lauf-Seite (auf beiden nur für die Person, die den Text bestellt hat) |
+| `Display/ReviewRunDisplay.cs` | Beschriftungen der Runden auf der technischen Lauf-Seite (`IterationPanel`, `FindingItem`): was jede Fassung war, ob sie verwendet wurde und was aus jedem Befund wurde |
 
 ## Mock-Stubs (.coming-soon)
 
-Bei der PS-3-Design-Translation waren mehrere UI-Elemente noch nicht angebunden. Übrig ist: Der Export-Knopf des Textblocks auf
-der technischen Lauf-Seite (`Manuscript.razor`) ist weiterhin abgeschaltet; den Text eines Auftrags lädt man auf der Auftragsseite
-als Word, PDF oder Markdown herunter (D-070). Die übrigen Stubs von damals wurden umgesetzt (Kostenanzeige, Konten, verbundene
-Clients) oder sind mit ihren Seiten entfallen (D-091). Die öffentlichen Seiten `/pricing`, `/status` und `/changelog` zeigen die
-Komponente `ComingSoon`.
+Bei der PS-3-Design-Translation waren mehrere UI-Elemente noch nicht angebunden. Übrig ist: Die Anzeige laufender Läufe
+(`GlobalPulse.razor`) ist weiterhin leer. Der Textblock der technischen Lauf-Seite (`Manuscript.razor`) kopiert nur den Text;
+den Text eines Auftrags lädt man auf der Auftragsseite als Word, PDF oder Markdown herunter (D-070). Die übrigen Stubs von
+damals wurden umgesetzt (Kostenanzeige, Konten, verbundene Clients) oder sind mit ihren Seiten entfallen (D-091). Die
+öffentlichen Seiten `/pricing`, `/status` und `/changelog` zeigen die Komponente `ComingSoon`.
 
 ## CSS-Architektur
 
@@ -143,12 +148,13 @@ Komponente `ComingSoon`.
 
 **Route:** `/` — `Landing.razor`, `[AllowAnonymous]`, Static SSR (kein `@rendermode`), `LandingLayout.razor`. Sie liest dieselben
 Einstellungen wie „How it works“ über `HowItWorksFeatures` (`FeaturesFor(viewer)`) und reicht das Ergebnis an die Abschnitte weiter:
-Rückfragen, Ändern, Webrecherche und Faktenprüfung werden nur beschrieben, wenn sie für die betrachtende Person an sind, und jede
-Zahl stammt aus den Einstellungen.
+Rückfragen, Ändern, Webrecherche, Faktenprüfung, Prüfrunden und Abschluss-Lektorat werden nur beschrieben, wenn sie für die
+betrachtende Person an sind, und jede Zahl stammt aus den Einstellungen.
 
 **Abschnitte (Reihenfolge):** `LandingNav` (angemeldet: My work / Write something), `LandingHero`, `LandingExample` (erfundenes
 Beispiel als Korrekturbogen mit Randnotizen, gebaut aus den festen Sätzen von `OrderCheckLines` und den Einleitungen von
-`HowItWorks`), `LandingSteps` (vier oder fünf Schritte des Standardwegs, „one more try, at most“),
+`HowItWorks`), `LandingSteps` (vier bis sechs Schritte des Standardwegs; der Bogen über den Prüfungen sagt mit Prüfrunden
+„improved, then checked again“, ohne sie „one more try, at most“),
 `LandingCapabilities` (sechs Punkte und „What Atelier does not do“), `LandingAudiences` (#for-whom), `LandingPrivacy`,
 `LandingFilm` (Video unverändert, bis ein neues vorliegt; der Begleittext sagt, dass es eine frühere Version zeigt), `LandingClosing`,
 `LandingFooter`. Inline-SVGs in `LandingIllustrations.razor` über `Name`.
@@ -164,7 +170,7 @@ Scroll-Einblendung nur noch für den Film.
 Überschriftenfolge), `LandingLinksTests` (jeder Link löst auf), `Web/E2E/LandingFlowTests` (hell/dunkel × Desktop/Telefon: kein
 seitliches Scrollen, kein Layoutsprung, Kontrast jedes Textes, Tastatur, Schritte).
 
-**Stub-Seiten:** `Components/Pages/Public/` — `[AllowAnonymous]`-Static-SSR-Seiten mit `LandingLayout`: `/pricing`, `/docs`,
+**Weitere öffentliche Seiten:** `Components/Pages/Public/` — `[AllowAnonymous]`-Static-SSR-Seiten mit `LandingLayout`: `/pricing`, `/docs`,
 `/self-host`, `/status`, `/changelog`, `/contact`, `/imprint`, `/privacy`, `/terms`.
 
 **Asset-Einbindung:** `App.razor` bindet `atelier-landing.css` für die öffentlichen Seiten und `js/landing.js` nur für `Path == "/"` ein.

@@ -8,10 +8,14 @@
 schreibt und wer prüft, sagst du, was du brauchst, beantwortest höchstens drei Fragen und bekommst einen Text mit Bericht. Fast
 jede Seite, die meisten MCP-Werkzeuge und die Datenbank haben sich geändert. **Ein Upgrade von Version 1 am Ort gibt es nicht.**
 
-> **Nach 2.0.0 (D-093):** Echte Prüfrunden mit mehreren Prüfungen und Beratern sind wieder der Standardweg, in einem neuen
-> Entwurf mit Annahme nach Beleg, gefolgt von einem Abschluss-Lektorat mit Kimi K3.1 Pro über OpenRouter. Crews zum
-> Zusammenstellen gibt es weiterhin nicht. Diese Seite beschreibt den Wechsel von Version 1 zu 2.0.0; wie Atelier heute arbeitet,
-> steht im [Leitfaden für Nutzer](12-user-guide_de.md) und in [D-093](05-decisions-log_de.md).
+> **Bitte zuerst lesen: Diese Seite beschreibt Version 2.0.0, nicht das heutige Atelier (Hinweis vom 2026-11-28).** Version 2.1 hat geändert, wie ein
+> Text entsteht: Prüfrunden mit mehreren getrennten Prüfungen und zwei Beratern sind wieder der Standardweg, in einem neuen
+> Entwurf, gefolgt von einem Abschluss-Lektorat mit Kimi K3.1 Pro über OpenRouter. Wo diese Seite „ein Schreiber, eine Prüfung,
+> höchstens eine Korrektur“ sagt, war das Version 2.0. Crews zum Zusammenstellen gibt es weiterhin nicht.
+>
+> **→ [Was sich mit Version 2.1 geändert hat](17-version-2-1_de.md)** · Entscheidung
+> [D-093](05-decisions-log_de.md#d-093--prüfrunden-mit-beratern-und-abschluss-lektorat-sind-der-standardweg-2026-11-28) ·
+> wie Atelier heute arbeitet: [Leitfaden für Anwender](12-user-guide_de.md)
 
 ## Du suchst Version 1?
 
@@ -35,7 +39,7 @@ nur in Version 2 behoben sind. Betreibe sie deshalb nirgends, wo andere sie erre
 
 ## Der Wandel auf einen Blick
 
-| | Version 1 | Version 2 |
+| | Version 1 | Version 2.0 |
 |---|---|---|
 | So bestellst du einen Text | Formular mit einem Briefing-Feld, bis zu 5 Anhängen (Markdown, Text, PDF) und Wahl der Crew | dein Auftrag in eigenen Worten, mit bis zu 10 Dateien |
 | Rückfragen | keine | 0 bis 3, immer überspringbar |
@@ -49,6 +53,11 @@ nur in Version 2 behoben sind. Betreibe sie deshalb nirgends, wo andere sie erre
 | Systemvorlagen | 5 im Code und 1 in der Datenbank | 1, nur im Code |
 | Seiten mit eigener Adresse (Seitendateien) | 59 | 31 |
 
+> **Mit Version 2.1 erneut geändert (Hinweis vom 2026-11-28):** die Zeilen „Wer schreibt und prüft“ und „Wiederholungen“. Heute
+> arbeiten ein Planungsberater, der Schreiber, vier getrennte Prüfungen und ein Redaktionsberater in Prüfrunden mit höchstens vier
+> Entwürfen, und jeder Text endet mit einem Abschluss-Lektorat ([Version 2.1](17-version-2-1_de.md)). Die Zahlen dieser Tabelle
+> sind die von 2.0.0.
+
 Die Oberfläche ist englisch; die Namen der Knöpfe stehen deshalb auf Englisch.
 
 ## Warum
@@ -61,7 +70,15 @@ umformulierter Auftrag ohne neue Information verbesserten das Urteil dagegen nic
 Das Ziel von Version 2: Auch ein kurzer, schwacher Auftrag soll in Minuten ein gutes Ergebnis geben, ohne erfundene Fakten und
 mit benannten Annahmen.
 
-## So funktioniert es jetzt
+> **Hinweis vom 2026-11-28:** Die Messung oben galt der Prüfschleife von Version 1. Version 2.1 hat Prüfrunden in einem anderen
+> Entwurf zurückgebracht; ob sie Texte allgemein verbessern, ist noch nicht gezeigt
+> ([was belegt ist und was nicht](17-version-2-1_de.md#was-belegt-ist-und-was-nicht)).
+
+## So funktioniert Version 2.0
+
+> **Nicht der heutige Weg (Hinweis vom 2026-11-28).** Dieser Abschnitt zeigt Version 2.0.0; dieser Weg ist weiter eingebaut und
+> wird genutzt, solange `Review:Mode` auf `Off` steht. Im Auslieferungszustand kommen mit Version 2.1 ein Plan, Prüfrunden mit
+> Beratern und ein Abschluss-Lektorat dazu: [So entsteht ein Text jetzt](17-version-2-1_de.md#so-entsteht-ein-text-jetzt).
 
 ```mermaid
 flowchart LR
@@ -85,6 +102,8 @@ flowchart LR
 - **Prüfungen:** Regeln aus deinem Auftrag (zum Beispiel Länge, Sprache oder verbotene Wörter) werden ohne KI geprüft und können
   eine Korrektur auslösen. Ein zweites Modell prüft die Fakten. Im ausgelieferten Stand **meldet es nur**, was es findet, und
   ändert den Text nicht.
+  *(Version 2.0. Seit 2.1 gibt es vier Prüfungen, und Stellen, bei denen die Faktenprüfung sicher ist, gehen je einmal an den
+  Schreiber: [Version 2.1](17-version-2-1_de.md#eine-runde).)*
 - **Ergebnis:** der Text, **What was checked** (mit dem Satz, dass das nicht beweist, dass der Text stimmt), offene Punkte,
   Annahmen und Export als Word, PDF oder Markdown.
 
@@ -123,6 +142,11 @@ Version 2 schließt außerdem Sicherheitslücken von Version 1.
 | Export als HTML, Text und JSON, Metadaten, Webhook und E-Mail | entfallen |
 | KI-Umformungen wie Zusammenfassung oder Glossar | **Change something** mit eigenem Wunsch |
 | Die Prüfschleife (im Umbau zeitweise als „Extra careful“ wählbar) | der eine Weg zu schreiben ([D-087](05-decisions-log_de.md#d-087--neues-extra-careful-direktweg-mit-gliederung-hinter-schalter-messung-vorbereitet-2026-11-27)) |
+
+> **Hinweis vom 2026-11-28:** Zwei Zeilen dieser Tabelle beschreiben nicht mehr den heutigen Stand. Version 2.1 hat wieder
+> **Berater**, als zwei feste Rollen ohne Profile und Editoren, und wieder **Prüfrunden**, in einem neuen Entwurf, der für jeden
+> Text gleich ist und sich nicht zusammenstellen lässt ([Version 2.1](17-version-2-1_de.md)). Alles andere in der Tabelle bleibt
+> entfernt.
 | Workshop-Dashboard und das Formular `/new` | **My work** und `/start` |
 | Editor für HTTP-Provider | Anbieter über die Kommandozeile lassen sich weiter einrichten |
 
@@ -146,9 +170,15 @@ Anbieter über die Kommandozeile, die Modellmatrix, die Laufliste und das Gatewa
 Für eine Version gibt es `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` und `get_run_details`
 noch als Platzhalter: Jeder Aufruf scheitert mit einer Meldung, die den Nachfolger nennt. Ein zwischengespeicherter Aufruf von
 `submit_order` mit `extraCareful=true` wird abgelehnt. Einzelheiten: [Leitfaden für KI-Assistenten](13-ai-assistant-guide_de.md)
-und [MCP-Integration](04-mcp-integration_de.md).
+und [MCP-Integration](04-mcp-integration_de.md). Version 2.1 behält diese Werkzeuge und ihre Namen; `get_order_result` liefert
+zusätzlich `review` mit den Prüfrunden und dem Abschluss-Lektorat.
 
 ## Umstieg von Version 1 auf Version 2
+
+> **Hinweis vom 2026-11-28:** Wer heute umsteigt, installiert Version 2.1. Die Schritte unten bleiben gleich; trage zusätzlich
+> `LLM_OPENROUTER_API_KEY` für das Abschluss-Lektorat in `.env` ein
+> ([was es braucht](17-version-2-1_de.md#ohne-openrouter-schlüssel-oder-ohne-guthaben)). Von 2.0.0 auf 2.1 läuft das Update an Ort
+> und Stelle und behält die Datenbank: [Umstieg von 2.0.0](17-version-2-1_de.md#umstieg-von-200).
 
 **Ein automatisches Upgrade gibt es nicht.** Version 2 beginnt mit einer neuen Ausgangsmigration der Datenbank
 ([D-092](05-decisions-log_de.md#d-092--datenbank-und-dateiablage-aufgeräumt-eine-baseline-migration-2026-11-27)). Auf einer
@@ -183,8 +213,8 @@ Datenbank von Version 1 bricht sie beim Start ab und ändert nichts. Plane den U
 
 ## Alle Entscheidungen der Reihe nach
 
-Das [Entscheidungslog](05-decisions-log_de.md) erklärt jeden Schritt mit Gründen und Messungen. Der Umbau umfasst **D-067 bis
-D-092**:
+Das [Entscheidungslog](05-decisions-log_de.md) erklärt jeden Schritt mit Gründen und Messungen. Der Umbau zu Version 2.0 umfasst
+**D-067 bis D-092**; Version 2.1 ist **D-093**:
 
 | Entscheidungen | Thema |
 |---|---|
@@ -204,3 +234,4 @@ D-092**:
 | D-089, D-091 | Rückbau des alten Wegs |
 | D-090 | Failover des Gateways nur auf dasselbe Modell |
 | D-092 | Datenbank aufgeräumt |
+| D-093 | **nach 2.0.0, Version 2.1:** Prüfrunden mit Beratern und das Abschluss-Lektorat ([was sich geändert hat](17-version-2-1_de.md)); kehrt die Teile von D-087 und D-091 um, nach denen nur ein Schreibaufruf mit höchstens einer Korrektur blieb |

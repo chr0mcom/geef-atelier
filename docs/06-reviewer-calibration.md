@@ -13,11 +13,46 @@ This document describes the **Atelier standard for reviewer severity** and the *
 > finding, and only `Error` or higher blocks.
 
 > **Review rounds since D-093.** The shipped way has review rounds again, with a new calibration that answers the faults of the
-> old one: no check has to find anything; what blocks is decided by code from the standard written before writing (`Blocking` only
-> for failed checks without a model and for a criterion asked for in so many words, with a quote or a named gap the code can
-> check; everything else is a `Hint` or, when its quote cannot be found, `Unverified` and passed to nobody); a failed check is
-> never a finding; and a new version is accepted on evidence. Rules: [D-093](05-decisions-log.md),
-> [08-crew-system.md](08-crew-system.md#setup-reviewed-review-rounds-d-093).
+> old one; see [Review rounds today](#review-rounds-today-d-093) below. Rules:
+> [D-093](05-decisions-log.md), [08-crew-system.md](08-crew-system.md#setup-reviewed-review-rounds-d-093).
+
+## Review rounds today (D-093)
+
+No check has to find anything, and a check that failed for technical reasons is never a finding. What blocks is decided by code,
+mostly from the standard written before writing. A finding is `Blocking` only in these cases; otherwise it is a `Hint`, or
+`Unverified` (for example when its quote cannot be found), and an `Unverified` finding is not passed on to the writer:
+
+- a failed check without a model that is a blocking one;
+- the requirements review judges a criterion asked for in so many words as violated, with a passage the code finds in the text,
+  or with a named gap when the review had the whole material;
+- a broken instruction the requirements review adds, whose words stand in the request, the person's answers or the profile,
+  under the same condition;
+- a point of the fact check only with `Direct:FactCheckMode = On`. In `Report` (shipped), the points the fact filter treats as
+  certain go to the writer once each, to check the passage.
+
+**Acceptance of a new version** (`AcceptanceRule`, in this order):
+
+1. A text left word for word counts as unchanged.
+2. A revision that keeps less than 70 % of the words of the best version (at least 40 words lost, no shorter text planned;
+   the share also respects a length asked for) is rejected.
+3. If the fact check or the requirements review answered about the best version but not about the new one, the new one is
+   unconfirmed and does not replace it.
+4. A check without a model that got worse, or a met criterion asked for that is now broken, leads to one targeted repair
+   (rejected if no repair is possible).
+5. Otherwise each version gets one score: 3 for each failed check without a model or violated criterion asked for, 2 for each
+   other open blocking point, 1 for each point of the fact check. A lower score is accepted, unless the new version has more than
+   2 fact points beyond the best one (then repair, or rejected). A higher score leads to a repair only if the version fixed
+   something, otherwise it is rejected. An equal score is accepted only if at least one earlier point is resolved, there is no
+   new finding of high impact against the new version and no more fact points; with nothing resolved but points that could not be
+   checked again, it is unconfirmed.
+
+**Limits and stop rules** (`RoundPlanner`, `ReviewOptions`): at most `Review:MaxVersions` (4) written versions; no further
+revision after 2 rejections in a row, a revision that could not be written or a recheck that could not be confirmed; a revision
+starts only if its calls fit into `Review:MaxModelCalls` (28, of which 4 are kept for the final style edit), the input stays
+within `Review:MaxInputCharsPerRun` and it ends before `Review:RunTimeLimit` (55 minutes) minus the time kept for the style
+edit. A run ends after at most `MaxVersions + 3` iterations. A run counts as converged only when nothing blocking is open on the
+delivered version, every criterion asked for has been judged, and the requirements review and at least one other model check
+answered both in the first round and for the delivered version.
 
 ## Severity taxonomy (Atelier standard)
 

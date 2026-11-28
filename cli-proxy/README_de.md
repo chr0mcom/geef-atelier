@@ -4,6 +4,10 @@
 
 Ein leichtgewichtiger HTTP-Wrapper, der die `claude` (Claude Code CLI) und `codex` (OpenAI Codex CLI) in eine OpenAI-kompatible REST API übersetzt. Ermöglicht Geef.Atelier, Subscription-basierte CLI-Kapazitäten zu nutzen, ohne per Token abzurechnen.
 
+Nicht jeder Modellaufruf von Geef.Atelier läuft über dieses Gateway: Das Abschluss-Lektorat eines Laufs (seit Version 2.1,
+Entscheidung D-093) schickt die Web-App direkt an OpenRouter; es wird dort nach Verbrauch abgerechnet. Siehe
+[Was sich in Version 2.1 geändert hat](../docs/17-version-2-1_de.md).
+
 ## Architektur
 
 ```
@@ -11,7 +15,7 @@ Geef.Atelier Web ──► POST /v1/claude/chat/completions ──► CLI-Proxy 
                  ──► POST /v1/codex/chat/completions  ──► CLI-Proxy ──► codex CLI
 ```
 
-Der Proxy hängt am internen `geef-atelier-network` UND am gemeinsamen Docker-Netz `proxy` — damit kann **jede** App ihn als OpenAI-kompatibles Gateway unter `http://cli-proxy:8090` nutzen. Kein Traefik-Routing, nicht öffentlich exponiert.
+Der Proxy hängt am internen `geef-atelier-network` UND am gemeinsamen Docker-Netz `proxy` — damit kann **jede** App ihn als OpenAI-kompatibles Gateway unter `http://cli-proxy:8090` nutzen. Kein Traefik-Routing, nicht öffentlich exponiert; die Compose-Datei veröffentlicht den Port zusätzlich nur auf der Loopback-Schnittstelle des Hosts (`127.0.0.1:8090`).
 
 ## Nutzung aus anderen Apps
 
@@ -41,7 +45,7 @@ networks:
 |---------|------|--------------|
 | `POST` | `/v1/claude/chat/completions` | Direkt zur claude CLI — kein Model-Name-Routing |
 | `POST` | `/v1/codex/chat/completions`  | Direkt zur codex CLI — kein Model-Name-Routing |
-| `POST` | `/v1/cli/{provider}/chat/completions` | Direkt zum CLI-Anbieter mit diesem Namen |
+| `POST` | `/v1/cli/{provider}/chat/completions` | Direkt zum CLI-Anbieter mit diesem Namen. Nur einfache Textantworten: `stream` und `document_mode` werden mit `400` abgelehnt; `tools`, `response_format` und `reasoning_effort` werden nicht an die CLI weitergegeben; kein Failover auf eine andere CLI |
 | `GET`  | `/v1/cli/{provider}/models` | Modellliste dieses CLI-Anbieters |
 | `POST` | `/v1/codex/images/generations` | Bilderzeugung (OpenAI Images API, nur codex, `b64_json`/PNG, ein Bild je Anfrage) |
 | `POST` | `/v1/chat/completions` | **DEPRECATED** Legacy-Endpoint mit Model-Name-Routing. Loggt WARNING. |
@@ -76,13 +80,13 @@ Der Proxy zielt auf praktische Drop-in-Kompatibilität mit der OpenAI-Chat-Compl
 | **`response_format`** | ✅ `json_object` und `json_schema` (serverseitig gegen das Schema validiert, mit einem Retry, sonst `refusal`). Geprüft wird jedes JSON-Objekt der Antwort (Fences, vorangestellte Prosa, verirrte Klammern, wiederholtes Schema); das erste schemakonforme gewinnt. claude wiederholt im **Lean-Modus** (siehe [Lean-Modus](#lean-modus-claude-seit-2026-11-07); Schalter `CLAUDE_STRUCTURED_LEAN_RETRY`, Standard an, und `CLAUDE_LEAN_CHAT`, Standard an). |
 | **Tool-Calling** | ✅ `tool_choice` `auto`/`required`/`none`/spezifisch, parallele Tool-Calls, Multi-Turn-Replay (emuliert; siehe [Tool-Use](#tool-use)). |
 | **Multimodal** | ⚠️ Best-Effort: http(s)-`image_url`-Parts werden als Referenzen durchgereicht (claude kann sie per WebFetch laden); inline `data:`-Bilder werden mit Warnung verworfen. |
-| **Auth** | ✅ Opt-in Bearer (`CLI_PROXY_API_KEYS`); ungesetzt = offen (rückwärtskompatibel). |
+| **Auth** | ✅ Opt-in Bearer (`CLI_PROXY_API_KEYS`) für die Chat- und Bild-Endpunkte; Modelllisten und `/health` antworten ohne Token. Ungesetzt = offen (rückwärtskompatibel). |
 | **`logprobs` / `n>1`** | ❌ mit `400` abgelehnt — die CLI liefert keine Token-Wahrscheinlichkeiten, und `n>1` würde den Abo-Verbrauch vervielfachen. |
 | **`temperature` / `top_p` / `seed` / Penalties** | ⚠️ angenommen und **ignoriert** (Headless-CLIs bieten keine Sampling-Steuerung). |
 | **`reasoning_effort`** | ✅ wird **pro Anfrage und nur wenn gesetzt** umgesetzt: `low`/`medium`/`high` → claude `--effort <stufe>`, codex `-c model_reasoning_effort="<stufe>"` (auch beim Failover-Ziel). Jeder andere Wert (auch `minimal`) → `400`. Die angewandte Stufe steht im Header `x-cli-proxy-reasoning-effort`. Ohne das Feld bleibt der CLI-Aufruf unverändert, es gilt der CLI-Default. |
 | **`system_fingerprint`** | weggelassen (kein stabiler Fingerprint verfügbar). |
 
-Modelle: `GET /v1/{claude,codex}/models` (Liste) und `GET /v1/{claude,codex}/models/{id}` (Einzelabruf). Jede Antwort trägt `x-request-id`, `openai-processing-ms` und informative `x-ratelimit-*`-Header. Optionaler Überlastschutz: `CLI_PROXY_MAX_INFLIGHT` setzen, um bei so vielen gleichzeitigen Anfragen `429` zu liefern (Default `0` = aus, Anfragen reihen sich an den Per-CLI-Semaphoren ein).
+Modelle: `GET /v1/{claude,codex}/models` (Liste) und `GET /v1/{claude,codex}/models/{id}` (Einzelabruf). Jede Antwort trägt `x-request-id`, `openai-processing-ms` und informative `x-ratelimit-*`-Header. Optionaler Überlastschutz: `CLI_PROXY_MAX_INFLIGHT` setzen, um bei so vielen gleichzeitigen Anfragen `429` zu liefern (Default `0` = aus, Anfragen reihen sich an den Per-CLI-Semaphoren ein). Gezählt und begrenzt werden Chat-Anfragen ohne Streaming (nicht die von `/v1/cli/{provider}`) und Bildanfragen; Streaming-Anfragen werden weder gezählt noch abgewiesen.
 
 ### Codex-Always-latest-Aliase
 
@@ -96,7 +100,9 @@ Wie `claude-opus-latest` gibt es für codex `gpt-<Linie>-latest`-Aliase, damit K
 
 ## Failover, Fehlerdetails und leere Ergebnisse
 
-Die expliziten Endpunkte übergeben eine Anfrage an die Partner-CLI (claude ⇄ codex), wenn die angefragte mit einem Auth-, Limit- oder Transportfehler scheitert; ein Circuit-Breaker hält ein gestörtes Backend eine Weile fern und lässt dann eine Probe durch. Übergebene Antworten tragen `x-cli-proxy-failover: <von>-><nach>`, jede erfolgreiche Antwort `x-cli-proxy-provider`.
+Die expliziten Endpunkte übergeben eine Anfrage an die Partner-CLI (claude ⇄ codex), wenn die angefragte mit einem Auth-, Limit- oder Transportfehler scheitert; ein Circuit-Breaker hält ein gestörtes Backend eine Weile fern und lässt dann eine Probe durch. Ohne Streaming tragen übergebene Antworten `x-cli-proxy-failover: <von>-><nach>` und jede erfolgreiche Antwort `x-cli-proxy-provider`. Ein Stream sendet seine Antwortköpfe, bevor die CLI läuft: Sie nennen nur das in diesem Moment gewählte Backend, nicht eine spätere Übergabe.
+
+Geef.Atelier sendet `x-cli-proxy-failover: same-model` bei den Dokumentmodus-Aufrufen des Schreibers, beim Faktenprüfer, bei den übrigen Berater- und Prüferaufrufen der Prüfrunden und beim Verdichten der Recherche.
 
 - **Failover je Anfrage abschalten:** Request-Header `x-cli-proxy-failover: off` (auch `0` oder `false`, Groß-/Kleinschreibung egal), wenn das Ergebnis vom Modell abhängt und eine Antwort eines anderen Backends schlechter ist als ein Fehler. Die Anfrage bleibt dann beim angefragten Backend (kein zweites Konto als Failover-Stufe, keine Partner-CLI; das unten beschriebene Modell-Routing zwischen den Claude-Konten gilt weiterhin). Ein Fehler kommt als übliche Fehlerhülle mit der Ursache der CLI zurück und zählt für den Breaker wie sonst. Ist der Breaker des angefragten Backends offen, antwortet der Proxy sofort mit `503`, `code: backend_unavailable` und `Retry-After`, statt umzuleiten. Ohne den Header oder mit einem anderen Wert ändert sich nichts.
 - **Nur dasselbe Modell, je Anfrage:** Request-Header `x-cli-proxy-failover: same-model` (Groß-/Kleinschreibung egal), wenn das Ergebnis vom Modell abhängt, ein anderes Konto derselben CLI es aber liefern darf, weil es dasselbe Modell unter demselben Namen ausführt. Eine Claude-Anfrage darf dann zwischen den Claude-Konten wechseln (`claude` ⇄ `claude-alt`), mit unverändertem angefragten Modell und aus denselben Gründen wie beim normalen Failover (Auth- und Limitfehler; ein Transportfehler überspringt wie immer das zweite Konto), aber nie zu codex. Eine codex-Anfrage wird genau wie `off` behandelt (sie geht nie zu Claude). Breaker, Limit-Erkennung, „nicht im Abo“-Routing und Antwortköpfe verhalten sich wie beim normalen Failover zwischen den Konten: Eine Übergabe trägt `x-cli-proxy-provider: claude-alt` und `x-cli-proxy-failover: claude->claude-alt`. Konten mit offenem Breaker werden übersprungen; sind alle Konten der CLI gesperrt, lautet die Antwort `503`, `code: backend_unavailable`, mit `Retry-After` bis zum ersten Konto, das wieder eine Probe annimmt. Mit `FAILOVER_ENABLED=0` verhält sich der Wert wie `off`. Es zählt nur genau diese Schreibweise: Jeder andere Wert (auch `same_model`) gilt wie „kein Header“, also volles Failover. Ein Gateway, das den Wert noch nicht kennt, behandelt ihn ebenso; deshalb zuerst das Gateway aktualisieren, dann die Aufrufer.
@@ -112,7 +118,7 @@ Die expliziten Endpunkte übergeben eine Anfrage an die Partner-CLI (claude ⇄ 
 Jeder CLI-Lauf einer Anfrage startet in einer eigenen Prozessgruppe. Endet ein Lauf vorzeitig, beendet der Proxy die **ganze Gruppe** (die CLI und alles, was sie gestartet hat: Node-Worker, Werkzeug- und MCP-Helfer), nicht nur die CLI. Das gilt für alle Pfade, die für eine Anfrage eine CLI starten: claude und codex, Print- und Lean-Modus, Dokumentmodus, Tool-Use über die Entscheidungsdatei, Streaming und ohne Streaming, codex-Bilder sowie die gemini-/generic-Adapter von `/v1/cli/{provider}`. Die „ganze Gruppe“ gilt auch, wenn die CLI selbst schon beendet ist, einer ihrer Helfer aber noch stdout oder stderr offen hält und der Proxy deshalb noch auf Ausgabe wartet. Dann wird die Gruppe nur signalisiert, solange diese Ausgabe offen ist und kein laufender Prozess die Gruppen-ID als eigene PID trägt (eine neu vergebene Nummer könnte nicht unsere sein). Nicht erreicht werden Prozesse, die die Gruppe verlassen (eigene Session), sowie Helfer ohne offene Ausgabe-Pipe, die einen regulär beendeten Lauf überleben. Die Modelllisten-Proben (`GET …/models`, Aufwärmen) behalten ihre eigenen kurzen Zeitgrenzen.
 
 - **Aufrufer trennt die Verbindung:** Schließt der Aufrufer die Verbindung, bevor die Antwort vollständig ist (eigene Zeitgrenze, abgebrochener Auftrag, Absturz), wird die Anfrage abgebrochen und die Prozessgruppe ihrer CLI beendet. Für diese Anfrage startet danach nichts mehr: keine Übergabe an die Partner-CLI, keine claude-alt-Stufe, keine JSON-Wiederholung. Ein Abbruch zählt nie für den Circuit-Breaker und erscheint nicht in `last_error`; CLI-Plätze (Semaphore), Arbeitsverzeichnisse und der In-flight-Zähler werden freigegeben. Das gilt auch für einen Streaming-Aufrufer, der nicht mehr liest und dann trennt: Die Antwort schließt an ihrem Ende die gesamte Kette der Stream-Generatoren, CLI und Platz werden sofort frei, mit der asyncio-Standardschleife ebenso wie mit uvloop (das Gateway schließt die Pipes einer CLI, die es beendet, daher kann eine durch Rückstau pausierte Pipe den Platz nicht blockieren). Je abgebrochener Anfrage eine Logzeile: `caller disconnected, request aborted | request_id=… | backend=… | after=…s` (ohne Inhalte). Vorher lief ein solcher Lauf bis `CLI_TIMEOUT_SECONDS` (Standard 1800 s) weiter. Die Erkennung folgt der ASGI-Semantik: erst nachdem der vollständige Anfragekörper gelesen ist, und nur ein `http.disconnect` vor dem letzten Antwortteil zählt. Wer verbunden bleibt, merkt nichts, auch bei langen Aufrufen und mit HTTP-Keep-Alive. Ein Client, der seinen Socket halb schließt und trotzdem auf die Antwort wartet (selten), gilt als getrennt; er hätte die Antwort auch vorher nicht erhalten.
-- **Zeitgrenze des Aufrufers (optional):** Request-Header `x-cli-proxy-timeout-seconds: <Sekunden>` (positive Zahl; alles andere wird mit `400`, `code: invalid_header` abgelehnt). Er gilt für die Chat-Endpunkte, `/v1/cli/{provider}` und den Bild-Endpunkt (dort greift zusätzlich die eigene Obergrenze eines Bildlaufs, `IMAGE_TIMEOUT_SECONDS`; eine angenommene Bildanfrage zählt auch dann gegen das Tageslimit, wenn ihre Zeit abläuft). Die Grenze zählt ab Eingang der Anfrage (Warten auf einen CLI-Platz und Wiederholungen im Proxy verbrauchen sie; wartet die Anfrage noch auf einen Platz, wird sie beantwortet, sobald die Grenze abläuft, ohne eine CLI zu starten) und ist nach oben durch `CLI_TIMEOUT_SECONDS` begrenzt; ein Wert ab dieser Obergrenze ändert nichts. Läuft sie ab, wird die Prozessgruppe beendet und die Anfrage mit `504`, `type: api_error`, `code: cli_timeout` beantwortet. Das ist die Wahl des Aufrufers, kein Backend-Fehler: Die Anfrage wird **nicht** an die Partner-CLI übergeben und bewegt den Breaker **nicht**. `/health` meldet das je Backend in eigenen Feldern (`caller_timeouts`, `last_caller_timeout_at`, `last_caller_timeout_error`); `last_reason`, `last_error`, `last_error_detail`, `last_failure_at` (und damit die `FAILOVER`-Logzeile) beschreiben weiterhin echte Fehler. Bei Streaming kommt der Fehler im Strom. Den Wert einige Sekunden unter die eigene Client-Zeitgrenze legen, damit der Proxy die CLI beendet, bevor der eigene Client aufgibt. Geef.Atelier sendet ihn beim Faktenprüfer (85 s bei 90 s Grenze, 55 s beim Ersatzmodell mit 60 s).
+- **Zeitgrenze des Aufrufers (optional):** Request-Header `x-cli-proxy-timeout-seconds: <Sekunden>` (positive Zahl; alles andere wird mit `400`, `code: invalid_header` abgelehnt). Er gilt für die Chat-Endpunkte, `/v1/cli/{provider}` und den Bild-Endpunkt (dort greift zusätzlich die eigene Obergrenze eines Bildlaufs, `IMAGE_TIMEOUT_SECONDS`; eine angenommene Bildanfrage zählt auch dann gegen das Tageslimit, wenn ihre Zeit abläuft). Die Grenze zählt ab Eingang der Anfrage (Warten auf einen CLI-Platz und Wiederholungen im Proxy verbrauchen sie; wartet die Anfrage noch auf einen Platz, wird sie beantwortet, sobald die Grenze abläuft, ohne eine CLI zu starten) und ist nach oben durch `CLI_TIMEOUT_SECONDS` begrenzt; ein Wert ab dieser Obergrenze ändert nichts. Läuft sie ab, wird die Prozessgruppe beendet und die Anfrage mit `504`, `type: api_error`, `code: cli_timeout` beantwortet. Das ist die Wahl des Aufrufers, kein Backend-Fehler: Die Anfrage wird **nicht** an die Partner-CLI übergeben und bewegt den Breaker **nicht**. `/health` meldet das je Backend in eigenen Feldern (`caller_timeouts`, `last_caller_timeout_at`, `last_caller_timeout_error`); `last_reason`, `last_error`, `last_error_detail`, `last_failure_at` (und damit die `FAILOVER`-Logzeile) beschreiben weiterhin echte Fehler. Bei Streaming kommt der Fehler im Strom. Den Wert einige Sekunden unter die eigene Client-Zeitgrenze legen, damit der Proxy die CLI beendet, bevor der eigene Client aufgibt. Geef.Atelier sendet ihn beim Faktenprüfer und bei den übrigen Berater- und Prüferaufrufen der Prüfrunden, jeweils 5 s unter der Zeitgrenze des Aufrufs (Faktenprüfer, wenn das Zeitbudget des Laufs sie nicht verkürzt: 85 s bei 90 s, 55 s beim Ersatzmodell mit 60 s), sowie fest 55 s beim Verdichten der Recherche.
 - **Ohne Header und mit verbundenem Aufrufer:** Antworten, Fehler und Zeitüberschreitungen wie bisher; die eigene Obergrenze (`CLI_TIMEOUT_SECONDS`) behält ihren Fehlertext und ihre Wirkung auf Failover und Breaker, beendet jetzt aber auch die Hilfsprozesse der CLI.
 - **Hinweis Container:** uvicorn als PID 1 würde verwaiste Enkelprozesse nicht abräumen. Deshalb setzt der Compose-Dienst `init: true`: Ein Init-Prozess läuft als PID 1 und räumt beendete Helfer ab, es bleiben keine Zombies zurück. Wer das Image anders startet, nimmt ebenfalls einen Init-Prozess (`docker run --init`).
 
@@ -143,12 +149,12 @@ Tool-Calling wird nachgebildet; die CLI führt die Werkzeuge des Aufrufers nie s
 
 ## Websuche (opt-in seit 2026-11-07)
 
-Wie jede OpenAI-kompatible API surft das Gateway nur, wenn der Aufrufer es verlangt. Pro Anfrage schaltet der Standardparameter `web_search_options` (beliebiges Objekt, meist `{}`) die Suche ein; der Betreiber kann den Standard für den ganzen Dienst mit `CLI_WEB_SEARCH=1` beim Service `cli-proxy` umstellen (Verhalten vor dem 2026-11-07). Ohne beides läuft claude mit `--tools ""` und codex ohne `--search`.
+Wie jede OpenAI-kompatible API surft das Gateway nur, wenn der Aufrufer es verlangt. Pro Anfrage schaltet der Standardparameter `web_search_options` (beliebiges Objekt, meist `{}`) die Suche ein; der Betreiber kann den Standard für den ganzen Dienst mit `CLI_WEB_SEARCH=1` beim Service `cli-proxy` umstellen (Verhalten vor dem 2026-11-07). Ohne beides laufen Chat-Aufrufe von claude mit `--tools ""` (im Lean-Modus behalten Anfragen mit http(s)-Bildern `WebFetch`) und codex ohne `--search`.
 
 Bei eingeschalteter Suche entscheidet das Modell selbst, ob es aktuelle Informationen aus dem Web holt:
 
-- **claude** — Aufruf mit `--allowedTools "WebSearch,WebFetch"`. Nur die Web-Tools sind allowlisted; Bash/Edit/Write sind **nicht** aktiviert (kein voller Permission-Bypass).
-- **codex** — Aufruf mit dem globalen `--search`-Flag, platziert **vor** dem `exec`-Subcommand (codex lehnt es als `exec`-Argument ab). Es aktiviert das native Responses-`web_search`-Tool ohne Per-Call-Approval.
+- **claude** — Chat-Aufrufe laufen mit `--allowedTools "WebSearch,WebFetch"`. Nur die Web-Tools sind allowlisted; Bash/Edit/Write sind **nicht** aktiviert (kein voller Permission-Bypass). Dokumentmodus und Tool-Use über die Entscheidungsdatei laufen immer mit den Datei-Werkzeugen `Read,Edit,Write` und bekommen keine Web-Werkzeuge.
+- **codex** — Aufruf mit dem globalen `--search`-Flag, platziert **vor** dem `exec`-Subcommand (codex lehnt es als `exec`-Argument ab). Es aktiviert das native Responses-`web_search`-Tool ohne Per-Call-Approval. Chat- und Dokumentmodus-Aufrufe bekommen es, Tool-Use über die Entscheidungsdatei nie.
 
 Im Lean-Modus behält eine Anfrage, die auf http(s)-Bilder verweist, `WebFetch` (claude muss sie herunterladen), bekommt auf diesem Weg aber nie die Suche.
 
@@ -228,6 +234,10 @@ Jede CLI hat eine eigene Grenze gleichzeitiger Aufrufe (`asyncio.Semaphore`); we
 CLAUDE_MAX_CONCURRENT=6
 CODEX_MAX_CONCURRENT=2
 ```
+
+Für die Bilderzeugung setzt sie außerdem `CODEX_IMAGE_MAX_CONCURRENT=1` (gleichzeitige Bildläufe; jeder belegt zusätzlich einen
+codex-Platz), `IMAGE_TIMEOUT_SECONDS=300` (Zeitgrenze je Bild) und `IMAGE_DAILY_MAX=50` (Bilder je UTC-Tag, danach `429`; `0`
+schaltet den Deckel ab; der Zähler liegt im Speicher und beginnt nach einem Neustart neu).
 
 ## Sicherheitshinweis
 

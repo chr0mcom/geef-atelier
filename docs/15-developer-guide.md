@@ -98,7 +98,8 @@ an installation from before D-092 has to be converted first.
 
 `/how-it-works` is open without signing in. `HowItWorksFeatureExtensions.FeaturesFor` derives what the page may call available from
 the same options and the same exception rules as the application (`OrderOptions.ReviseModeFor`, `ResearchOptions.ModeFor`,
-`DirectOptions.FactCheckModeFor`). The pipeline uses the same two helpers for research and fact check. Rules that are tested (`tests/…/Web/HowItWorks`):
+`DirectOptions.FactCheckModeFor`, `ReviewOptions.ModeFor`). The application uses the same helpers for research, the fact check
+and the choice of the setup. Rules that are tested (`tests/…/Web/HowItWorks`):
 
 - a feature that is off for the viewer is never shown as available, also when another person has an exception;
 - signed out, the page shows the values for everyone; the table with setting names and raw values is rendered for administrators
@@ -125,8 +126,9 @@ When you add a switch that changes what a person can do, add it to `HowItWorksFe
   store screenshots.
 - **Review rounds:** the rules in `Core/Domain/Review` are pure and tested without a model, among them a simulation of the
   acceptance rule, a termination test and the time budget (`RunTimeBudgetTests`: no run with the shipped limits passes the run time
-  limit). The end-to-end host runs the shipped switches; tests of the direct path switch the rounds off with
-  `AtelierEndToEndHost.DirectPath()`, so the way back stays covered.
+  limit). The end-to-end host runs with the review rounds on, as shipped; unless a test switches them on, it keeps the questions
+  before writing, research, the fact check (`Direct:FactCheckMode`) and the writer's notes off. Tests of the direct path switch
+  the rounds off with `AtelierEndToEndHost.DirectPath()`, so the way back stays covered.
 - **Operation scripts:** `cli-proxy/tests` tests the smoke, watch and self-update scripts against fakes;
   `OperationScriptQueryTests` runs their database queries against the migrated schema.
 - **Measuring tools:** `tools/Eval` (blind pairwise comparison), `tools/IntakeEval` (clarifier), `tools/FactCheckEval` (fact check),
@@ -141,7 +143,8 @@ When you add a switch that changes what a person can do, add it to `HowItWorksFe
 ## Rules that keep it honest
 
 - Never claim more than was checked; never lose a finding silently. "What was checked" consists of fixed sentences and verbatim
-  quotes only, never a model's own words about its work (D-073).
+  quotes only, never a model's own words about its work (D-073). What the advisors and checks of the review rounds wrote (plan,
+  revision notes, review points) is shown apart from it, in the step-by-step view of the checks (`OrderCheckLines.Review`, D-093).
 - Fail loud: a missing registration fails at start, a skipped source or failed reviewer becomes a run warning (D-067).
 - A hand-written migration needs `[DbContext]` and `[Migration]`, otherwise EF skips it silently; keep the model snapshot in step
   (`BaselineMigrationTests` fails when model and migrations differ).
@@ -160,5 +163,9 @@ When you add a switch that changes what a person can do, add it to `HowItWorksFe
 - Deploy order when both change: first `cli-proxy`, then `web` (D-064, D-066).
 - Deploy only when no run is `Pending` or `Running` (D-077).
 - After every deploy run `scripts/atelier-smoke.sh` ([ops/atelier-smoke.md](ops/atelier-smoke.md)); `scripts/atelier-watch.sh`
-  reports stuck runs and unhealthy services ([ops/atelier-watch.md](ops/atelier-watch.md)).
-- Switches: see the [admin guide](14-admin-guide.md#switching-features).
+  reports stuck runs, unhealthy services and repeated problems of runs with review rounds
+  ([ops/atelier-watch.md](ops/atelier-watch.md)).
+- Switches: see the [admin guide](14-admin-guide.md#switching-features); every variable of `.env` and the settings a host most
+  often needs: [Settings of an installation](14-admin-guide.md#settings-of-an-installation).
+- Upgrading from 2.0.0 to 2.1 (in place, one additive migration, the OpenRouter key):
+  [version 2.1](17-version-2-1.md#upgrading-from-200).

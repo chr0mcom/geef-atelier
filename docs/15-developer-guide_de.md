@@ -99,8 +99,8 @@ daran; eine Installation von vor D-092 muss erst umgestellt werden.
 
 `/how-it-works` ist ohne Anmeldung erreichbar. `HowItWorksFeatureExtensions.FeaturesFor` leitet ab, was die Seite als verfügbar
 bezeichnen darf – aus denselben Optionen und denselben Ausnahmeregeln wie die Anwendung (`OrderOptions.ReviseModeFor`,
-`ResearchOptions.ModeFor`, `DirectOptions.FactCheckModeFor`). Die Pipeline nutzt dieselben beiden Hilfen für Recherche und
-Faktenprüfung. Getestete Regeln (`tests/…/Web/HowItWorks`):
+`ResearchOptions.ModeFor`, `DirectOptions.FactCheckModeFor`, `ReviewOptions.ModeFor`). Die Anwendung nutzt dieselben Hilfen
+für Recherche, Faktenprüfung und die Wahl der Aufstellung. Getestete Regeln (`tests/…/Web/HowItWorks`):
 
 - eine Funktion, die für die betrachtende Person aus ist, erscheint nie als verfügbar, auch wenn eine andere Person eine Ausnahme
   hat;
@@ -129,8 +129,10 @@ die Seite auf.
   davon Bildschirmfotos ab.
 - **Prüfrunden:** Die Regeln in `Core/Domain/Review` sind rein und ohne Modell getestet, darunter eine Simulation der
   Annahmeregel, ein Terminierungstest und die Zeitrechnung (`RunTimeBudgetTests`: Kein Lauf mit den ausgelieferten Grenzen
-  überschreitet die Laufzeitgrenze). Der Ende-zu-Ende-Host läuft mit den ausgelieferten Schaltern; Tests des Direktwegs schalten
-  die Runden mit `AtelierEndToEndHost.DirectPath()` aus, damit der Rückweg abgedeckt bleibt.
+  überschreitet die Laufzeitgrenze). Der Ende-zu-Ende-Host läuft wie ausgeliefert mit Prüfrunden; solange ein Test sie nicht
+  einschaltet, bleiben Rückfragen vor dem Schreiben, Recherche, Faktenprüfung (`Direct:FactCheckMode`) und Notizen des
+  Schreibers aus. Tests des Direktwegs schalten die Runden mit `AtelierEndToEndHost.DirectPath()` aus, damit der Rückweg
+  abgedeckt bleibt.
 - **Betriebsskripte:** `cli-proxy/tests` prüft Rauchprobe, Wächter und Selfupdate gegen Attrappen;
   `OperationScriptQueryTests` lässt ihre Datenbankabfragen gegen das migrierte Schema laufen.
 - **Messwerkzeuge:** `tools/Eval` (blinder Paarvergleich), `tools/IntakeEval` (Klärer), `tools/FactCheckEval` (Faktenprüfung),
@@ -145,7 +147,9 @@ die Seite auf.
 ## Regeln, die es ehrlich halten
 
 - Nie mehr behaupten, als geprüft wurde; nie einen Befund still verlieren. „What was checked“ besteht nur aus festen Sätzen und
-  wörtlichen Zitaten, nie aus eigenen Worten eines Modells über seine Arbeit (D-073).
+  wörtlichen Zitaten, nie aus eigenen Worten eines Modells über seine Arbeit (D-073). Was die Berater und Prüfungen der
+  Prüfrunden geschrieben haben (Plan, Hinweise zur Überarbeitung, Prüfpunkte), steht getrennt davon in der Schritt-für-Schritt-
+  Ansicht der Prüfungen (`OrderCheckLines.Review`, D-093).
 - Laut statt still: Eine fehlende Registrierung scheitert beim Start, eine übersprungene Quelle oder ein ausgefallener Prüfer wird
   zur Warnung am Lauf (D-067).
 - Eine handgeschriebene Migration braucht `[DbContext]` und `[Migration]`, sonst überspringt EF sie still; der Modell-Snapshot muss
@@ -168,5 +172,10 @@ die Seite auf.
 - Ändern sich beide, gilt die Reihenfolge: erst `cli-proxy`, dann `web` (D-064, D-066).
 - Nur ausliefern, wenn kein Lauf `Pending` oder `Running` ist (D-077).
 - Nach jedem Deploy `scripts/atelier-smoke.sh` ausführen ([ops/atelier-smoke.md](ops/atelier-smoke.md)); `scripts/atelier-watch.sh`
-  meldet hängende Läufe und ungesunde Dienste ([ops/atelier-watch.md](ops/atelier-watch.md)).
-- Schalter: siehe [Leitfaden für die Administration](14-admin-guide_de.md#funktionen-schalten).
+  meldet hängende Läufe, ungesunde Dienste und wiederholte Probleme von Läufen mit Prüfrunden
+  ([ops/atelier-watch.md](ops/atelier-watch.md)).
+- Schalter: siehe [Leitfaden für die Administration](14-admin-guide_de.md#funktionen-schalten); jede Variable aus `.env` und die
+  Einstellungen, die ein Betreiber am häufigsten braucht:
+  [Einstellungen einer Installation](14-admin-guide_de.md#einstellungen-einer-installation).
+- Umstieg von 2.0.0 auf 2.1 (an Ort und Stelle, eine additive Migration, der OpenRouter-Schlüssel):
+  [Version 2.1](17-version-2-1_de.md#umstieg-von-200).

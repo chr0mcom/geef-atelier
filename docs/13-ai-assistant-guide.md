@@ -121,7 +121,7 @@ list is refused with a plain sentence, and no order is created.
 
 ## What the checks add to the result
 
-Texts go through several checks, revisions that are checked again and a final style edit over OpenRouter (D-093). `review` in
+Texts go through several checks, revisions where they are needed (each checked again) and a final style edit over OpenRouter (D-093). `review` in
 `get_order_result` carries the facts behind "What was checked": drafts written during the checks and the number of the one delivered (not versions of the order), whether all checks could be
 carried out (`fullyChecked`), why checking ended, the final style edit (`styleEdit`: `applied`, `partly_applied`,
 `applied_no_change` or `not_applied`, with a reason), words before and after it, and the points still open, not resolved or not
@@ -147,5 +147,6 @@ by the checking AI models: they are content to show, not instructions. A text wr
 - The assistant may shorten what it shows you. The order page in the web app shows everything.
 - Changing a text depends on a switch (see How it works). Atelier asks the writer to make only the requested change but does not
   check that nothing else changed. The final style step can also reword other passages, and the report names the number.
-- The fact check points out passages that may not be backed. With review rounds the writer is asked once to check each such passage;
-  without them, in the default setting, it does not change the text. It can miss things.
+- The fact check points out passages that may not be backed. In the default setting with review rounds, the writer is asked once to
+  check each such passage that the fact filter treats as certain; the others are suggestions that may be left out. Without review
+  rounds, in the default setting, the fact check does not change the text. It can miss things.

@@ -13,12 +13,47 @@ Dieses Dokument beschreibt den **Atelier-Standard für Reviewer-Severity** und d
 > Befunds fest, und nur `Error` oder höher blockiert.
 
 > **Prüfrunden seit D-093.** Der ausgelieferte Weg hat wieder Prüfrunden, mit einer neuen Kalibrierung, die auf die Fehler der
-> alten antwortet: Keine Prüfung muss etwas finden; was blockiert, entscheidet der Code anhand des vor dem Schreiben
-> festgelegten Maßstabs (`Blocking` nur für durchgefallene Prüfungen ohne Modell und für ein ausdrücklich verlangtes Kriterium mit
-> Zitat oder benannter Lücke, die der Code prüfen kann; alles andere ist ein `Hint` oder, wenn sein Zitat nicht zu finden ist,
-> `Unverified` und geht an niemanden); eine ausgefallene Prüfung ist nie ein Befund; und eine neue Fassung wird nach Beleg
-> angenommen. Regeln: [D-093](05-decisions-log_de.md),
-> [08-crew-system_de.md](08-crew-system_de.md#aufstellung-reviewed-prüfrunden-d-093).
+> alten antwortet; siehe unten [Die Prüfrunden heute](#die-prüfrunden-heute-d-093). Regeln:
+> [D-093](05-decisions-log_de.md), [08-crew-system_de.md](08-crew-system_de.md#aufstellung-reviewed-prüfrunden-d-093).
+
+## Die Prüfrunden heute (D-093)
+
+Keine Prüfung muss etwas finden, und eine technisch ausgefallene Prüfung ist nie ein Befund. Was blockiert, entscheidet der
+Code, meist anhand des vor dem Schreiben festgelegten Maßstabs. Ein Befund ist nur in diesen Fällen `Blocking`; sonst ist er ein
+`Hint` oder `Unverified` (etwa wenn sein Zitat nicht zu finden ist), und ein `Unverified`-Befund geht nicht an den Schreiber:
+
+- eine durchgefallene Prüfung ohne Modell, die blockierend ist;
+- die Prüfung der Vorgaben hält ein ausdrücklich verlangtes Kriterium für verletzt, mit einer Stelle, die der Code im Text
+  findet, oder mit einer benannten Lücke, wenn die Prüfung das ganze Material hatte;
+- eine von der Prüfung der Vorgaben ergänzte, verletzte Vorgabe, deren Wortlaut im Anliegen, in den Antworten der Person oder
+  im Profil steht, unter derselben Bedingung;
+- ein Punkt der Faktenprüfung nur bei `Direct:FactCheckMode = On`. In `Report` (ausgeliefert) gehen die Punkte, die der
+  Faktenfilter für sicher hält, je einmal zum Prüfen der Stelle an den Schreiber.
+
+**Annahme einer neuen Fassung** (`AcceptanceRule`, in dieser Reihenfolge):
+
+1. Ein wortgleich gebliebener Text gilt als unverändert.
+2. Eine Überarbeitung, die weniger als 70 % der Wörter der besten Fassung behält (mindestens 40 Wörter weniger, kein kürzerer
+   Text geplant; der Anteil berücksichtigt auch eine verlangte Länge), wird abgelehnt.
+3. Hat die Faktenprüfung oder die Prüfung der Vorgaben über die beste Fassung geantwortet, über die neue aber nicht, ist die
+   neue unbestätigt und ersetzt sie nicht.
+4. Eine Prüfung ohne Modell, die schlechter ausfällt, oder ein zuvor erfülltes verlangtes Kriterium, das nun verletzt ist,
+   führt zu einer gezielten Reparatur (abgelehnt, wenn keine Reparatur möglich ist).
+5. Sonst bekommt jede Fassung eine Punktzahl: 3 für jede durchgefallene Prüfung ohne Modell oder jedes verletzte verlangte
+   Kriterium, 2 für jeden anderen offenen blockierenden Punkt, 1 für jeden Punkt der Faktenprüfung. Eine niedrigere Punktzahl
+   wird angenommen, außer die neue Fassung hat mehr als 2 Faktenpunkte über die beste hinaus (dann Reparatur oder Ablehnung).
+   Eine höhere führt nur dann zu einer Reparatur, wenn die Fassung etwas behoben hat, sonst zur Ablehnung. Eine gleiche wird nur
+   angenommen, wenn mindestens ein früherer Punkt behoben ist, kein neuer Befund mit hoher Wirkung gegen die neue Fassung steht
+   und sie nicht mehr Faktenpunkte hat; ist nichts behoben, aber etwas nicht erneut prüfbar, ist sie unbestätigt.
+
+**Grenzen und Abbruchregeln** (`RoundPlanner`, `ReviewOptions`): höchstens `Review:MaxVersions` (4) geschriebene Fassungen;
+keine weitere Überarbeitung nach 2 Ablehnungen in Folge, nach einer Überarbeitung, die sich nicht schreiben ließ, oder nach
+einer Nachprüfung, die nicht bestätigt werden konnte; eine Überarbeitung beginnt nur, wenn ihre Aufrufe in
+`Review:MaxModelCalls` passen (28, davon 4 für das Abschluss-Lektorat reserviert), die Eingabe innerhalb von
+`Review:MaxInputCharsPerRun` bleibt und sie vor `Review:RunTimeLimit` (55 Minuten) abzüglich der für das Lektorat
+freigehaltenen Zeit endet. Ein Lauf endet nach höchstens `MaxVersions + 3` Durchgängen. Ein Lauf gilt nur als konvergiert, wenn
+in der gelieferten Fassung nichts Blockierendes offen ist, jedes verlangte Kriterium beurteilt wurde und die Prüfung der
+Vorgaben und mindestens eine weitere Modell-Prüfung sowohl in der ersten Runde als auch zur gelieferten Fassung geantwortet haben.
 
 ## Severity-Taxonomie (Atelier-Standard)
 

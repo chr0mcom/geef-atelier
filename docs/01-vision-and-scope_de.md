@@ -8,7 +8,7 @@
 
 **Geef.Atelier** ist eine Text-Manufaktur: Aus dem Anliegen und den Dateien einer Person wird ein fertiger Text, und das
 Atelier sagt ehrlich, was geprüft wurde und was noch offen ist. Ein Anliegen wird ein **Auftrag**; höchstens drei kurze
-Fragen kommen vor dem Start; ein Berater plant, was der Text erfüllen muss; ein Schreibaufruf bekommt die Dateien im Volltext;
+Fragen kommen vor dem Start; ein Berater plant, was der Text erfüllen muss; der Schreiber bekommt die Dateien im Volltext;
 mehrere getrennte Prüfungen lesen das Ergebnis, es wird dort überarbeitet, wo sie etwas Änderungswürdiges finden, und erneut
 geprüft, und ein Abschluss-Lektorat streicht die typischen Wendungen von KI-Texten (D-093). Es gibt einen Weg für alle, ohne Wahl
 zwischen schnell und gründlich. Die
@@ -51,7 +51,7 @@ den EventSink und die Middleware.
 - Mensch-im-Loop während des Schreibens. Nur **vor** dem Schreiben darf das Atelier höchstens drei kurze Rückfragen mit Klickantworten stellen, und nur dann, wenn sich die Antwort weder aus Anliegen, Dateien oder Profil entnehmen noch recherchieren noch vernünftig annehmen lässt, der Anwender sie wissen kann und sie das Ergebnis wesentlich ändert (D-068)
 - Das Zusammenstellen von Teams aus KI-Rollen, eigene Pipelines oder Werkzeugnutzung durch Modelle
 - Lernen über Aufträge hinweg, ein Gedächtnis je Nutzer über „About me“ hinaus und eine Wissensbasis (Vektorsuche)
-- Abschlussschritte, die einen Text umwandeln oder anderswohin schicken
+- Einrichtbare Abschlussschritte, die einen Text umwandeln oder anderswohin schicken (das feste Abschluss-Lektorat, D-093, gehört zum einen Weg)
 - Mobile Apps oder native Clients
 - Kommerzielles Hosting, Billing, Abrechnung
 - Domänen-spezifische Datenbank-Connectors (zum Beispiel juristische Datenbanken)

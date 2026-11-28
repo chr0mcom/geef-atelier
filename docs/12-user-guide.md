@@ -100,7 +100,7 @@ that step. It starts a new version from the text you have; it is not offered onc
 | Draft … of … was delivered | Of all drafts written during the checks, you get the one the checks judged best. A draft is a text written inside one request; a version is what you get from a request or a change. |
 | Last, the wording was edited to remove stock phrases … | The final style edit took out filler and typical AI phrases. It was compared with the checked text; the line says how many words there were before and after. If it was used only in part, changed nothing or was not used, the line says so and why. |
 | Checked automatically: the text … | Checked without AI. A few basics always: the text is not empty and starts with the text itself, not with a remark to the reader. Length, language, gaps, lists or headings and words to use or avoid only when your request asked for them. |
-| Facts in the text were compared with … | Another AI compared the facts in the text with your request, your answers and your files and lists passages it could not find there. The writer is asked once to check each such passage against what you gave and to remove it or leave a gap if it is not there. It can miss things, and it often points at harmless sentences too, such as a closing line or a signature. With very long files it compares the text only with your request and answers, and the line says so. |
+| Facts in the text were compared with … | Another AI compared the facts in the text with your request, your answers and your files and lists passages it could not find there. Passages it is sure about go to the writer once, who checks them against what you gave and removes them or leaves a gap if they are not there; the other passages are suggestions that may be left as they are. It can miss things, and it often points at harmless sentences too, such as a closing line or a signature. With very long files it compares the text only with your request and answers, and the line says so. |
 | Totals in your files … | Sums in your files were added up again without AI. If one does not match, you see both figures. |
 | Changed after the check | What was changed because of a check. |
 
@@ -144,9 +144,11 @@ example your sign-off word for word, depends on the text: check the result as al
 ## Earlier versions of Atelier
 
 Earlier versions had other ways of working and a box **Extra careful**. They are gone: Atelier writes every text, long ones too, in
-the same way, now with several checks, revisions and the final style edit (D-093). An administrator can switch back to the simpler
-way with one check and at most one correction; the page How it works says which way is on. Requests from before the database was
-cleaned up are no longer there.
+the same way. Since version 2.1 that way has a plan, several checks, revisions and the final style edit
+([what changed in version 2.1](17-version-2-1.md)); version 2.0 had one check and at most one correction. An administrator can
+switch back to that simpler way; the page How it works says which way is on. Requests from before the database was cleaned up
+are no longer there. The version with configurable crews is
+[version 1](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0).
 
 ## What Atelier does around the writing
 

@@ -7,6 +7,13 @@ durch einen Juror und ein Markdown-Bericht. Vorlage waren die Messungen vom 2026
 
 Nur Python-Standardbibliothek plus `subprocess`; die Tests brauchen `pytest`.
 
+> **Hinweis vom 2026-11-28 (Version 2.1, D-093):** Der Arm `atelier` und die Befehle, die Aufträge über MCP einreichen oder lesen,
+> treffen den Weg, der für den Benutzer des Tokens eingestellt ist. Ausgeliefert ist seit Version 2.1 der Weg `reviewed` mit
+> mehreren Prüfrunden und Abschluss-Lektorat ([Was sich in Version 2.1 geändert hat](../../docs/17-version-2-1_de.md)). Die
+> Etappen und Tore unten stammen aus der Zeit des Wegs `direct` (ein Faktencheck, höchstens eine Korrektur); ihre Schwellen sind
+> nicht an die Prüfrunden angepasst. Wer `direct` messen will, setzt für den Messnutzer in der Umgebung des Web-Containers
+> `Review__ModeOverrides__<nutzer>=Off`.
+
 ## Schnellstart
 
 ```bash
@@ -122,13 +129,15 @@ und beliebig vielen `# Anhang: name.md`.
 
 ## Kontingent
 
-- Jeder Arm-Aufruf und jedes Urteil kostet Abo-Kontingent (Claude). Höchstens **2 CLI-Aufrufe gleichzeitig**;
+- Jeder Aufruf der Arme `roh` und `roh-sonnet` und jedes Urteil des Claude-Jurors kostet Abo-Kontingent (Claude). Der Arm
+  `atelier` verbraucht, was das Atelier für den Auftrag aufruft: im Weg `reviewed` je nach Modellzuordnung auch Codex-Kontingent
+  und, beim Abschluss-Lektorat, nach Verbrauch abgerechnete Aufrufe über OpenRouter. Höchstens **2 CLI-Aufrufe gleichzeitig**;
   Zeitlimit je Aufruf (Arm 15 min, Juror 10 min). Meldet die CLI ein Nutzungslimit, hält der Lauf an und lässt
   sich später fortsetzen.
 - Faustregel je Lauf: Aufgaben × Arme Textaufrufe plus Aufgaben × Paare × 2 Urteile. `--max-judge-calls` deckelt
   die Zahl neuer Urteile; liefert der Juror ungültiges JSON, wird dasselbe Urteil einmal wiederholt (also höchstens
   doppelt so viele CLI-Aufrufe wie Urteile). Jeder CLI-Aufruf steht in `calls.jsonl`.
-- **Codex ist aus.** Das Codex-Kontingent ist oft mit anderen Anwendungen geteilt. Der optionale zweite Juror (`--codex-juror`) startet nur mit
+- **Der Codex-Juror ist aus.** Das Codex-Kontingent ist oft mit anderen Anwendungen geteilt. Der optionale zweite Juror (`--codex-juror`) startet nur mit
   `EVAL_CODEX_MAX > 0`, prüft vor jedem Aufruf `pgrep -a codex` und überspringt sich, solange Codex anderweitig
   läuft.
 
@@ -347,7 +356,8 @@ Ausgabeverzeichnis muss außerhalb jedes Git-Baums liegen.
 
 **Voraussetzung im Betrieb:** zwei Messnutzer mit leerem oder gleichem Profil; über die Umgebung des Web-Containers
 `Research__ModeOverrides__<nutzer-on>=On`, `Research__ModeOverrides__<nutzer-off>=Off` und für beide
-`Direct__FactCheckModeOverrides__<nutzer>=Off` (Nutzernamen nie ins Repository). Kosten: ≤ 16 Klärer- und ≤ 8 Condenser-Aufrufe,
+`Direct__FactCheckModeOverrides__<nutzer>=Off`, seit Version 2.1 außerdem für beide `Review__ModeOverrides__<nutzer>=Off`, damit sie
+den Weg `direct` nutzen (Nutzernamen nie ins Repository). Kosten: ≤ 16 Klärer- und ≤ 8 Condenser-Aufrufe,
 16–32 Schreiberaufrufe, ≤ 32 Juror-Urteile (Sonnet: 16 `rank` ohne Ausschnitte und 16 `facts` mit Ausschnitten), zusammen
 ≤ 88 Claude-Aufrufe, 0 Codex, ≤ 32 Tavily-Suchen. Ungültiges JSON wird je Urteil einmal wiederholt, im ungünstigsten Fall also
 64 CLI-Aufrufe für den Juror.

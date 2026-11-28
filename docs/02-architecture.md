@@ -128,7 +128,8 @@ Facts the wiring relies on: the SDK's own choice of the best draft and its advis
 ledger); the finalizer makes no model call, never throws and gives the same result twice; the style edit is a pass of the loop;
 an advisor catches every failure, its own time limit included, and puts a substitute into the ledger. The calls of the advisors, the checks and the style edit pass
 `IModelCallGate` (`Review:MaxConcurrentCalls`; the writer does not), and such a role's time limit starts after the gate. Each gateway role
-asks for `x-cli-proxy-failover: same-model` and gets at most one second try with the other provider. Limits and stop rules:
+asks for `x-cli-proxy-failover: same-model` and gets at most one second try with the other provider per call; in a recheck, a
+model check that still failed gets one more attempt at the end of the round if budget and time allow it. Limits and stop rules:
 [D-093](05-decisions-log.md).
 
 ## The direct path pipeline
@@ -173,7 +174,8 @@ For each run it reads the snapshot strictly, selects the assembler, runs the pip
 iterations, findings, status and text; live updates through `IRunNotifier`), stores the costs, lets the assembler write the
 report and then records the outcome. A watcher polls `Runs.CancellationRequested`; a cancellation or a service stop ends the
 run as `Aborted`. An unexpected error ends it as `Failed` with one of a few fixed plain sentences; the details go to the log
-only.
+only. When a run with review rounds already has a best version at that point, that text is delivered instead (status `Failed`,
+outcome `DeliveredWithOpenPoints`, warning `run.stopped_early`).
 
 **Crash recovery at start:** every run still `Running` becomes `Failed` ("Service restarted"); `Pending` runs without a
 snapshot that are older than this instance become `Failed`; runs with a terminal status but without `Outcome` (stopped while
@@ -243,7 +245,7 @@ Problems a run worked around instead of stopping (D-067). Deleted together with 
 | RunId | uuid (FK→Runs) | indexed |
 | Iteration | int | nullable; pass in which the problem occurred |
 | Source | varchar(100) | `grounding`, `review`, `model-assignment`, `llm`, `run`, `intake`, `advisor` or `style` (`RunWarningSources`) |
-| Code | varchar(100) | stable machine-readable code, e.g. `grounding.research_failed`, `grounding.source_warning`, `review.reviewer_failed`, `llm.failover`, `writer.partial_read`, `run.result_not_saved`, `run.restarted_while_finishing` (`RunWarningCodes`, `DirectWarningCodes`). |
+| Code | varchar(100) | stable machine-readable code, e.g. `grounding.research_failed`, `grounding.source_warning`, `review.reviewer_failed`, `llm.failover`, `writer.partial_read`, `run.result_not_saved`, `run.restarted_while_finishing`, `run.stopped_early`, `advisor.plan_failed`, `review.not_fully_checked`, `style.not_applied` (`RunWarningCodes`, `DirectWarningCodes`). |
 | Message | text | short plain-English explanation for the user |
 | CreatedAt | timestamptz | |
 
@@ -259,17 +261,18 @@ Problems a run worked around instead of stopping (D-067). Deleted together with 
 ## LLM provider layer
 
 Providers are rows of the `Providers` table (system providers such as `openrouter`, `claude-cli` and `codex-cli` plus CLI
-providers that an administrator adds); `Llm:ProvidersFallback` in the configuration is used for a name the provider service
-does not know. `ILlmClientResolver` returns an `ILlmClient`: `OpenAiResponsesClient` for endpoints on `api.openai.com`,
+providers that an administrator adds). For HTTP providers the row holds the connection; for any other name (the CLI providers
+such as `claude-cli` and `codex-cli`, or a name the provider service does not know) it comes from `Llm:ProvidersFallback` in
+the configuration. `ILlmClientResolver` returns an `ILlmClient`: `OpenAiResponsesClient` for endpoints on `api.openai.com`,
 otherwise `OpenAiCompatibleClient`. The `cli-proxy` side container (FastAPI, Python) offers the subscription CLIs behind
 OpenAI-compatible endpoints, one per CLI (for example `http://cli-proxy:8090/v1/claude`). A call that must not move to
 another CLI asks the gateway for `x-cli-proxy-failover: same-model` (D-090).
 
 The final style edit uses its own HTTP client `llm-style` without automatic retries (a repeated request would be billed and
 slow); it sends OpenRouter's `provider` object with `zdr` and `data_collection: deny` and reads the answering provider and the
-cost from the answer. Reviews of the writer's text deliberately run on other models than the writer where the matrix allows it. Token usage goes through the pipeline context into
+cost from the answer. Reviews of the writer's text deliberately run on other models than the writer where the matrix allows it. The writer's token usage goes through the pipeline context into
 `Runs.TokensTotal`; with `CostTracking:Enabled` the costs per actor and pass are stored in `IterationActorCosts` and summed
-on the run. API keys come from environment variables; names that editable configuration may reference are limited by an
+on the run, and `Runs.TokensTotal` then becomes the sum over all recorded calls. API keys come from environment variables; names that editable configuration may reference are limited by an
 allow list (`EnvReference:Allowed` on top of a built-in list and the prefix `ATELIER_SECRET_*`).
 
 ## Run safeguards (D-067)
@@ -289,8 +292,9 @@ allow list (`EnvReference:Allowed` on top of a built-in list and the prefix `ATE
 `Outcome` means **finished and stored**: it is set after the final text and the report are in the database. The first value
 wins. `Status` and `Outcome` can briefly disagree, because the event sink sets the status first; clients therefore wait
 until the order is done and an outcome is set (as `scripts/atelier-smoke.sh` does). If the service is stopped hard in
-between, the crash recovery sets the outcome: with a text `Converged` (status `Completed`) or `DeliveredWithOpenPoints`,
-without one `Failed`, plus the warning `run.restarted_while_finishing`.
+between, the crash recovery sets the outcome: with a text `Converged` (status `Completed`) or `DeliveredWithOpenPoints`.
+Without a stored text, a run with review rounds delivers its best version (`DeliveredWithOpenPoints`) and any other run is
+`Failed`. Each of these runs gets the warning `run.restarted_while_finishing`.
 
 ### Warnings at the run
 
@@ -313,6 +317,9 @@ anything technical is logged, `SecretRedactionExtensions` (Core) replaces creden
 | A run's snapshot is missing, unreadable, empty, of another format version, or lacks writer or checks | `CrewSnapshot.DeserializeForRun` throws `InvalidCrewSnapshotException`; the run ends `Failed` with a clear message. There is no fallback setup; the tolerant `Deserialize` is for display only. |
 | A snapshot has no checks, or names an unknown check | `AtelierPipelineFactory` refuses to build the pipeline; the run ends `Failed` with a message. |
 | A run has a setup no assembler accepts | It fails with "This task was set up in a way this version cannot run. Please start it again." |
+| A saved `reviewed` setup lacks a check or a role of the review rounds | `ReviewedPipelineAssembler` throws `InvalidCrewSnapshotException`; the run ends `Failed` with a message, so no round is left out silently. |
+| Unusable review or style-edit settings: `Review:MaxVersions` below 1, `Review:MaxModelCalls` below 8, `StylePass:ReasoningEffort` empty or `max`, or (while review rounds are on for anyone) time limits that allow a run longer than 55 minutes | The settings are validated at start and the start aborts. |
+| The style edit is on but its provider has no key | A warning with the variable name at start (`StylePassStartupCheck`); runs with review rounds end without the style edit and say so. |
 | A run without a usable snapshot is resumed | `RunService.ResumeRunAsync` refuses with `RunNotResumableException` instead of creating a run that can never start. |
 | The search key is missing | A warning with the key name at start (`ResearchKeyGuard`); values are never logged. |
 
@@ -371,7 +378,7 @@ for administrators, "Providers". It changes what is shown, not access rights.
 `AtelierEndToEndHost` starts the **real** application through `WebApplicationFactory<Program>` against its own database per
 test on the Testcontainers Postgres of `PostgresFixture`. Migration, DI wiring, intake, orchestrator, pipeline, event sink
 and the MCP endpoint are the production code. Only external HTTP is replaced: `ScriptedLlmEndpoint` stands in for the
-cli-proxy and answers per role, `LlmTrafficRecorder` records the request bodies, `FakeTavilyEndpoint` and
+cli-proxy and for the style edit's client `llm-style` and answers per role, `LlmTrafficRecorder` records the request bodies, `FakeTavilyEndpoint` and
 `FakeCliProxyModelsEndpoint` serve web search and model list, and every other named HTTP client is blocked.
 
 ```bash
@@ -389,8 +396,11 @@ end-to-end test, from the entry point to the stored result.
 `ResearchEval` measure the clarifier, the fact check and the research.
 
 `scripts/atelier-smoke.sh` (a mini order through MCP after each deploy: `submit_order`, one skip of questions if asked,
-`get_order_status` until done, `get_order_result`) and `scripts/atelier-watch.sh` (alarm for stuck runs and an unhealthy
-cli-proxy) are described in [`ops/atelier-smoke.md`](ops/atelier-smoke.md) and [`ops/atelier-watch.md`](ops/atelier-watch.md).
+`get_order_status` until done with an outcome, `get_order_result`; it passes only with review rounds and an applied style edit
+that shortened the text) and `scripts/atelier-watch.sh` (alarm for stuck runs, an unhealthy cli-proxy or container, and
+repeated problems of runs with review rounds such as a failing or unchanged style edit, a failing planning step or failing
+checks, or missing credit for the style edit) are described in [`ops/atelier-smoke.md`](ops/atelier-smoke.md) and
+[`ops/atelier-watch.md`](ops/atelier-watch.md).
 
 ## UI architecture
 

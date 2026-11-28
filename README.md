@@ -10,26 +10,45 @@ style edit takes out the typical phrases of AI writing. It runs in the browser a
 ## Version 2: a major update
 
 > [!IMPORTANT]
-> **Version 2.0.0 (November 2026) is a major rebuild with breaking changes.** If you know Atelier from before, almost everything
-> about how you use it is different.
->
-> **→ [What changed in version 2](docs/16-version-2.md)**: before and after, what is new, what is gone, and how to move over.
+> **Version 2 (November 2026) is a major rebuild with breaking changes.** If you know Atelier from before, almost everything
+> about how you use it is different. This page describes the current version, **2.1**.
 >
 > **Looking for version 1, the version with configurable crews, for example from an article?**
 > **→ [Browse version 1](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0)** (tag `v1.0.0`) · [Release v1.0.0](https://github.com/chr0mcom/geef-atelier/releases/tag/v1.0.0) ·
 > [how to try it locally](https://github.com/chr0mcom/geef-atelier/blob/v1.0.0/README.md)
+>
+> **New in version 2.1: review rounds are back.** Version 2.0 wrote a text once, checked it once and corrected it at most once.
+> Version 2.1 has an advisor plan every text, has four separate checks read it, revises it under a second advisor, checks it again
+> and ends with a final style edit that takes out typical AI phrases.
+> **→ [What changed in version 2.1](docs/17-version-2-1.md)**: the roles, a round, the final style edit, what it costs, what is
+> proven and what is not, and the upgrade from 2.0.0.
+>
+> **→ [What changed in version 2](docs/16-version-2.md)**: the step from version 1 to 2.0, what is new, what is gone, and how to
+> move over.
 
-The most important changes:
+| Version | What it is | Where |
+|---|---|---|
+| **2.1** (current) | one way of writing with review rounds, two advisors and a final style edit | this page · [what changed](docs/17-version-2-1.md) |
+| 2.0 | the rebuild: one way of writing with one check and at most one correction | [what changed](docs/16-version-2.md) · [tag `v2.0.0`](https://github.com/chr0mcom/geef-atelier/tree/v2.0.0) |
+| 1 | configurable crews; no longer maintained | [tag `v1.0.0`](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0) · [release](https://github.com/chr0mcom/geef-atelier/releases/tag/v1.0.0) |
+
+The most important changes since version 1:
 
 - **No more crews.** There is one way of writing, the same for everyone: your request, at most three questions you can skip, a
-  plan, one writer, several checks, revisions that are checked again and a final style edit (since D-093; before that, one check
-  with at most one correction). Templates, profiles, packs, tools, the knowledge base, auto-crew and Template Studio are gone, and
-  there is no choice of a legal, academic or marketing team.
+  plan, one writer, several checks, revisions that are checked again and a final style edit (the plan, the review rounds and the
+  style edit since version 2.1, D-093; version 2.0 had one check with at most one correction). Templates, profiles, packs, tools,
+  the knowledge base, auto-crew and Template Studio are gone, and there is no choice of a legal, academic or marketing team.
+- **Review rounds and advisors (2.1):** a planning advisor writes down what the text has to meet, a revision advisor decides what
+  to change, and a new draft replaces the best one only when the checks give evidence for it. The roles are fixed; nothing is put
+  together.
+- **Final style edit (2.1):** every text ends with an edit of its wording by Kimi K3.1 Pro over OpenRouter, compared with the
+  checked text. It needs an OpenRouter key with credit; without one, texts are delivered without this step and say so.
 - **New around your request:** files in full text (up to a size limit), research with quotes, an honest report of what was checked,
   **Change something** with versions, and **About me**.
 - **New for AI assistants:** MCP tools built around orders. The old tool names are gone or only answer with their successor.
-- **No upgrade in place:** version 2 does not start on a database of version 1.
-  [How to move over](docs/16-version-2.md#moving-from-version-1-to-version-2).
+- **No upgrade in place from version 1:** version 2 does not start on a database of version 1
+  ([how to move over](docs/16-version-2.md#moving-from-version-1-to-version-2)). **From 2.0.0 to 2.1** the upgrade is in place
+  and keeps the database ([upgrading from 2.0.0](docs/17-version-2-1.md#upgrading-from-200)).
 
 ---
 
@@ -81,7 +100,8 @@ Each point names the decision that describes it.
   what became of it (D-093).
 - **Says what was checked – and what not.** "What was checked" lists only checks that ran, names the ones that could not be
   completed and ends with the sentence that they do not prove the text is right. The fact check points out passages that may not be
-  backed; the writer is asked to check each once (D-073, D-093).
+  backed; those it is sure about go to the writer once, who keeps a passage only if the request or the files support it (D-073,
+  D-093).
 - **One place for every version.** Orders, versions and exports (Word, PDF, Markdown) in the web app and over MCP (D-070, D-075).
 
 Atelier writes every text on this **one way**, long ones too. There is no choice between a quick and a thorough way. An
@@ -102,7 +122,8 @@ something", D-078).
 
 | Document | Content |
 |---|---|
-| [docs/16-version-2.md](docs/16-version-2.md) | **What changed in version 2**, and where to find version 1 |
+| [docs/17-version-2-1.md](docs/17-version-2-1.md) | **What changed in version 2.1**: review rounds, advisors, the final style edit, upgrade from 2.0.0 |
+| [docs/16-version-2.md](docs/16-version-2.md) | **What changed in version 2** (the step from version 1 to 2.0), and where to find version 1 |
 | [docs/README.md](docs/README.md) | Index of all documents |
 | [docs/05-decisions-log.md](docs/05-decisions-log.md) | Every design decision and measurement, most recently D-093 (review rounds and the final style edit) |
 | [docs/02-architecture.md](docs/02-architecture.md) | Layers, data model, safeguards, switches |
@@ -232,7 +253,8 @@ there is checked against the server by a test); contracts: [docs/04-mcp-integrat
 Settings live in `src/Geef.Atelier.Web/appsettings.json` and can be overridden by environment variables of the web service (`__` in
 place of `:`). The switches that change what a person can do (review rounds, final style edit, questions, changing a text, looking things up, fact check, upload
 ticket, "Tell Atelier once", the MCP extensions, the workshop menu) are listed with their defaults in the
-[guide for administrators](docs/14-admin-guide.md#switching-features). Looking things up uses `Tavily:Endpoint` and
+[guide for administrators](docs/14-admin-guide.md#switching-features); every variable of `.env` and the settings a host most often
+needs are in [Settings of an installation](docs/14-admin-guide.md#settings-of-an-installation). Looking things up uses `Tavily:Endpoint` and
 `Tavily:ApiKey`; its limits are in the `Research` section. The settings of the removed features (`Mcp:LegacyTools`,
 `Orders:LegacySubmitDefaultMode`, `Convergence:BestDraft`, `Convergence:WriterBlockingOnly`,
 `Convergence:StopWithoutProgress`, `Learning:*`, `Knowledge:*`, `Embeddings:*`, `Finalizer:*`) no longer exist (D-091), and neither do
@@ -451,7 +473,7 @@ The list below records how the project grew. It is kept for provenance; the curr
 
 **Step 8 ✅** Cookie auth — single-user login, `[Authorize]` on pages, login/logout, `TestAuthenticationHandler` for E2E tests.
 
-**Step 9+ ✅** Crew system, advisor passes, Template Studio (with full-field edit, D-043; removed in stage 8c, D-089), domain templates, grounding-provider CRUD, vector-store RAG, PDF support, cost tracking (crew system, advisors, domain templates, grounding profiles and vector store removed in stage 8d, D-091).
+**Step 9+ ✅** Crew system, advisor passes, Template Studio (with full-field edit, D-043; removed in stage 8c, D-089), domain templates, grounding-provider CRUD, vector-store RAG, PDF support, cost tracking (crew system, advisors, domain templates, grounding profiles and vector store removed in stage 8d, D-091; two advisors as fixed roles came back in version 2.1, D-093).
 
 **MCP OAuth ✅** Self-hosted OAuth 2.1 authorization server (RFC 8414/7591/7636/7009/8252) — authorization-code flow with mandatory PKCE/S256, opaque tokens, refresh rotation, reuse detection.
 
@@ -498,13 +520,24 @@ artifacts, advisors, specialization packs, the old review loop with its template
 editors and dashboard, the live dashboard hub, the form `/new` and the older MCP tools (five stay as stubs for one version). The
 standard way remains; "Extra careful" was removed as well after its measurement (second addendum to D-087). No table or column was dropped: old orders and runs
 stay readable, and a run of a removed setup fails with a plain sentence instead of running. Earlier entries above describe what
-was built at their time.
+was built at their time. *Note of 2026-11-28: advisors and review rounds did not stay gone. Version 2.1 (D-093, below) brought
+both back in a new design; everything else in this list stays removed.*
 
 **Database cleanup (D-092) ✅** One baseline migration replaces all earlier ones; the tables, columns and the `vector` extension of
 the removed parts, the old test orders and the code that only read old data are gone. The application refuses to start on a database
 that has not been converted. The older entries above describe the state at their time.
 
-**Review rounds and final style edit (D-093) ✅** Real review rounds with advisors are the standard way again, in a new design with
-acceptance on evidence, followed by a final style edit with Kimi K3.1 Pro over OpenRouter. The direct path stays as the way back.
+> **⬆ Version 2.0 ends here** ([tag `v2.0.0`](https://github.com/chr0mcom/geef-atelier/tree/v2.0.0)): one way of writing with one
+> check and at most one correction.
+>
+> **⬇ Version 2.1 begins here.** [What changed](docs/17-version-2-1.md).
+
+**Review rounds and final style edit (version 2.1, D-093) ✅** Real review rounds with advisors are the standard way again, in a new
+design: a planning advisor writes down what the text has to meet, four separate checks read every draft, a revision advisor plans
+the changes, the same checks check again, and a new draft replaces the best one only on evidence (at most four drafts, with limits
+on model calls and time). Every text ends with a final style edit by Kimi K3.1 Pro over OpenRouter, compared with the checked
+text by rules in code and by a model. The direct path of version 2.0 stays as the way back (`Review:Mode = Off`). One additive
+database migration; no reset. A small blind comparison was mixed and shows no general improvement; the planned acceptance
+measurement is still open.
 
 Full scope: [docs/01-vision-and-scope.md](docs/01-vision-and-scope.md)

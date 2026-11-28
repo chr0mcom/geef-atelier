@@ -4,7 +4,10 @@
 
 This is the continuously maintained documentation for **Geef.Atelier**: it turns a short request into a finished text and says what was checked, what is still open and what was assumed. It is built on the [Geef SDK](https://github.com/chr0mcom/geef).
 
-> **Version 2 is a major update.** [What changed in version 2](16-version-2.md) · [version 1, with crews](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0)
+> **Version 2 is a major update, and version 2.1 brought review rounds back.**
+> [What changed in version 2.1](17-version-2-1.md) (review rounds, advisors, final style edit) ·
+> [what changed in version 2](16-version-2.md) (the step from version 1) ·
+> [version 1, with crews](https://github.com/chr0mcom/geef-atelier/tree/v1.0.0)
 
 **New here?** Start with the guide for your role:
 
@@ -24,7 +27,8 @@ The documentation evolves alongside the brainstorming and is updated after every
 | File | Content | Type |
 |---|---|---|
 | [12-user-guide.md](12-user-guide.md) … [15-developer-guide.md](15-developer-guide.md) | Guides per audience (see above) | Living |
-| [16-version-2.md](16-version-2.md) | What changed in version 2 (major update), how to move over, where version 1 is | Living |
+| [17-version-2-1.md](17-version-2-1.md) | What changed in version 2.1: the roles including the advisors, a review round, acceptance, the final style edit with its safeguards, cost, what is proven, upgrade from 2.0.0 | Living |
+| [16-version-2.md](16-version-2.md) | What changed in version 2.0 (major update), how to move over from version 1, where version 1 is; describes 2.0.0 and points to 2.1 where that differs | Historical |
 | [01-vision-and-scope.md](01-vision-and-scope.md) | What the project is, what it is not, for whom, in what environment | Living |
 | [02-architecture.md](02-architecture.md) | Layers, components, data flow, DB schema; run safeguards, configuration switches, end-to-end harness (D-067) | Living |
 | [03-walking-skeleton-plan.md](03-walking-skeleton-plan.md) | The original 10-step build plan (historical; skeleton completed) | Historical |
@@ -37,6 +41,13 @@ The documentation evolves alongside the brainstorming and is updated after every
 | [10-tool-system.md](10-tool-system.md) | Short note: the tool system was removed in stage 8d (D-091); the allow list for environment variables still applies | Note |
 | [11-specialization-packs.md](11-specialization-packs.md) | Short note: specialization packs were removed in stage 8d (D-091) | Note |
 | [ops/atelier-smoke.md](ops/atelier-smoke.md), [ops/atelier-watch.md](ops/atelier-watch.md) | Operations: mini run after deploy, which also proves the review rounds and the final style edit; watcher for stuck runs, repeated failures of the checks and the style edit, and missing OpenRouter credit (German only) | Living |
+
+Outside this folder: [cli-proxy/README.md](../cli-proxy/README.md) (the AI gateway),
+[design/brand-assets/README.md](design/brand-assets/README.md) (logo files), the measuring tools
+[tools/Eval](../tools/Eval/README.md), [tools/IntakeEval](../tools/IntakeEval/README.md),
+[tools/FactCheckEval](../tools/FactCheckEval/README.md) and [tools/ResearchEval](../tools/ResearchEval/README.md) (German), and
+the prompt of the final style edit,
+[lektorat.de.md](../src/Geef.Atelier.Infrastructure/Pipeline/Review/Style/lektorat.de.md) (German).
 
 > **Internal working directories (not in the public repository):**
 > `docs/prompts/` (step-specific build prompts) and `docs/reports/` (persistent
@@ -52,7 +63,7 @@ of that process are the unpublished working folders named above.
 
 ## Status
 
-- **Phase:** in production; the order with review rounds (D-093) is built and not yet deployed. In this state of the code Atelier writes every text on one way: the order with review rounds, advisors and a final style edit (D-093); the direct path (D-068 to D-077) stays as the way back behind `Review:Mode = Off`. The variant "Extra careful" was removed after its measurement (second addendum to D-087). The older crew system and everything only it used (workshop, tools, learning, knowledge base, finishing steps, advisors, packs) were removed in stage 8d (D-091).
+- **Phase:** version 2.1. Atelier writes every text on one way: the order with review rounds, advisors and a final style edit (D-093, [version 2.1](17-version-2-1.md)); the direct path of version 2.0 (D-068 to D-077) stays as the way back behind `Review:Mode = Off`. The variant "Extra careful" was removed after its measurement (second addendum to D-087). The older crew system and everything only it used (workshop, tools, learning, knowledge base, finishing steps, configurable advisors, packs) were removed in stage 8d (D-091).
 - **Last updated:** 2026-11-28
 - **Current state & next steps:** see the [project README](../README.md) (implementation status) and the [decisions log](05-decisions-log.md) (chronological decision history, most recently D-093: review rounds with advisors and a final style edit are the standard way). Documents mark what was removed.
 

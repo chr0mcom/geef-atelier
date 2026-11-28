@@ -8,10 +8,14 @@
 you say what you need, answer at most three questions and get a text with a report. Almost every page, most MCP tools and the
 database changed. **Version 1 cannot be upgraded in place.**
 
-> **After 2.0.0 (D-093):** real review rounds with several checks and advisors are the standard way again, in a new design with
-> acceptance on evidence, followed by a final style edit with Kimi K3.1 Pro over OpenRouter. There are still no crews to put
-> together. This page describes the change from version 1 to 2.0.0; how Atelier works today is in the
-> [guide for users](12-user-guide.md) and in [D-093](05-decisions-log.md).
+> **Read this first: this page describes version 2.0.0, not today's Atelier (note of 2026-11-28).** Version 2.1 changed how a text is written:
+> review rounds with several separate checks and two advisors are the standard way again, in a new design, followed by a final
+> style edit with Kimi K3.1 Pro over OpenRouter. Where this page says "one writer, one check, at most one correction", that was
+> version 2.0. There are still no crews to put together.
+>
+> **→ [What changed in version 2.1](17-version-2-1.md)** · decision
+> [D-093](05-decisions-log.md#d-093--review-rounds-with-advisors-and-a-final-style-edit-are-the-standard-way-2026-11-28) ·
+> how Atelier works today: [guide for users](12-user-guide.md)
 
 ## Looking for version 1?
 
@@ -35,7 +39,7 @@ run it where others can reach it.**
 
 ## The change at a glance
 
-| | Version 1 | Version 2 |
+| | Version 1 | Version 2.0 |
 |---|---|---|
 | How you order a text | a form with one briefing field, up to 5 attachments (Markdown, text, PDF) and a choice of crew | your request in your own words, with up to 10 files |
 | Questions back | none | 0 to 3, can always be skipped |
@@ -49,6 +53,10 @@ run it where others can reach it.**
 | System templates | 5 in code and 1 in the database | 1, in code only |
 | Pages with their own address (page files) | 59 | 31 |
 
+> **Changed again in version 2.1 (note of 2026-11-28):** the rows "Who writes and checks" and "Repetition". Today a planning
+> advisor, the writer, four separate checks and a revision advisor work in review rounds with at most four drafts, and every text
+> ends with a final style edit ([version 2.1](17-version-2-1.md)). The figures in this table are those of 2.0.0.
+
 ## Why
 
 An analysis of version 1 found that attached files, web search and learnings had stopped reaching the models without any visible
@@ -58,7 +66,15 @@ improve the judgement ([D-068](05-decisions-log.md#d-068--direction-of-the-rebui
 The goal of version 2: even a short, weak request should give a good result in minutes, without invented facts and with its
 assumptions named.
 
-## How it works now
+> **Note of 2026-11-28:** the measurement above was about the review loop of version 1. Version 2.1 brought review rounds back
+> in a different design; whether they improve texts in general has not been shown yet
+> ([what is proven and what is not](17-version-2-1.md#what-is-proven-and-what-is-not)).
+
+## How version 2.0 works
+
+> **Not today's way (note of 2026-11-28).** This section shows version 2.0.0, which is still built in and used while
+> `Review:Mode` is `Off`. As shipped, version 2.1 adds a plan, review rounds with advisors and a final style edit:
+> [how a text is made now](17-version-2-1.md#how-a-text-is-made-now).
 
 ```mermaid
 flowchart LR
@@ -80,6 +96,8 @@ flowchart LR
   select PDF pages or shorten.
 - **Checks:** rules read from your request (for example length, language or forbidden words) are checked without AI and can
   trigger one correction. A second model checks facts. As shipped it **only reports** what it finds and does not change the text.
+  *(Version 2.0. Since 2.1 there are four checks, and passages the fact check is sure about go to the writer once:
+  [version 2.1](17-version-2-1.md#one-round).)*
 - **Result:** the text, **What was checked** (with the sentence that this does not prove the text is right), open points,
   assumptions, and export as Word, PDF or Markdown.
 
@@ -118,6 +136,10 @@ Version 2 also closes security gaps of version 1.
 | HTML, text and JSON export, metadata, webhook and e-mail | removed |
 | AI transformations such as summary or glossary | **Change something** with your own wish |
 | The review loop (selectable as “Extra careful” for a while during the rebuild) | the one way of writing ([D-087](05-decisions-log.md#d-087--new-extra-careful-direct-path-with-an-outline-behind-a-switch-measurement-prepared-2026-11-27)) |
+
+> **Note of 2026-11-28:** two rows of this table no longer describe today. Version 2.1 has **advisors** again, as two fixed roles
+> without profiles or editors, and **review rounds** again, in a new design that is the same for every text and cannot be
+> configured ([version 2.1](17-version-2-1.md)). Everything else in the table stays removed.
 | Workshop dashboard and the form `/new` | **My work** and `/start` |
 | Editor for HTTP providers | providers over the command line can still be set up |
 
@@ -141,9 +163,15 @@ providers over the command line, the model matrix, the list of runs and the gate
 For one version, `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and `get_run_details` still
 exist as placeholders: every call fails with a message that names the successor. A cached `submit_order` call with
 `extraCareful=true` is refused. Details: [guide for AI assistants](13-ai-assistant-guide.md) and
-[MCP integration](04-mcp-integration.md).
+[MCP integration](04-mcp-integration.md). Version 2.1 keeps these tools and their names; `get_order_result` additionally returns
+`review` with the review rounds and the final style edit.
 
 ## Moving from version 1 to version 2
+
+> **Note of 2026-11-28:** whoever moves over today installs version 2.1. The steps below stay the same; in addition, set
+> `LLM_OPENROUTER_API_KEY` in `.env` for the final style edit
+> ([what it needs](17-version-2-1.md#without-an-openrouter-key-or-without-credit)). From 2.0.0 to 2.1 the upgrade is in place and
+> keeps the database: [upgrading from 2.0.0](17-version-2-1.md#upgrading-from-200).
 
 **There is no automatic upgrade.** Version 2 starts from a new database baseline
 ([D-092](05-decisions-log.md#d-092--database-and-file-store-cleanup-one-baseline-migration-2026-11-27)). On a database of
@@ -176,8 +204,8 @@ version 1 it stops at start-up and changes nothing. Plan it as a new installatio
 
 ## Every decision, in order
 
-The [decisions log](05-decisions-log.md) explains every step with its reasons and measurements. The rebuild is **D-067 to
-D-092**:
+The [decisions log](05-decisions-log.md) explains every step with its reasons and measurements. The rebuild to version 2.0 is
+**D-067 to D-092**; version 2.1 is **D-093**:
 
 | Decisions | Topic |
 |---|---|
@@ -197,3 +225,4 @@ D-092**:
 | D-089, D-091 | removal of the old way |
 | D-090 | gateway failover to the same model only |
 | D-092 | database cleanup |
+| D-093 | **after 2.0.0, version 2.1:** review rounds with advisors and the final style edit ([what changed](17-version-2-1.md)); reverses the parts of D-087 and D-091 that left only one writing call with at most one correction |

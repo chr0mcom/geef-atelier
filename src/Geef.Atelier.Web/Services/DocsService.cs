@@ -16,6 +16,8 @@ public sealed class DocsService
     public static readonly IReadOnlyList<DocEntry> Entries =
     [
         new("readme",                   "README",                   "Overview / README"),
+        new("17-version-2-1",           "17-version-2-1",           "Version 2.1: what changed"),
+        new("16-version-2",             "16-version-2",             "Version 2: what changed"),
         new("12-user-guide",            "12-user-guide",            "Guide: writing with Atelier"),
         new("13-ai-assistant-guide",    "13-ai-assistant-guide",    "Guide: from an AI assistant"),
         new("14-admin-guide",           "14-admin-guide",           "Guide: for administrators"),

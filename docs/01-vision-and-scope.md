@@ -8,7 +8,7 @@
 
 **Geef.Atelier** is a text manufactory: it turns a person's request and files into a finished text and says honestly what was
 checked and what is still open. A request becomes an **order**; at most three short questions come before the start; an advisor
-plans what the text has to meet; one writing call gets the files in full text; several separate checks read the result, it is
+plans what the text has to meet; the writer gets the files in full text; several separate checks read the result, it is
 revised where they find something worth changing and checked again, and a final style edit takes out the typical phrases of AI
 writing (D-093). There is one way for everyone, with no choice between quick and thorough. The guides [12](12-user-guide.md) to [15](15-developer-guide.md) describe the
 product for each audience.
@@ -50,7 +50,7 @@ middleware.
 - Human-in-the-loop while the text is written. Only **before** the writing may the Atelier ask at most three short questions with click answers, and only when the answer cannot be taken from the request, the files or the profile, cannot be researched and cannot reasonably be assumed, the user can know it, and it changes the result substantially (D-068)
 - Building teams of AI roles, custom pipelines or tool use by models
 - Learning across orders, a per-user memory beyond "About me", and a knowledge base (vector search)
-- Finishing steps that transform a text or send it somewhere else
+- Finishing steps that can be set up to transform a text or send it somewhere else (the fixed final style edit, D-093, is part of the one way)
 - Mobile apps or native clients
 - Commercial hosting, billing, invoicing
 - Domain-specific database connectors (for example legal databases)

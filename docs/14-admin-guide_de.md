@@ -6,7 +6,9 @@
 
 Dieser Leitfaden ist für die Administration: Menschen, die Konten anlegen, entscheiden, welche Funktionen an sind, und sich um die
 Anbieter kümmern. Installation und Betrieb beschreiben der [Leitfaden für Entwicklung und Betrieb](15-developer-guide_de.md)
-und das [README](../README_de.md).
+und das [README](../README_de.md); jede Variable, die ein Betreiber setzt, steht [unten](#einstellungen-einer-installation). Was
+Version 2.1 geändert hat und wie der Umstieg von 2.0.0 geht, steht in
+[Version 2.1: Was sich geändert hat](17-version-2-1_de.md).
 
 ## Was die Administration tun kann
 
@@ -51,13 +53,16 @@ Was die Werte bedeuten:
   Prüfungen, Überarbeitungen, die erneut geprüft werden, und dem Abschluss-Lektorat. Mit `Off` gehen neue Aufträge den einfacheren
   Weg mit einem Schreibaufruf und höchstens einer Korrektur; ein Text, dessen Schreiben schon eingereiht ist, behält seinen Weg.
   Die Grenzen (`Review:MaxVersions` 4, `Review:MaxModelCalls` 28, `Review:RunTimeLimit` 55 Minuten und weitere unter `Review:*`)
-  werden beim Start geprüft; ein unbrauchbarer Wert verhindert den Start. Ein Auftrag dauert meist einige Minuten und braucht 7 bis
-  etwa 20 Modellaufrufe.
+  werden beim Start geprüft; ein unbrauchbarer Wert verhindert den Start. Ein Auftrag dauert meist einige Minuten. Ein Text, der
+  keine Überarbeitung braucht, kommt mit 7 Modellaufrufen aus, jede Überarbeitung kostet 5 weitere; die Grenze liegt bei 28, von
+  denen 4 dem Abschluss-Lektorat vorbehalten sind
+  ([was es kostet](17-version-2-1_de.md#was-es-kostet-zeit-und-modellaufrufe)).
 
 - **Faktenprüfung:** `Off` ruft nichts auf; `Shadow` prüft und speichert, zeigt nichts; `Report` prüft und zeigt; bei `On`
-  blockiert ein Teil der Funde (D-073). Mit Prüfrunden geht bei `Report` jede gemeldete Stelle einmal an den Schreiber, der sie
-  stehen lässt, wenn Auftrag oder Dateien sie decken, und sie sonst streicht oder eine Lücke lässt (D-093); ohne Prüfrunden ändert
-  `Report` den Text nie, und `On` darf einmal korrigieren. Einen Modus, den sie nicht kennt, beschreibt die Seite How it works als
+  blockiert ein Teil der Funde (D-073). Mit Prüfrunden geht bei `Report` jede gemeldete Stelle, die der Faktenfilter als sicher
+  einstuft, einmal an den Schreiber, der sie stehen lässt, wenn Auftrag oder Dateien sie decken, und sie sonst streicht oder eine
+  Lücke lässt; die übrigen gemeldeten Stellen sind Hinweise, die der Überarbeitungsplan mit Begründung weglassen kann (D-093).
+  Ohne Prüfrunden ändert `Report` den Text nie, und `On` darf einmal korrigieren. Einen Modus, den sie nicht kennt, beschreibt die Seite How it works als
   „meldet“ („points things out“).
 - **Recherche** braucht die Fragen (`Orders:IntakeMode = On`), weil ihre Suchthemen aus dem Lesen des Auftrags stammen. Sie läuft
   nie, wenn der Auftrag Dateien hat, und nur für die erste Version (D-074). Tagesgrenzen: `Research:DailyOrderCap`,
@@ -109,7 +114,9 @@ springt dafür ein.
 - **Für diesen letzten Schritt ist ein OpenRouter-Schlüssel nötig.** Setz `LLM_OPENROUTER_API_KEY` (siehe `.env.example`). Ohne
   Schlüssel werden Texte ohne das Lektorat geliefert, und das Ergebnis sagt es; beim Start steht eine Warnung im Log.
 - **Stell im OpenRouter-Konto „ZDR only“ ein.** Atelier sendet mit jeder Anfrage `zdr: true` und `data_collection: deny` und lässt
-  nur die Anbieter aus `StylePass:Providers` zu. Die Angabe in der Anfrage allein schließt Endpunkte mit Sicherheitsaufbewahrung
+  nur die Anbieter aus `StylePass:Providers` zu (ausgeliefert: `deepinfra`, `fireworks`, `together`, `digitalocean`, `morph`,
+  `reka`; wer die Liste über die Umgebung ändert, setzt jede Position, `StylePass__Providers__0`, `StylePass__Providers__1` und so
+  weiter, weil eine ausgelassene Position ihren ausgelieferten Eintrag behält). Die Angabe in der Anfrage allein schließt Endpunkte mit Sicherheitsaufbewahrung
   nicht aus. Wir empfehlen, für diese Modellgruppe im OpenRouter-Konto oder in einer Guardrail für den Schlüssel „ZDR only“
   einzuschalten und an einer echten Anfrage zu prüfen, dass der Anbieter, der geantwortet hat, in OpenRouters Liste der Anbieter
   ohne Datenspeicherung steht.
@@ -127,6 +134,41 @@ springt dafür ein.
   Datenschutzseite sagt das; prüf, dass dein eigener Datenschutztext unter Site settings dem nicht widerspricht.
 - **Rückweg:** `StylePass__Mode=Off` lässt das Lektorat weg und sagt das; `Review__Mode=Off` geht zurück zum Weg ohne Prüfrunden.
   Prüf vor jeder Änderung, dass kein Auftrag wartet oder geschrieben wird und das Gateway gesund ist.
+
+## Einstellungen einer Installation
+
+Alles, was ein Betreiber setzt, an einer Stelle. Die Werte in `.env` erreichen die Dienste über `docker-compose.yml`; alle
+anderen Einstellungen sind Umgebungsvariablen des Webdienstes in einer `docker-compose.override.yml` (siehe „Einen Schalter
+setzen“ oben). Die Vorgaben aller Einstellungen stehen in `src/Geef.Atelier.Web/appsettings.json`; die Abschnitte listet die
+[Architektur](02-architecture_de.md#konfiguration) auf.
+
+| Variable in `.env` | Nötig | Wofür |
+|---|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | ja | Die Datenbank des Stacks und die Verbindung der Web-App und des Backup-Containers. |
+| `ATELIER_USER`, `ATELIER_PASSWORD_HASH` | ja | Der erste Administrator, beim Start angelegt oder abgeglichen. Die einfachen Anführungszeichen um den Hash behalten. |
+| `ATELIER_DOMAIN` | ja | Die Domain in den Traefik-Labels und die öffentliche Adresse `https://<domain>` für OAuth und Upload-Links. |
+| `ATELIER_MCP_TOKEN` | für den festen Schlüssel | Das Bearer-Token, das KI-Assistenten wie Claude Code an `/mcp` senden. Die Anmeldung mit OAuth geht ohne es. |
+| `ATELIER_INTERNAL_API_TOKEN` | empfohlen | Ein Geheimnis, das Web-App und Gateway teilen. Solange es leer ist, laufen die eingebauten CLI-Anbieter, eigene CLI-Anbieter erreichen das Gateway nicht. |
+| `LLM_OPENROUTER_API_KEY` | für das Abschluss-Lektorat | Der OpenRouter-Schlüssel (siehe [oben](#das-abschluss-lektorat-openrouter)). Ohne ihn wird jeder Text ohne diesen Schritt geliefert. |
+| `TAVILY_API_KEY` | für das Nachschlagen im Web | Der Schlüssel der Websuche. Ohne ihn `Research__Mode=Off` setzen, sonst sagt jedes Ergebnis mit Suchthemen, dass das Nachschlagen nicht geklappt hat. |
+| `CLI_PROXY_API_KEY` | freiwillig | Ein Bearer-Token, das das Gateway dann verlangt und die Web-App sendet. Setz es, wenn andere Container im Netz `proxy` deine Konten nicht nutzen sollen. |
+| `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `XAI_API_KEY`, `GROQ_API_KEY`, `AZURE_OPENAI_API_KEY` | nein | Schlüssel der übrigen eingebauten HTTP-Anbieter. Die beiden ausgelieferten Aufstellungen schreiben und prüfen keinen Text mit diesen Anbietern; lass sie weg. |
+
+Einstellungen des Webdienstes, die ein Betreiber am häufigsten braucht (alle freiwillig):
+
+| Einstellung (Name in der Umgebung) | Ausgeliefert | Was sie tut |
+|---|---|---|
+| `Review__Mode`, `Review__ModeOverrides__<user>`, `StylePass__Mode` | `On`, keine, `On` | Die Prüfrunden und das Abschluss-Lektorat (siehe „Funktionen schalten“). |
+| `Review__MaxVersions`, `Review__MaxModelCalls`, `Review__RunTimeLimit` | `4`, `28`, `00:55:00` | Grenzen eines Textes mit Prüfrunden. |
+| `Review__MaxConcurrentCalls__<provider>` | `codex-cli` 1, `claude-cli` 3, `openrouter` 2 | Wie viele Aufrufe der Berater, der Prüfungen und des Lektorats gleichzeitig an einen Anbieter gehen, über alle Texte, die gerade geschrieben werden. |
+| `Orchestrator__MaxConcurrentRuns` | `5` | Wie viele Texte gleichzeitig geschrieben werden. |
+| `Research__DailyOrderCap`, `Research__DailyOrderCapPerUser` | `50`, `20` | Tagesgrenzen des Nachschlagens. |
+| `Sources__MaxFilesPerOrder`, `Sources__MaxFileBytes` | `10`, 25 MB | Grenzen der Dateien je Auftrag. |
+| `AtelierMcp__StaticTokenUser` | leer | Das Konto, dem Aufträge mit dem festen Schlüssel gehören; leer heißt der erste Administrator. |
+| `OAuth__RegistrationToken` | leer | Ist es gesetzt, kann sich ein KI-Assistent nur dann selbst als OAuth-Client registrieren, wenn er diesen Wert als Bearer-Token sendet; solange es leer ist, ist die Registrierung offen, wie es MCP-Clients erwarten, die sich selbst registrieren. |
+
+Das Gateway hat eigene Einstellungen (wie viele Aufrufe je Kommandozeilen-Werkzeug gleichzeitig laufen, Zeitlimits, das zweite
+Claude-Konto): [cli-proxy/README_de.md](../cli-proxy/README_de.md).
 
 ## Konten und KI-Assistenten
 

@@ -4,6 +4,9 @@
 
 A lightweight HTTP wrapper that translates the `claude` (Claude Code CLI) and `codex` (OpenAI Codex CLI) into an OpenAI-compatible REST API. It lets Geef.Atelier use subscription-based CLI capacity without billing per token.
 
+Not every model call of Geef.Atelier goes through this gateway: the final style pass of a run (since version 2.1, decision D-093)
+is sent by the web app directly to OpenRouter and is billed there per use. See [What changed in version 2.1](../docs/17-version-2-1.md).
+
 ## Architecture
 
 ```
@@ -11,7 +14,7 @@ Geef.Atelier Web ──► POST /v1/claude/chat/completions ──► CLI proxy 
                  ──► POST /v1/codex/chat/completions  ──► CLI proxy ──► codex CLI
 ```
 
-The proxy is reachable on the internal `geef-atelier-network` AND on the shared Docker network `proxy`, so **any** app can use it as an OpenAI-compatible gateway at `http://cli-proxy:8090`. It has no Traefik routing and is not exposed publicly.
+The proxy is reachable on the internal `geef-atelier-network` AND on the shared Docker network `proxy`, so **any** app can use it as an OpenAI-compatible gateway at `http://cli-proxy:8090`. It has no Traefik routing and is not exposed publicly; the Compose file additionally publishes the port on the host's loopback interface only (`127.0.0.1:8090`).
 
 ## Use from other apps
 
@@ -41,7 +44,7 @@ networks:
 |---------|------|--------------|
 | `POST` | `/v1/claude/chat/completions` | Directly to the claude CLI — no model-name routing |
 | `POST` | `/v1/codex/chat/completions`  | Directly to the codex CLI — no model-name routing |
-| `POST` | `/v1/cli/{provider}/chat/completions` | Directly to the CLI provider with this name |
+| `POST` | `/v1/cli/{provider}/chat/completions` | Directly to the CLI provider with this name. Plain text completion only: `stream` and `document_mode` are rejected with `400`; `tools`, `response_format` and `reasoning_effort` are not passed on to the CLI; no failover to another CLI |
 | `GET`  | `/v1/cli/{provider}/models` | Model list of that CLI provider |
 | `POST` | `/v1/codex/images/generations` | Image generation (OpenAI Images API, codex only, `b64_json`/PNG, one image per request) |
 | `POST` | `/v1/chat/completions` | **DEPRECATED** legacy endpoint with model-name routing. Logs a WARNING. |
@@ -76,13 +79,13 @@ The proxy targets practical drop-in compatibility with the OpenAI Chat Completio
 | **`response_format`** | ✅ `json_object` and `json_schema` (validated server-side against the schema, with one retry, then a `refusal`). Every JSON object in the answer is considered (fences, leading prose, stray braces, an echoed schema); the first one that satisfies the schema wins. claude retries in **lean mode** (see below). |
 | **Tool calling** | ✅ `tool_choice` `auto`/`required`/`none`/specific, parallel tool calls, multi-turn replay (emulated; see [Tool use](#tool-use)). |
 | **Multimodal** | ⚠️ best-effort: http(s) `image_url` parts are passed as references (claude can WebFetch them); inline `data:` images are dropped with a warning. |
-| **Auth** | ✅ opt-in Bearer (`CLI_PROXY_API_KEYS`); unset = open (back-compat). |
+| **Auth** | ✅ opt-in Bearer (`CLI_PROXY_API_KEYS`) for the chat and image endpoints; the model lists and `/health` answer without a token. Unset = open (back-compat). |
 | **`logprobs` / `n>1`** | ❌ rejected with `400` — the CLI cannot produce token probabilities, and `n>1` would multiply subscription cost. |
 | **`temperature` / `top_p` / `seed` / penalties** | ⚠️ accepted and **ignored** (headless CLIs expose no sampling control). |
 | **`reasoning_effort`** | ✅ applied **per request, only when sent**: `low`/`medium`/`high` → claude `--effort <level>`, codex `-c model_reasoning_effort="<level>"` (also on the failover target). Any other value (incl. `minimal`) → `400`. Applied level is echoed in `x-cli-proxy-reasoning-effort`. Without the field the CLI argv is unchanged, i.e. the CLI default applies. |
 | **`system_fingerprint`** | omitted (no stable fingerprint to report). |
 
-Models: `GET /v1/{claude,codex}/models` (list) and `GET /v1/{claude,codex}/models/{id}` (retrieve). Every response carries `x-request-id`, `openai-processing-ms` and informational `x-ratelimit-*` headers. Optional overload protection: set `CLI_PROXY_MAX_INFLIGHT` to return `429` once that many requests are concurrently in flight (default `0` = disabled, requests queue on the per-CLI semaphores).
+Models: `GET /v1/{claude,codex}/models` (list) and `GET /v1/{claude,codex}/models/{id}` (retrieve). Every response carries `x-request-id`, `openai-processing-ms` and informational `x-ratelimit-*` headers. Optional overload protection: set `CLI_PROXY_MAX_INFLIGHT` to return `429` once that many requests are concurrently in flight (default `0` = disabled, requests queue on the per-CLI semaphores). It counts and limits non-streaming chat requests (not those of `/v1/cli/{provider}`) and image requests; streaming requests are neither counted nor refused.
 
 ### Codex always-latest aliases
 
@@ -96,7 +99,9 @@ Like `claude-opus-latest`, codex has `gpt-<line>-latest` aliases so that consume
 
 ## Failover, error details and empty results
 
-The explicit endpoints hand a request over to the partner CLI (claude ⇄ codex) when the requested one fails with an auth, limit or transport fault; a circuit breaker keeps a failing backend out for a while and then lets one probe through. Successful handovers carry `x-cli-proxy-failover: <from>-><to>`, and every success carries `x-cli-proxy-provider`.
+The explicit endpoints hand a request over to the partner CLI (claude ⇄ codex) when the requested one fails with an auth, limit or transport fault; a circuit breaker keeps a failing backend out for a while and then lets one probe through. Without streaming, successful handovers carry `x-cli-proxy-failover: <from>-><to>`, and every success carries `x-cli-proxy-provider`. A stream sends its headers before the CLI runs: they only name the backend chosen at that moment, not a handover that happens later.
+
+Geef.Atelier sends `x-cli-proxy-failover: same-model` for the writer's document-mode calls, the fact check, the other advisor and reviewer calls of the review rounds, and the condensing step of the research.
 
 - **Switching the failover off per request:** send the request header `x-cli-proxy-failover: off` (also `0` or `false`, any case) when your result depends on the model and an answer from another backend is worse than an error. The request then stays on the requested backend (no second account as a failover stage, no partner CLI; the model routing between Claude accounts described below still applies). A failure comes back as the usual error envelope with the CLI's cause, and it counts for the breaker as usual. If the breaker of the requested backend is open, the request is answered at once with `503`, `code: backend_unavailable` and a `Retry-After` header instead of being redirected. Without the header, or with any other value, nothing changes.
 - **Same model only, per request:** send `x-cli-proxy-failover: same-model` (any case) when your result depends on the model but another account of the same CLI may serve it, because it runs the same model under the same name. A Claude request may then move between the Claude accounts (`claude` ⇄ `claude-alt`) with the requested model unchanged, for the same reasons as the ordinary failover (auth and limit faults; a transport fault skips the second account, as always), but never to codex. A codex request is treated exactly like `off` (it never moves to Claude). Breaker, limit detection, "not in plan" routing and response headers behave as in the ordinary failover between the accounts: a handover carries `x-cli-proxy-provider: claude-alt` and `x-cli-proxy-failover: claude->claude-alt`. Accounts whose breaker is open are skipped; if every account of the CLI is blocked, the answer is `503`, `code: backend_unavailable`, with `Retry-After` up to the first account that takes a probe again. With `FAILOVER_ENABLED=0` the value behaves like `off`. Only this exact spelling counts: any other value (also `same_model`) is treated like no header, that is full failover. A gateway older than this value treats it the same way, so update the gateway before its callers start sending it.
@@ -112,7 +117,7 @@ The explicit endpoints hand a request over to the partner CLI (claude ⇄ codex)
 Every CLI run of a request starts in its own process group, and whenever a run ends early the gateway kills the **whole group** (the CLI plus everything it started: node workers, tool and MCP helpers), not just the CLI. This applies to all paths that start a CLI for a request: claude and codex, print and lean mode, document mode, decision-file tool use, streaming and non-streaming, codex images, and the gemini/generic adapters of `/v1/cli/{provider}`. The "whole group" also holds when the CLI itself has already exited while one of its helpers still holds stdout or stderr, so the gateway is still waiting for output. The group is then signalled only while that output is still open and no running process carries the group id (a reused number could not be ours). Not reached: processes that leave the group (their own session), and helpers that hold no output pipe and outlive a run that ended normally. The model-list probes (`GET …/models`, warm-up) keep their own short timeouts.
 
 - **Caller disconnects:** when the caller closes the connection before the response is complete (its own time limit, a cancelled job, a crashed process), the request is cancelled and its CLI process group is killed. Nothing else starts for that request: no handover to the partner CLI, no claude-alt stage, no JSON retry. A disconnect never counts against the circuit breaker and does not appear in `last_error`; CLI slots (semaphores), workspaces and the in-flight counter are released. This also holds for a streaming caller that stops reading and then disconnects: the response closes the whole chain of stream generators when it ends, so CLI and slot are freed at once, with the standard asyncio loop as well as with uvloop (the gateway closes the pipes of a CLI it kills, so a pipe paused by back pressure cannot hold the slot). One log line per aborted request: `caller disconnected, request aborted | request_id=… | backend=… | after=…s` (no content). Before, such a run kept going until `CLI_TIMEOUT_SECONDS` (1800 s by default). Detection follows the ASGI semantics: only after the complete request body has been read, and only an `http.disconnect` before the final response body counts, so a caller that stays connected notices nothing, however long the call runs, also with HTTP keep-alive. A client that half-closes its socket while still waiting (rare) is treated as gone; it could not have received the response before either.
-- **Caller time limit (optional):** request header `x-cli-proxy-timeout-seconds: <seconds>` (a positive number; anything else is rejected with `400`, `code: invalid_header`). It applies to the chat endpoints, `/v1/cli/{provider}` and the image endpoint (there the own cap of an image run, `IMAGE_TIMEOUT_SECONDS`, applies as well; an image request that was accepted counts against the daily limit even if its time runs out). The limit counts from the arrival of the request (queueing for a CLI slot and in-proxy retries use it up; a request still waiting for a slot is answered as soon as the limit runs out, without starting a CLI) and is capped by `CLI_TIMEOUT_SECONDS`; a value at or above the cap changes nothing. When it runs out, the CLI process group is killed and the request is answered with `504`, `type: api_error`, `code: cli_timeout`. This is the caller's choice, not a backend fault: it is **not** handed over to the partner CLI and does **not** move the breaker. `/health` reports it in fields of its own per backend (`caller_timeouts`, `last_caller_timeout_at`, `last_caller_timeout_error`); `last_reason`, `last_error`, `last_error_detail`, `last_failure_at` (and with them the `FAILOVER` log line) keep describing real faults. On a stream the error arrives in-band. Send it a few seconds below your own client timeout, so that the gateway stops the CLI before your client gives up. Geef.Atelier sends it for the fact check (85 s for a 90 s limit, 55 s for the 60 s fallback).
+- **Caller time limit (optional):** request header `x-cli-proxy-timeout-seconds: <seconds>` (a positive number; anything else is rejected with `400`, `code: invalid_header`). It applies to the chat endpoints, `/v1/cli/{provider}` and the image endpoint (there the own cap of an image run, `IMAGE_TIMEOUT_SECONDS`, applies as well; an image request that was accepted counts against the daily limit even if its time runs out). The limit counts from the arrival of the request (queueing for a CLI slot and in-proxy retries use it up; a request still waiting for a slot is answered as soon as the limit runs out, without starting a CLI) and is capped by `CLI_TIMEOUT_SECONDS`; a value at or above the cap changes nothing. When it runs out, the CLI process group is killed and the request is answered with `504`, `type: api_error`, `code: cli_timeout`. This is the caller's choice, not a backend fault: it is **not** handed over to the partner CLI and does **not** move the breaker. `/health` reports it in fields of its own per backend (`caller_timeouts`, `last_caller_timeout_at`, `last_caller_timeout_error`); `last_reason`, `last_error`, `last_error_detail`, `last_failure_at` (and with them the `FAILOVER` log line) keep describing real faults. On a stream the error arrives in-band. Send it a few seconds below your own client timeout, so that the gateway stops the CLI before your client gives up. Geef.Atelier sends it for the fact check and for the other advisor and reviewer calls of the review rounds, each 5 s below the time limit of that call (fact check without a run budget cutting it short: 85 s for 90 s, 55 s for the 60 s fallback), and a fixed 55 s for the condensing step of the research.
 - **Without the header, with a connected caller:** answers, errors and timeouts are the same as before; the gateway's own cap (`CLI_TIMEOUT_SECONDS`) keeps its error text and its effect on failover and breaker, but now also ends the CLI's helper processes.
 - **Container note:** uvicorn as PID 1 would not reap orphaned grandchildren, so the Compose service sets `init: true`: an init process runs as PID 1 and reaps killed helpers, none remain as zombies. Run the image some other way with an init process too (`docker run --init`).
 
@@ -143,12 +148,12 @@ Tool calling is emulated; the CLI never runs the caller's tools.
 
 ## Web search (opt-in since 2026-11-07)
 
-Like any OpenAI-compatible API, the gateway does not browse unless asked. A caller opts in per request with the standard `web_search_options` parameter (any object, usually `{}`); the operator can switch the default for the whole deployment with `CLI_WEB_SEARCH=1` on the `cli-proxy` service (the behaviour before 2026-11-07). Without it, claude runs with `--tools ""` and codex without `--search`.
+Like any OpenAI-compatible API, the gateway does not browse unless asked. A caller opts in per request with the standard `web_search_options` parameter (any object, usually `{}`); the operator can switch the default for the whole deployment with `CLI_WEB_SEARCH=1` on the `cli-proxy` service (the behaviour before 2026-11-07). Without either, claude chat calls run with `--tools ""` (in lean mode, requests that reference http(s) images keep `WebFetch`) and codex runs without `--search`.
 
 With search enabled, the model decides itself whether to fetch current information:
 
-- **claude** — invoked with `--allowedTools "WebSearch,WebFetch"`. Only the web tools are allowlisted; Bash/Edit/Write are **not** enabled (no full permission bypass).
-- **codex** — invoked with the global `--search` flag, placed **before** the `exec` subcommand (codex rejects it as an `exec` argument). It enables the native Responses `web_search` tool with no per-call approval.
+- **claude** — chat calls are invoked with `--allowedTools "WebSearch,WebFetch"`. Only the web tools are allowlisted; Bash/Edit/Write are **not** enabled (no full permission bypass). Document mode and decision-file tool use always run with the file tools `Read,Edit,Write` and get no web tools.
+- **codex** — invoked with the global `--search` flag, placed **before** the `exec` subcommand (codex rejects it as an `exec` argument). It enables the native Responses `web_search` tool with no per-call approval. Chat and document-mode calls get it; decision-file tool use never does.
 
 In lean mode a request that references http(s) images keeps `WebFetch` (claude must download them) but never gets search by that route.
 
@@ -227,6 +232,10 @@ Each CLI has its own limit of simultaneous calls (`asyncio.Semaphore`); further 
 CLAUDE_MAX_CONCURRENT=6
 CODEX_MAX_CONCURRENT=2
 ```
+
+For image generation it also sets `CODEX_IMAGE_MAX_CONCURRENT=1` (image jobs at once; each also holds one of the codex slots),
+`IMAGE_TIMEOUT_SECONDS=300` (time limit per image) and `IMAGE_DAILY_MAX=50` (images per UTC day, then `429`; `0` turns the
+cap off; the counter lives in memory and starts again after a restart).
 
 ## Security note
 
