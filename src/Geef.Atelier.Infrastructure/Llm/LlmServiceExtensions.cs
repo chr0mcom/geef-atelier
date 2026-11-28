@@ -12,8 +12,9 @@ namespace Geef.Atelier.Infrastructure.Llm;
 public static class LlmServiceExtensions
 {
     /// <summary>
-    /// Registers <see cref="ILlmClientResolver"/>, <see cref="IModelCatalog"/>, and a shared named HttpClient "llm".
-    /// Returns <see cref="IHttpClientBuilder"/> so callers can chain resilience handlers.
+    /// Registers <see cref="ILlmClientResolver"/>, <see cref="IModelCatalog"/>, a shared named HttpClient "llm" and the client of
+    /// the final style edit ("llm-style"). Returns the <see cref="IHttpClientBuilder"/> of "llm" so callers can chain resilience
+    /// handlers; "llm-style" never gets one.
     /// </summary>
     public static IHttpClientBuilder AddLlmClient(
         this IServiceCollection services,
@@ -29,13 +30,29 @@ public static class LlmServiceExtensions
         services.AddSingleton<IModelCatalog, ModelCatalog>();
 
         services.AddHttpClient(HttpClientNames.CliProxyModels, ConfigureModelProbeClient);
+        services.AddHttpClient(HttpClientNames.LlmStyle, ConfigureStyleClient);
 
         return services.AddHttpClient(HttpClientNames.Llm, client =>
         {
-            client.DefaultRequestHeaders.Add("HTTP-Referer", "https://github.com/chr0mcom/geef-atelier");
-            client.DefaultRequestHeaders.Add("X-Title", "Geef.Atelier");
+            AddAttributionHeaders(client);
             client.Timeout = TimeSpan.FromMinutes(30);
         });
+    }
+
+    private static void AddAttributionHeaders(HttpClient client)
+    {
+        client.DefaultRequestHeaders.Add("HTTP-Referer", "https://github.com/chr0mcom/geef-atelier");
+        client.DefaultRequestHeaders.Add("X-Title", "Geef.Atelier");
+    }
+
+    /// <summary>
+    /// Configures the client of the final style edit. Each call has its own time limit through the caller's cancellation token; the
+    /// transport cap sits above all of them together.
+    /// </summary>
+    private static void ConfigureStyleClient(IServiceProvider services, HttpClient client)
+    {
+        AddAttributionHeaders(client);
+        client.Timeout = services.GetRequiredService<IOptions<StylePassOptions>>().Value.TotalTimeLimit + TimeSpan.FromSeconds(30);
     }
 
     /// <summary>
