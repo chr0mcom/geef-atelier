@@ -3,6 +3,7 @@ using Geef.Atelier.Application.Pricing;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain;
 using Geef.Atelier.Core.Domain.Crew;
+using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Warnings;
 using Geef.Atelier.Core.Notifications;
 using Geef.Atelier.Core.Persistence;
@@ -138,8 +139,9 @@ internal sealed class RunOrchestratorService(
     /// Gives an outcome to runs whose process ended while their finishing steps ran: the status is already terminal
     /// (the event sink writes it when the pipeline ends), but the outcome is written only after the finishing steps,
     /// so such a run would count as "still working" forever. With a saved text the outcome is
-    /// <see cref="RunOutcome.Converged"/> (status Completed) or <see cref="RunOutcome.DeliveredWithOpenPoints"/>,
-    /// without one <see cref="RunOutcome.Failed"/>; each run gets the warning <see cref="RestartedWhileFinishingMessage"/>.
+    /// <see cref="RunOutcome.Converged"/> (status Completed) or <see cref="RunOutcome.DeliveredWithOpenPoints"/>.
+    /// Without one, a run with review rounds delivers its best version (<see cref="FindBestVersionAsync"/>) with open points,
+    /// and any other run is <see cref="RunOutcome.Failed"/>; each run gets the warning <see cref="RestartedWhileFinishingMessage"/>.
     /// </summary>
     private async Task<int> RecoverRunsInterruptedWhileFinishingAsync(AtelierDbContext db, CancellationToken ct)
     {
@@ -154,12 +156,19 @@ internal sealed class RunOrchestratorService(
         var recovered = 0;
         foreach (var run in interrupted)
         {
-            var outcome = !run.HasText ? RunOutcome.Failed
+            var best = run.HasText ? null : await FindBestVersionAsync(db, run.Id, ct);
+            var outcome = best is not null ? RunOutcome.DeliveredWithOpenPoints
+                : !run.HasText ? RunOutcome.Failed
                 : run.Status == RunStatus.Completed ? RunOutcome.Converged
                 : RunOutcome.DeliveredWithOpenPoints;
-            var written = await db.Runs
-                .Where(r => r.Id == run.Id && r.Outcome == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Outcome, outcome), ct);
+            var pending = db.Runs.Where(r => r.Id == run.Id && r.Outcome == null);
+            var written = best is null
+                ? await pending.ExecuteUpdateAsync(s => s.SetProperty(r => r.Outcome, outcome), ct)
+                : await pending.ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Outcome,            outcome)
+                    .SetProperty(r => r.FinalText,          best.Text)
+                    .SetProperty(r => r.WordCount,          WordCounter.Count(best.Text))
+                    .SetProperty(r => r.DeliveredIteration, best.Iteration), ct);
             if (written == 0)
                 continue;
             recovered++;
@@ -238,13 +247,12 @@ internal sealed class RunOrchestratorService(
         // Watcher polls DB flag; signals cts if CancellationRequested=true.
         var watcherTask = Task.Run(() => WatchCancellationAsync(run.Id, cts), CancellationToken.None);
         using var warningScope = RunWarningScope.Begin(run.Id, warningSink);
+        var accumulator = costTrackingOptions?.Value.Enabled ?? false ? new RunCostAccumulator() : null;
 
         try
         {
             var sinkLogger = loggerFactory.CreateLogger($"PostgresEventSink[{run.Id}]");
             var sink       = new PostgresEventSink(run.Id, scopeFactory, runNotifier, sinkLogger);
-            var costTrackingEnabled = costTrackingOptions?.Value.Enabled ?? false;
-            var accumulator = costTrackingEnabled ? new RunCostAccumulator() : null;
 
             await using var scope = scopeFactory.CreateAsyncScope();
             var snapshot = CrewSnapshot.DeserializeForRun(run.CrewSnapshot);
@@ -259,31 +267,24 @@ internal sealed class RunOrchestratorService(
             await ReportFailedReviewersAsync(run.Id, snapshot, result.History);
             var delivered = result.ToDeliveredOutcome();
 
-            if (result.Success)
+            if (!result.Success)
             {
-                if (accumulator is not null)
-                    await FinalizeRunCostsAsync(run.Id, accumulator, cts.Token);
+                logger.LogWarning(
+                    "Run {RunId} did not converge (stop: {Reason}, degraded iterations: {Degraded}). Surfacing best-effort draft.",
+                    run.Id, result.StopReason, result.DegradedIterations);
+            }
+
+            if (accumulator is not null)
+                await FinalizeRunCostsAsync(run.Id, accumulator, cts.Token);
+
+            if (await SaveDeliveredTextAsync(run.Id, result, cts.Token))
+            {
                 await FinishAssemblyAsync(assembler, assemblyContext, result, cts.Token);
                 await SetDeliveredOutcomeAsync(run.Id, delivered.Outcome, delivered.Iteration);
             }
             else
             {
-                logger.LogWarning(
-                    "Run {RunId} did not converge (stop: {Reason}, degraded iterations: {Degraded}). Surfacing best-effort draft.",
-                    run.Id, result.StopReason, result.DegradedIterations);
-
-                if (accumulator is not null)
-                    await FinalizeRunCostsAsync(run.Id, accumulator, cts.Token);
-
-                if (await SurfaceBestEffortDraftAsync(run.Id, result.Output.Markdown, cts.Token))
-                {
-                    await FinishAssemblyAsync(assembler, assemblyContext, result, cts.Token);
-                    await SetDeliveredOutcomeAsync(run.Id, delivered.Outcome, delivered.Iteration);
-                }
-                else
-                {
-                    await FailIncompleteResultAsync(run.Id);
-                }
+                await FailIncompleteResultAsync(run.Id);
             }
 
             await TouchOrderSafelyAsync(run);
@@ -313,7 +314,8 @@ internal sealed class RunOrchestratorService(
         catch (Exception ex)
         {
             logger.LogError("Run {RunId} pipeline threw unhandled exception: {Error}", run.Id, ex.ToRedactedLogText());
-            await MarkRunFailedAsync(run.Id, SanitizeErrorMessage(ex));
+            if (!await TryDeliverBestVersionAsync(run.Id, accumulator))
+                await MarkRunFailedAsync(run.Id, SanitizeErrorMessage(ex));
             await TouchOrderSafelyAsync(run);
             await NotifySafelyAsync(run.Id);
         }
@@ -401,6 +403,69 @@ internal sealed class RunOrchestratorService(
         }
 
         await SetOutcomeAsync(runId, RunOutcome.Failed, null);
+    }
+
+    /// <summary>The best version of a run with review rounds: the latest iteration the rounds adopted.</summary>
+    private sealed record BestVersion(int Iteration, string Text);
+
+    /// <summary>
+    /// The latest iteration whose decision is <see cref="IterationDecisionCodes.First"/> or <see cref="IterationDecisionCodes.Accepted"/>
+    /// and that has a text; <c>null</c> when there is none, as for every run without review rounds.
+    /// </summary>
+    private static async Task<BestVersion?> FindBestVersionAsync(AtelierDbContext db, Guid runId, CancellationToken ct)
+    {
+        var best = await db.Iterations
+            .AsNoTracking()
+            .Where(i => i.RunId == runId
+                        && (i.Decision == IterationDecisionCodes.First || i.Decision == IterationDecisionCodes.Accepted))
+            .OrderByDescending(i => i.IterationNumber)
+            .Select(i => new BestVersion(i.IterationNumber, i.ArtifactText))
+            .FirstOrDefaultAsync(ct);
+        return best is null || string.IsNullOrWhiteSpace(best.Text) ? null : best;
+    }
+
+    /// <summary>
+    /// The safety net of a run with review rounds that ended with an unexpected error: when it already has a best version
+    /// (<see cref="FindBestVersionAsync"/>), that text is delivered with open points, in one write, with the warning
+    /// <see cref="RunWarningCodes.StoppedEarly"/>; the costs collected so far are stored before the outcome. Returns <c>false</c> when there is nothing to deliver,
+    /// the run already has an outcome or the write failed; the run is then failed as usual. Never throws.
+    /// </summary>
+    private async Task<bool> TryDeliverBestVersionAsync(Guid runId, ICostAccumulator? accumulator)
+    {
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AtelierDbContext>();
+
+            if (await FindBestVersionAsync(db, runId, CancellationToken.None) is not { } best)
+                return false;
+
+            if (accumulator is not null)
+                await FinalizeRunCostsAsync(runId, accumulator, CancellationToken.None);
+
+            var now = DateTimeOffset.UtcNow;
+            var written = await db.Runs
+                .Where(r => r.Id == runId && r.Outcome == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status,             r => r.Status == RunStatus.Running ? RunStatus.Failed : r.Status)
+                    .SetProperty(r => r.CompletedAt,        r => r.CompletedAt ?? now)
+                    .SetProperty(r => r.ErrorMessage,       ReviewWarningMessages.StoppedEarly)
+                    .SetProperty(r => r.FinalText,          best.Text)
+                    .SetProperty(r => r.WordCount,          WordCounter.Count(best.Text))
+                    .SetProperty(r => r.Outcome,            RunOutcome.DeliveredWithOpenPoints)
+                    .SetProperty(r => r.DeliveredIteration, best.Iteration),
+                    CancellationToken.None);
+            if (written == 0)
+                return false;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError("The best version of run {RunId} could not be delivered: {Error}", runId, ex.ToRedactedLogText());
+            return false;
+        }
+
+        await ReportWarningAsync(runId, RunWarningSources.Run, RunWarningCodes.StoppedEarly, ReviewWarningMessages.StoppedEarly);
+        return true;
     }
 
     /// <summary>
@@ -611,8 +676,11 @@ internal sealed class RunOrchestratorService(
     }
 
     /// <summary>
-    /// Persists per-actor cost records, aggregates them at iteration level, and updates the run totals.
-    /// Called after a successful pipeline run when cost tracking is enabled.
+    /// Persists per-actor cost records, aggregates them at iteration level, and updates the run totals; costs are stored as the actors
+    /// recorded them (in EUR). A record whose iteration has no row (an advisor or a call of a round that never completed) counts for
+    /// the latest iteration; a run without any iteration only gets the totals. The style editor counts as the executor, advisors have
+    /// their own sum, and <see cref="RunEntity.TokensTotal"/> becomes the sum over all recorded calls.
+    /// Called after a pipeline run returned (or its best version was delivered) when cost tracking is enabled. Never throws.
     /// </summary>
     private async Task FinalizeRunCostsAsync(Guid runId, ICostAccumulator accumulator, CancellationToken ct)
     {
@@ -636,7 +704,8 @@ internal sealed class RunOrchestratorService(
             var costEntities = new List<IterationActorCostEntity>();
             foreach (var cost in pending)
             {
-                if (!iterByNumber.TryGetValue(cost.IterationNumber, out var iter))
+                var iter = iterByNumber.GetValueOrDefault(cost.IterationNumber) ?? iterations.LastOrDefault();
+                if (iter is null)
                     continue;
 
                 costEntities.Add(new IterationActorCostEntity
@@ -665,8 +734,9 @@ internal sealed class RunOrchestratorService(
                 var iterCosts = costEntities.Where(c => c.IterationId == iter.Id).ToList();
                 if (iterCosts.Count == 0) continue;
 
-                var execCosts     = iterCosts.Where(c => c.ActorType == ActorType.Executor).ToList();
+                var execCosts     = iterCosts.Where(c => c.ActorType is ActorType.Executor or ActorType.StyleEditor).ToList();
                 var reviewerCosts = iterCosts.Where(c => c.ActorType == ActorType.Reviewer).ToList();
+                var advisorCosts  = iterCosts.Where(c => c.ActorType == ActorType.Advisor).ToList();
 
                 await db.Iterations
                     .Where(i => i.Id == iter.Id)
@@ -674,24 +744,27 @@ internal sealed class RunOrchestratorService(
                         .SetProperty(i => i.ExecutorInputTokens,    execCosts.Sum(c => c.InputTokens))
                         .SetProperty(i => i.ExecutorOutputTokens,   execCosts.Sum(c => c.OutputTokens))
                         .SetProperty(i => i.ExecutorCostEur,        execCosts.Any(c => c.CostEur.HasValue) ? execCosts.Sum(c => c.CostEur ?? 0m) : (decimal?)null)
-                        .SetProperty(i => i.ReviewersTotalCostEur,  reviewerCosts.Any(c => c.CostEur.HasValue) ? reviewerCosts.Sum(c => c.CostEur ?? 0m) : (decimal?)null),
+                        .SetProperty(i => i.ReviewersTotalCostEur,  reviewerCosts.Any(c => c.CostEur.HasValue) ? reviewerCosts.Sum(c => c.CostEur ?? 0m) : (decimal?)null)
+                        .SetProperty(i => i.AdvisorsCostEur,        advisorCosts.Any(c => c.CostEur.HasValue) ? advisorCosts.Sum(c => c.CostEur ?? 0m) : (decimal?)null),
                         ct);
             }
 
-            // Aggregate on run level
-            var llmCostEur = costEntities.Any(c => c.CostEur.HasValue)
-                ? costEntities.Sum(c => c.CostEur ?? 0m)
+            // Aggregate on run level, over every recorded call
+            var llmCostEur = pending.Any(c => c.CostEur.HasValue)
+                ? pending.Sum(c => c.CostEur ?? 0m)
                 : (decimal?)null;
 
             var totalNullable = llmCostEur > 0 ? llmCostEur : null;
 
             // Token breakdown: run-level sums of cached-input / reasoning subsets.
-            var cachedSum = costEntities.Sum(c => c.CachedInputTokens ?? 0);
-            var reasoningSum = costEntities.Sum(c => c.ReasoningTokens ?? 0);
+            var cachedSum = pending.Sum(c => c.CachedInputTokens);
+            var reasoningSum = pending.Sum(c => c.ReasoningTokens);
+            var tokensTotal = pending.Sum(c => c.InputTokens + c.OutputTokens);
 
             await db.Runs
                 .Where(r => r.Id == runId)
                 .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.TokensTotal,       tokensTotal)
                     .SetProperty(r => r.LlmCostEur,        llmCostEur)
                     .SetProperty(r => r.TotalCostEur,      totalNullable)
                     .SetProperty(r => r.CachedInputTokens, cachedSum > 0 ? cachedSum : (int?)null)
@@ -705,26 +778,32 @@ internal sealed class RunOrchestratorService(
     }
 
     /// <summary>
-    /// Overrides the run's <c>FinalText</c> with the best-effort draft returned by the SDK
-    /// (<see cref="GeefPipelineResult{TOutput}.Output"/> after a non-converging run).
-    /// The run status has already been set to Failed/Aborted by <c>PostgresEventSink</c> via the
-    /// <c>PipelineFailedEvent</c> (the trailing <c>PipelineCompletedEvent</c> with
-    /// <c>Success: false</c> leaves it untouched); this method replaces the last-iteration
-    /// fallback text with the SDK-selected best draft.
-    /// Returns <c>false</c> when the draft could not be stored; the caller must then not report a delivered result.
+    /// Stores the delivered text, always <see cref="FinalizedDocument.Markdown"/> of the SDK result, for converged and non-converged
+    /// runs alike: <c>PostgresEventSink</c> wrote the status and, for runs without review rounds, the text of the last execution, which
+    /// need not be the delivered one. A non-converged run also gets <see cref="FinalizedDocument.StopMessage"/>, when the finalizer
+    /// gave one, in the same write.
+    /// Returns <c>false</c> when the text could not be stored; the caller must then not report a delivered result.
     /// </summary>
-    private async Task<bool> SurfaceBestEffortDraftAsync(Guid runId, string bestDraft, CancellationToken ct)
+    private async Task<bool> SaveDeliveredTextAsync(Guid runId, GeefPipelineResult<FinalizedDocument> result, CancellationToken ct)
     {
         try
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AtelierDbContext>();
 
+            var text = result.Output.Markdown;
+            var stopMessage = result.Success ? null : result.Output.StopMessage;
             var updater = db.Runs.Where(r => r.Id == runId);
-            var written = await updater.ExecuteUpdateAsync(s => s
-                .SetProperty(r => r.FinalText,  bestDraft)
-                .SetProperty(r => r.WordCount,  WordCounter.Count(bestDraft)),
-                ct);
+            var written = stopMessage is null
+                ? await updater.ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.FinalText,  text)
+                    .SetProperty(r => r.WordCount,  WordCounter.Count(text)),
+                    ct)
+                : await updater.ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.FinalText,    text)
+                    .SetProperty(r => r.WordCount,    WordCounter.Count(text))
+                    .SetProperty(r => r.ErrorMessage, stopMessage),
+                    ct);
             return written > 0;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -733,7 +812,7 @@ internal sealed class RunOrchestratorService(
         }
         catch (Exception ex)
         {
-            logger.LogError("Failed to surface best-effort draft for run {RunId}: {Error}", runId, ex.ToRedactedLogText());
+            logger.LogError("Failed to save the delivered text of run {RunId}: {Error}", runId, ex.ToRedactedLogText());
             return false;
         }
     }

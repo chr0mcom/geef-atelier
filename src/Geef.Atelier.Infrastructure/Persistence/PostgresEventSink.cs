@@ -2,8 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Geef.Atelier.Core.Domain;
 using Geef.Atelier.Core.Domain.FactCheck;
+using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Notifications;
 using Geef.Atelier.Infrastructure.Pipeline;
+using Geef.Atelier.Infrastructure.Pipeline.Review;
 using Geef.Sdk.Context;
 using Geef.Sdk.Events;
 using Geef.Sdk.Policies;
@@ -13,6 +15,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Geef.Atelier.Infrastructure.Persistence;
 
+/// <summary>
+/// Stores the events of one pipeline run: the raw journal, iterations, findings and the end of the run. The final text it writes is
+/// the one of the last execution; for a run with review rounds (its iterations carry <see cref="AtelierContextKeys.RoundKind"/>)
+/// the delivered text need not be that of any particular iteration, so the sink leaves it to the caller of the pipeline.
+/// </summary>
 internal sealed class PostgresEventSink(
     Guid                 atelierRunId,
     IServiceScopeFactory scopeFactory,
@@ -26,6 +33,9 @@ internal sealed class PostgresEventSink(
     };
 
     private const int FindingColumnChars = 60;
+    private const int CriterionColumnChars = 40;
+    private const int DispositionColumnChars = 20;
+    private const int DecisionColumnChars = 30;
 
     private volatile IRunContext? _lastExecutionContext;
 
@@ -80,7 +90,8 @@ internal sealed class PostgresEventSink(
                     RunId           = atelierRunId,
                     IterationNumber = exec.Iteration,
                     ArtifactText    = draft,
-                    CreatedAt       = exec.Timestamp
+                    CreatedAt       = exec.Timestamp,
+                    Kind            = exec.Result.UpdatedContext.TryGet(AtelierContextKeys.RoundKind, out var kind) ? kind.ToString() : null
                 }, ct);
                 await db.SaveChangesAsync(ct);
 
@@ -102,9 +113,25 @@ internal sealed class PostgresEventSink(
                 await PersistFindingsAsync(db, rejected.Aggregate.AllFindings, rejected.Iteration, ct);
                 break;
 
+            case RoundDecidedEvent decided:
+                var decision = Bounded(decided.Decision, DecisionColumnChars);
+                await db.Iterations
+                    .Where(i => i.RunId == atelierRunId && i.IterationNumber == decided.Iteration)
+                    .ExecuteUpdateAsync(s => s.SetProperty(i => i.Decision, decision), ct);
+                break;
+
             case PipelineCompletedEvent completed:
+                var reviewed = _lastExecutionContext?.TryGet(AtelierContextKeys.RoundKind, out _) == true;
                 var finalText = _lastExecutionContext?.TryGet(AtelierContextKeys.CurrentDraft, out var ft) == true ? ft : null;
-                if (completed.Success)
+                if (completed.Success && reviewed)
+                {
+                    await db.Runs
+                        .Where(r => r.Id == atelierRunId)
+                        .ExecuteUpdateAsync(s => s
+                            .SetProperty(r => r.Status,      RunStatus.Completed)
+                            .SetProperty(r => r.CompletedAt, geefEvent.Timestamp), ct);
+                }
+                else if (completed.Success)
                 {
                     await db.Runs
                         .Where(r => r.Id == atelierRunId)
@@ -128,6 +155,9 @@ internal sealed class PostgresEventSink(
                             .SetProperty(r => r.Status,       RunStatus.Failed)
                             .SetProperty(r => r.CompletedAt,  geefEvent.Timestamp)
                             .SetProperty(r => r.ErrorMessage, RunStopMessageExtensions.StoppedWithOpenPointsMessage), ct);
+
+                    if (reviewed)
+                        break;
 
                     // Best-effort completion after non-convergence: the PipelineFailedEvent
                     // handler (or the fallback above) owns Status/CompletedAt/ErrorMessage —
@@ -191,6 +221,8 @@ internal sealed class PostgresEventSink(
                 Category     = Bounded(finding.Category, FindingColumnChars),
                 Code         = Bounded(MetadataText(finding, FactFindingMetadata.Code), FindingColumnChars),
                 Quote        = MetadataText(finding, FactFindingMetadata.Quote),
+                CriterionId  = Bounded(MetadataText(finding, ReviewFindingMetadata.Criterion), CriterionColumnChars),
+                Disposition  = Bounded(MetadataText(finding, ReviewFindingMetadata.Disposition), DispositionColumnChars),
             }, ct);
         }
         await db.SaveChangesAsync(ct);

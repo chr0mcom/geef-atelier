@@ -30,5 +30,11 @@ internal sealed class IterationConfiguration : IEntityTypeConfiguration<Iteratio
             .HasColumnType("numeric(10,6)")
             .IsRequired(false);
 
+        builder.Property(i => i.Kind).HasMaxLength(20).IsRequired(false);
+        builder.Property(i => i.Decision).HasMaxLength(30).IsRequired(false);
+
+        builder.Property(i => i.AdvisorsCostEur)
+            .HasColumnType("numeric(10,6)")
+            .IsRequired(false);
     }
 }

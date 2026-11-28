@@ -113,6 +113,14 @@ namespace Geef.Atelier.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("CriterionId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Disposition")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<Guid>("IterationId")
                         .HasColumnType("uuid");
 
@@ -235,12 +243,19 @@ namespace Geef.Atelier.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("AdvisorsCostEur")
+                        .HasColumnType("numeric(10,6)");
+
                     b.Property<string>("ArtifactText")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Decision")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<decimal?>("ExecutorCostEur")
                         .HasColumnType("numeric(10,6)");
@@ -253,6 +268,10 @@ namespace Geef.Atelier.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("IterationNumber")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<decimal?>("ReviewersTotalCostEur")
                         .HasColumnType("numeric(10,6)");
