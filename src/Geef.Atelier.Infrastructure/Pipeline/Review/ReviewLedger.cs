@@ -286,9 +286,12 @@ internal sealed class ReviewLedger(
                 .Where(f => f.Disposition != FindingDisposition.Unverified)
                 .ToList();
             var verdicts = round.Reviews.TryGetValue(FindingSource.Requirements, out var requirements) ? requirements.Verdicts : [];
+            var baseVerdicts = champion.Reviews.TryGetValue(FindingSource.Requirements, out var before) ? before.Verdicts : [];
+            var asked = _rubric?.Criteria.Where(c => c.Kind == CriterionKind.Explicit).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
 
             return new RecheckInput(champion.Text, round.Text, champion.Checks, round.Checks, earlier, reported, found,
-                Answered(iteration), round.Kind == RoundKind.Repair || _versions >= review.MaxVersions, verdicts, round.BaseText);
+                Answered(iteration), round.Kind == RoundKind.Repair || _versions >= review.MaxVersions, verdicts, round.BaseText,
+                Answered(best), baseVerdicts, asked, PlannedLength: EditorPlanFor(iteration).Length);
         }
     }
 

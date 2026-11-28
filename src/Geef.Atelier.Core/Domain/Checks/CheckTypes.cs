@@ -23,6 +23,12 @@ public enum LengthKind
 
     /// <summary>A plain length such as <c>in 300 Wörtern</c>: accepted within ±15 %.</summary>
     Stated = 4,
+
+    /// <summary>
+    /// A band the code worked out from minutes or pages: accepted from Min to Max, because the range of speaking speeds or words a
+    /// page already is the tolerance.
+    /// </summary>
+    FixedBand = 5,
 }
 
 /// <summary>

@@ -72,10 +72,11 @@ public sealed class AcceptanceRuleTests
     [Fact]
     public void A_contradiction_counts_against_the_new_version_when_either_passage_changed()
     {
+        var note = Finding("F1", FindingSource.Reader, "Ihr Termin ist verschoben.");
         var contradiction = New("Wir melden uns bald bei Ihnen.", code: ReviewFindingCodes.Contradiction,
             impact: FindingImpact.High) with { Excerpt2 = "am 3. Mai um 10 Uhr" };
 
-        var result = AcceptanceRule.Decide(Recheck(Base, Revised, [Open], Fixed, [contradiction]));
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised, [note], Fixed, [contradiction]));
 
         Assert.Single(result.AgainstNew);
         Assert.Equal(RoundDecision.Rejected, result.Decision);
@@ -204,8 +205,8 @@ public sealed class AcceptanceRuleTests
     [Theory]
     [InlineData("met", FindingStatus.Resolved)]
     [InlineData("violated", FindingStatus.StillThere)]
-    [InlineData("unclear", FindingStatus.Unknown)]
-    [InlineData("not_judged", FindingStatus.Unknown)]
+    [InlineData("unclear", FindingStatus.StillThere)]
+    [InlineData("not_judged", FindingStatus.StillThere)]
     public void Without_a_statement_the_verdict_about_the_criterion_stands_in(string verdict, FindingStatus expected)
     {
         var result = AcceptanceRule.Decide(Recheck(Base, Revised, [Open], verdicts: [new CriterionVerdict("C1", verdict, null)]));
@@ -304,6 +305,18 @@ public sealed class AcceptanceRuleTests
     }
 
     [Fact]
+    public void A_finder_that_answered_without_a_word_about_its_finding_leaves_it_open_and_not_unchecked()
+    {
+        var note = Finding("F1", FindingSource.Reader, "Wir melden uns bald bei Ihnen.");
+
+        var result = AcceptanceRule.Decide(Recheck(Base, Revised, [note]));
+
+        Assert.Equal(FindingStatus.StillThere, result.Status["F1"]);
+        Assert.Equal(RoundDecision.Rejected, result.Decision);
+        Assert.DoesNotContain(result.Reasons, r => r.Contains("could not be checked again", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Unverified_findings_never_count()
     {
         var unverified = New("am 3. Mai um 10 Uhr", FindingSource.Requirements, FindingDisposition.Unverified, FindingImpact.High, "C5");
@@ -333,6 +346,171 @@ public sealed class AcceptanceRuleTests
 
         Assert.Equal(RoundDecision.Unchanged, result.Decision);
         Assert.Equal(FindingStatus.Unknown, result.Status["F1"]);
+    }
+
+    private static ReviewFinding Fact(string id, string excerpt, FindingImpact impact = FindingImpact.High) =>
+        Finding(id, FindingSource.Facts, excerpt, impact: impact, checkPoint: true);
+
+    private static (string Before, string After, List<ReviewFinding> Earlier) ManyClaims(int claims, int fixedClaims)
+    {
+        var sentences = Enumerable.Range(1, claims).Select(i => $"Behauptung Nummer {i} steht ohne Beleg im Text.").ToList();
+        var before = string.Join("\n\n", sentences);
+        var after = string.Join("\n\n", sentences.Select((s, i) => i < fixedClaims ? $"Absatz {i + 1} ist jetzt belegt formuliert." : s));
+        var earlier = sentences.Select((s, i) => Fact($"F{i + 1}", s)).ToList();
+        return (before, after, earlier);
+    }
+
+    [Fact]
+    public void One_new_fact_point_does_not_stop_a_revision_that_fixes_many()
+    {
+        var (before, after, earlier) = ManyClaims(8, 7);
+        var added = "Neu: Das Vereinsheim wird jedes Jahr gestrichen.";
+
+        var result = AcceptanceRule.Decide(Recheck(before, after + "\n\n" + added, earlier, found: [Fact("F20", added)]));
+
+        Assert.Equal(RoundDecision.Accepted, result.Decision);
+        Assert.Single(result.AgainstNew);
+        Assert.Contains("Open points that count: 8 before, 2 now.", result.Reasons);
+    }
+
+    [Theory]
+    [InlineData(false, RoundDecision.Repair)]
+    [InlineData(true, RoundDecision.Rejected)]
+    public void More_fact_points_than_the_best_version_are_not_accepted_whatever_else_is_fixed(bool repairUsed, RoundDecision expected)
+    {
+        var (before, after, earlier) = ManyClaims(2, 1);
+        var requirement = Finding("F9", FindingSource.Requirements, "Behauptung Nummer 2 steht ohne Beleg im Text.",
+            FindingDisposition.Blocking, FindingImpact.High, "C1");
+        var added = "Neu: Der Rasen wird täglich gemessen.\n\nNeu: Alle Mitglieder helfen mit.";
+        var found = new[] { Fact("F20", "Der Rasen wird täglich gemessen."), Fact("F21", "Alle Mitglieder helfen mit.") };
+
+        var result = AcceptanceRule.Decide(Recheck(before, after + "\n\n" + added, [.. earlier, requirement],
+            new Dictionary<string, FindingStatus> { ["F9"] = FindingStatus.Resolved }, found, repairUsed: repairUsed));
+
+        Assert.Equal(expected, result.Decision);
+        Assert.Equal(["F20", "F21"], result.Regressions!.Select(f => f.Id));
+        Assert.Equal(2, RevisionPlanRules.ForRepair(result, false).Changes.Count);
+    }
+
+    [Fact]
+    public void A_new_fact_point_in_a_passage_both_versions_hold_counts_for_both()
+    {
+        var (before, after, earlier) = ManyClaims(2, 1);
+        var both = before + "\n\nDer Verein besteht seit vielen Jahren.";
+        var revised = after + "\n\nDer Verein besteht seit vielen Jahren.";
+
+        var result = AcceptanceRule.Decide(Recheck(both, revised, earlier,
+            found: [Fact("F20", "Der Verein besteht seit vielen Jahren.")]));
+
+        Assert.Equal(RoundDecision.Accepted, result.Decision);
+        Assert.Single(result.ForBoth);
+        Assert.Contains("Open points that count: 3 before, 2 now.", result.Reasons);
+    }
+
+    [Fact]
+    public void Facts_are_not_compared_when_the_fact_check_did_not_read_the_best_version()
+    {
+        var note = Finding("F1", FindingSource.Reader, "Ihr Termin ist verschoben.");
+        var found = New("am 3. Mai um 10 Uhr", FindingSource.Facts, code: FactFindingMetadata.UnsupportedCode);
+        var input = Recheck(Base, Revised, [note], Fixed, [found]) with
+        {
+            BaseAnswered = AllAnswered.Where(s => s != FindingSource.Facts).ToHashSet(),
+        };
+
+        Assert.Equal(RoundDecision.Accepted, AcceptanceRule.Decide(input).Decision);
+    }
+
+    private static RecheckInput Criterion(string? verdictOnBase, ReviewFinding found, bool repairUsed = false) =>
+        Recheck(Base, Revised, [Open], Fixed, [found], repairUsed: repairUsed,
+            verdicts: [new CriterionVerdict("C4", "violated", null)]) with
+        {
+            BaseVerdicts = verdictOnBase is null ? [] : [new CriterionVerdict("C4", verdictOnBase, null)],
+            AskedCriteria = new HashSet<string> { "C1", "C4" },
+        };
+
+    [Theory]
+    [InlineData("am 3. Mai um 10 Uhr")]
+    [InlineData(null)]
+    public void A_criterion_asked_for_that_the_best_version_met_and_the_new_one_breaks_is_not_accepted(string? excerpt)
+    {
+        var broken = Finding("F9", FindingSource.Requirements, excerpt,
+            excerpt is null ? FindingDisposition.Hint : FindingDisposition.Blocking, FindingImpact.Medium, "C4", missing: excerpt is null ? "Der Preis" : null);
+
+        var result = AcceptanceRule.Decide(Criterion("met", broken));
+
+        Assert.Equal(RoundDecision.Repair, result.Decision);
+        Assert.Equal([broken], result.Regressions);
+        Assert.Equal([broken], result.AgainstNew);
+        Assert.Single(RevisionPlanRules.ForRepair(result, false).Changes);
+        Assert.Equal(RoundDecision.Rejected, AcceptanceRule.Decide(Criterion("met", broken, repairUsed: true)).Decision);
+    }
+
+    [Theory]
+    [InlineData("violated")]
+    [InlineData("unclear")]
+    [InlineData("not_judged")]
+    public void A_violation_of_a_criterion_the_best_version_did_not_meet_only_counts_in_the_sum(string verdictOnBase)
+    {
+        var blocking = Finding("F9", FindingSource.Requirements, "am 3. Mai um 10 Uhr", FindingDisposition.Blocking, FindingImpact.High, "C4");
+
+        var result = AcceptanceRule.Decide(Criterion(verdictOnBase, blocking));
+
+        Assert.Equal(RoundDecision.Rejected, result.Decision);
+        Assert.Empty(result.Regressions!);
+        Assert.Contains("Open points that count: 1 before, 1 now.", result.Reasons);
+    }
+
+    [Fact]
+    public void A_passage_both_versions_hold_never_breaks_a_met_criterion_for_the_new_one_alone()
+    {
+        var late = Finding("F9", FindingSource.Requirements, "Wir melden uns bald bei Ihnen.", FindingDisposition.Blocking, FindingImpact.High, "C4");
+
+        var result = AcceptanceRule.Decide(Criterion("met", late));
+
+        Assert.Equal(RoundDecision.Accepted, result.Decision);
+        Assert.Equal([late], result.ForBoth);
+    }
+
+    private static string Paragraphs(int count, int words) =>
+        string.Join("\n\n", Enumerable.Range(0, count).Select(i => $"Absatz {i} " + Words(words - 2)));
+
+    [Theory]
+    [InlineData(10, "same", RoundDecision.Accepted)]
+    [InlineData(7, "same", RoundDecision.Accepted)]
+    [InlineData(6, "same", RoundDecision.Rejected)]
+    [InlineData(6, "longer", RoundDecision.Rejected)]
+    [InlineData(3, "shorter", RoundDecision.Accepted)]
+    public void A_revision_that_loses_more_than_three_tenths_of_the_text_unasked_is_rejected_without_a_repair(int kept, string planned,
+        RoundDecision expected)
+    {
+        var before = Paragraphs(10, 30) + "\n\nIhr Termin ist verschoben.";
+        var after = Paragraphs(kept, 30) + "\n\nIhr Termin ist am 3. Mai.";
+
+        var result = AcceptanceRule.Decide(Recheck(before, after, [Open], Fixed) with { PlannedLength = planned });
+
+        Assert.Equal(expected, result.Decision);
+        Assert.Equal(expected == RoundDecision.Rejected, result.LostText);
+    }
+
+    [Fact]
+    public void A_small_text_may_change_by_a_few_words()
+    {
+        var before = Words(60) + "\n\nIhr Termin ist verschoben.";
+
+        var result = AcceptanceRule.Decide(Recheck(before, Words(25) + "\n\nIhr Termin ist am 3. Mai.", [Open], Fixed));
+
+        Assert.False(result.LostText);
+    }
+
+    [Theory]
+    [InlineData(280, false)]
+    [InlineData(150, true)]
+    public void A_text_over_the_length_asked_for_may_shrink_down_to_it_and_not_far_below(int kept, bool lost)
+    {
+        var constraints = MaxWords(300, "höchstens 300 Wörter");
+        var input = Recheck(Words(900), Words(kept), constraints: constraints) with { Length = constraints.Length };
+
+        Assert.Equal(lost, AcceptanceRule.Decide(input).LostText);
     }
 
     [Fact]

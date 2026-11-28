@@ -142,6 +142,8 @@ internal static class IterationAdvisorPrompts
         prompt.Append("<last_revision>\n");
         if (rejected.Result.Decision == RoundDecision.Unchanged)
             prompt.Append("The writer left the text unchanged.\n");
+        if (rejected.Result.LostText)
+            prompt.Append("The revision cut a large part of the text that no change asked to cut. Plan the changes so that the rest of the text stays.\n");
 
         var number = 0;
         foreach (var change in rejected.Plan.Changes)

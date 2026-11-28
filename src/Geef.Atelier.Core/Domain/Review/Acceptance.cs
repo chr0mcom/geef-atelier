@@ -11,13 +11,19 @@ namespace Geef.Atelier.Core.Domain.Review;
 /// <see cref="Answered"/>. <see cref="NewVerdicts"/> are the verdicts of the requirements review about the new version, the
 /// substitute for a missing report. <see cref="WritingBaseText"/> is the text the writer was given when that is not the best version
 /// (a repair); a new text equal to it counts as unchanged, <c>null</c> means <see cref="BaseText"/>. <see cref="RepairUsed"/> is true
-/// when no repair is possible: this line already had one, or no written version is left.
+/// when no repair is possible: this line already had one, or no written version is left. <see cref="BaseAnswered"/> are the sources
+/// that answered about the best version (<c>null</c> means all of them), <see cref="BaseVerdicts"/> the verdicts the requirements
+/// review gave about it, one for each criterion it was asked about, <see cref="AskedCriteria"/> the ids of the criteria asked for
+/// (<c>null</c> means that a violation counts as asked for when it blocks). <see cref="Length"/> is the length asked for, if any, and
+/// <see cref="PlannedLength"/> one of <see cref="PlanLengths"/> from the plan of the editor.
 /// </summary>
 public sealed record RecheckInput(string BaseText, string NewText,
     IReadOnlyList<DraftCheckResult> BaseChecks, IReadOnlyList<DraftCheckResult> NewChecks,
     IReadOnlyList<ReviewFinding> Earlier, IReadOnlyDictionary<string, FindingStatus> Reported,
     IReadOnlyList<ReviewFinding> NewFindings, IReadOnlySet<FindingSource> Answered, bool RepairUsed,
-    IReadOnlyList<CriterionVerdict>? NewVerdicts = null, string? WritingBaseText = null);
+    IReadOnlyList<CriterionVerdict>? NewVerdicts = null, string? WritingBaseText = null,
+    IReadOnlySet<FindingSource>? BaseAnswered = null, IReadOnlyList<CriterionVerdict>? BaseVerdicts = null,
+    IReadOnlySet<string>? AskedCriteria = null, LengthConstraint? Length = null, string PlannedLength = PlanLengths.Same);
 
 /// <summary>
 /// Decision about a recheck. <see cref="Status"/> is the state of every earlier finding on the new version,
@@ -28,15 +34,48 @@ public sealed record RecheckInput(string BaseText, string NewText,
 /// </summary>
 public sealed record RecheckResult(RoundDecision Decision, IReadOnlyDictionary<string, FindingStatus> Status,
     IReadOnlyList<ReviewFinding> AgainstNew, IReadOnlyList<ReviewFinding> ForBoth,
-    IReadOnlyList<string> RegressedChecks, IReadOnlyList<string> Reasons);
+    IReadOnlyList<string> RegressedChecks, IReadOnlyList<string> Reasons)
+{
+    /// <summary>
+    /// The findings that keep the version from being accepted whatever else it fixes, and that a targeted repair has to remove: failed
+    /// checks, points asked for that the best version met, and the new fact points when there are more of them than before.
+    /// <c>null</c> for a result that was not worked out by <see cref="AcceptanceRule"/>.
+    /// </summary>
+    public IReadOnlyList<ReviewFinding>? Regressions { get; init; }
+
+    /// <summary>True when the version was not adopted because it lost a large share of the text that nothing asked to cut.</summary>
+    public bool LostText { get; init; }
+}
 
 /// <summary>
-/// Accepts or rejects a revision on evidence. A criterion that the requirements review still judges violated stays the earlier
-/// finding: it is not fixed, whatever the review says about the finding, and the finding of the new round about it is merged into the
-/// earlier one (same fingerprint), unless that makes a point block that did not block before.
+/// Accepts or rejects a revision on evidence, by the net rule:
+/// <list type="number">
+/// <item>A revision that lost a large share of the text, although neither the plan nor the length asked for it, is rejected without a
+/// repair, because a repair starts from the cut text.</item>
+/// <item>Strict and point by point only what can be verified: a check that did better before and now fails, or a criterion asked for
+/// that the best version met and the new one breaks, asks for one targeted repair.</item>
+/// <item>Facts are compared as a whole: more points of the fact check than the best version has ask for a repair.</item>
+/// <item>Otherwise the revision is accepted when the sum of failed checks, broken criteria asked for, other blocking findings and
+/// fact points goes down, or stays the same while at least one earlier finding is confirmed as fixed and no new serious problem
+/// stands in a changed passage.</item>
+/// </list>
+/// The new points of an accepted version stay open and go into the next revision. A criterion that the requirements review still
+/// judges violated stays the earlier finding: it is not fixed, whatever the review says about the finding, and the finding of the new
+/// round about it is merged into the earlier one (same fingerprint), unless that makes a point block that did not block before. A
+/// point of an earlier finding holds as long as its finder, having answered, did not confirm it as fixed; only a finder that did not
+/// answer leaves it unchecked. A point in a passage that both versions hold counts for both.
 /// </summary>
 public static class AcceptanceRule
 {
+    /// <summary>
+    /// Share of the words of the best version below which a revision lost a large share of the text, unless the plan asks for a
+    /// shorter text. When the best version is longer than the length asked for, the share counts from the highest accepted length.
+    /// </summary>
+    public const double MinKeptShare = 0.7;
+
+    /// <summary>Fewest words a revision has to lose before the share counts; below it a short text can change a lot in a few words.</summary>
+    public const int MinLostWords = 40;
+
     /// <summary>The decision about the recheck <paramref name="input"/>.</summary>
     public static RecheckResult Decide(RecheckInput input)
     {
@@ -56,16 +95,47 @@ public static class AcceptanceRule
         foreach (var finding in earlier.Where(f => f.Source != FindingSource.Checks))
             status[finding.Id] = StatusOf(finding, input);
 
+        var broken = new List<ReviewFinding>();
         foreach (var finding in input.NewFindings)
         {
             if (finding.Source == FindingSource.Checks || finding.Disposition == FindingDisposition.Unverified
                 || IsKnown(finding, earlier, status))
                 continue;
+            if (BreaksMetCriterion(finding, input, earlier, changed))
+            {
+                broken.Add(finding);
+                againstNew.Add(finding);
+                continue;
+            }
             (changed.OnlyInChangedPassage(finding) ? againstNew : forBoth).Add(finding);
         }
 
-        return Judge(input, earlier, status, againstNew, forBoth, regressed);
+        return Judge(input, earlier, status, againstNew, forBoth, regressed, broken);
     }
+
+    private static bool BreaksMetCriterion(ReviewFinding finding, RecheckInput input, List<ReviewFinding> earlier, ChangedText changed)
+    {
+        if (finding.Source != FindingSource.Requirements || finding.Code != ReviewFindingCodes.Violated || finding.CriterionId is not { } id
+            || !IsAsked(finding, input) || !input.Answered.Contains(FindingSource.Requirements)
+            || input.BaseAnswered is { } before && !before.Contains(FindingSource.Requirements)
+            || earlier.Any(f => IsViolation(f) && f.CriterionId == id))
+            return false;
+
+        return input.BaseVerdicts?.FirstOrDefault(v => v.CriterionId == id)?.Verdict switch
+        {
+            null => changed.OnlyInChangedPassage(finding),
+            CriterionVerdictValues.Met => string.IsNullOrWhiteSpace(finding.Excerpt) || changed.OnlyInChangedPassage(finding),
+            _ => false,
+        };
+    }
+
+    private static bool IsAsked(ReviewFinding finding, RecheckInput input) =>
+        input.AskedCriteria is { } asked
+            ? finding.CriterionId is { } id && asked.Contains(id)
+            : finding.Disposition == FindingDisposition.Blocking;
+
+    private static bool IsViolation(ReviewFinding finding) =>
+        finding.Source == FindingSource.Requirements && finding.Code == ReviewFindingCodes.Violated && finding.CriterionId is not null;
 
     private static RecheckResult Unchanged(RecheckInput input, List<ReviewFinding> earlier)
     {
@@ -132,7 +202,7 @@ public static class AcceptanceRule
         if (finding.Source == FindingSource.Facts)
         {
             if (string.IsNullOrWhiteSpace(finding.Excerpt))
-                return FindingStatus.Unknown;
+                return FindingStatus.StillThere;
             var hit = QuoteMatcher.Locate(input.NewText, finding.Excerpt);
             return hit.Found && hit.Exact ? FindingStatus.StillThere : FindingStatus.Resolved;
         }
@@ -144,12 +214,7 @@ public static class AcceptanceRule
         if (input.Reported.TryGetValue(finding.Id, out var reported) && reported is FindingStatus.Resolved or FindingStatus.StillThere)
             return verdict == CriterionVerdictValues.Violated ? FindingStatus.StillThere : reported;
 
-        return verdict switch
-        {
-            CriterionVerdictValues.Met => FindingStatus.Resolved,
-            CriterionVerdictValues.Violated => FindingStatus.StillThere,
-            _ => FindingStatus.Unknown,
-        };
+        return verdict == CriterionVerdictValues.Met ? FindingStatus.Resolved : FindingStatus.StillThere;
     }
 
     private static bool IsKnown(ReviewFinding found, List<ReviewFinding> earlier, Dictionary<string, FindingStatus> status) =>
@@ -170,26 +235,48 @@ public static class AcceptanceRule
     }
 
     private static RecheckResult Judge(RecheckInput input, List<ReviewFinding> earlier, Dictionary<string, FindingStatus> status,
-        List<ReviewFinding> againstNew, List<ReviewFinding> forBoth, List<string> regressed)
+        List<ReviewFinding> againstNew, List<ReviewFinding> forBoth, List<string> regressed, List<ReviewFinding> broken)
     {
+        var factsComparable = input.Answered.Contains(FindingSource.Facts)
+            && (input.BaseAnswered is not { } answered || answered.Contains(FindingSource.Facts));
+        var shared = forBoth.Where(f => f.Source != FindingSource.Checks).ToList();
+        var before = Tally(input, earlier.Concat(shared), factsComparable);
+        var after = Tally(input,
+            earlier.Where(f => status.GetValueOrDefault(f.Id) != FindingStatus.Resolved)
+                .Concat(shared)
+                .Concat(againstNew.Where(f => f.Source != FindingSource.Checks)),
+            factsComparable);
+        var checksBefore = input.BaseChecks.Count(c => !c.Passed);
+        var checksAfter = input.NewChecks.Count == 0 ? checksBefore : input.NewChecks.Count(c => !c.Passed);
+        var pointsBefore = checksBefore + before.Other + before.Facts;
+        var pointsAfter = checksAfter + after.Other + after.Facts;
+        var moreFacts = factsComparable && after.Facts > before.Facts;
+        var lost = LostWords(input);
+
         var reasons = new List<string>();
+        if (lost is { } words)
+            reasons.Add($"The revision lost a large share of the text that nothing asked to cut ({words.Before} words before, {words.After} now).");
         if (regressed.Count > 0)
             reasons.Add($"A check that did better before now fails: {string.Join(", ", regressed)}.");
-        var newBlocking = againstNew.Count(f => f.Source != FindingSource.Checks && f.Disposition == FindingDisposition.Blocking);
-        if (newBlocking > 0)
-            reasons.Add($"The changed passages have {newBlocking} new blocking problem(s).");
-        var newFacts = againstNew.Count(IsNewFact);
-        if (newFacts > 0)
-            reasons.Add($"The changed passages have {newFacts} new claim(s) the fact check could not back.");
+        if (broken.Count > 0)
+            reasons.Add($"The new version breaks {broken.Select(f => f.CriterionId).Distinct().Count()} point(s) asked for that the best version met.");
+        if (moreFacts)
+            reasons.Add($"The fact check has {after.Facts} point(s) about the new version and {before.Facts} about the best one.");
 
         var resolved = earlier.Count(f => status.GetValueOrDefault(f.Id) == FindingStatus.Resolved);
         var unknown = earlier.Count(f => status.GetValueOrDefault(f.Id) == FindingStatus.Unknown);
         reasons.Add(resolved > 0
             ? $"{resolved} earlier point(s) were confirmed as fixed."
             : "No earlier point was confirmed as fixed.");
+        reasons.Add($"Open points that count: {pointsBefore} before, {pointsAfter} now.");
 
+        var hardWorse = regressed.Count > 0 || broken.Count > 0 || moreFacts;
         RoundDecision decision;
-        if (regressed.Count > 0 || newBlocking > 0 || newFacts > 0)
+        if (lost is not null)
+        {
+            decision = RoundDecision.Rejected;
+        }
+        else if (hardWorse)
         {
             decision = input.RepairUsed ? RoundDecision.Rejected : RoundDecision.Repair;
         }
@@ -201,16 +288,66 @@ public static class AcceptanceRule
             if (unknown > 0)
                 reasons.Add($"{unknown} earlier point(s) could not be checked again.");
 
-            decision = newHigh > 0 ? RoundDecision.Rejected
+            decision = pointsAfter < pointsBefore ? RoundDecision.Accepted
+                : pointsAfter > pointsBefore || newHigh > 0 ? RoundDecision.Rejected
                 : resolved > 0 ? RoundDecision.Accepted
                 : unknown > 0 ? RoundDecision.Unconfirmed
                 : RoundDecision.Rejected;
         }
 
-        return new RecheckResult(decision, status, againstNew, forBoth, regressed, reasons);
+        var regressions = againstNew.Where(f => f.Source == FindingSource.Checks)
+            .Concat(broken)
+            .Concat(moreFacts ? againstNew.Where(IsFactPoint) : [])
+            .ToList();
+        return new RecheckResult(decision, status, againstNew, forBoth, regressed, reasons)
+        {
+            Regressions = regressions,
+            LostText = lost is not null,
+        };
     }
 
-    private static bool IsNewFact(ReviewFinding finding) =>
+    private static (int Other, int Facts) Tally(RecheckInput input, IEnumerable<ReviewFinding> findings, bool factsComparable)
+    {
+        var counted = findings.Where(f => f.Source != FindingSource.Checks).ToList();
+        var violated = counted.Where(f => IsViolation(f) && (f.Disposition == FindingDisposition.Blocking || IsAsked(f, input)))
+            .Select(f => f.CriterionId!)
+            .ToHashSet(StringComparer.Ordinal);
+        var blocking = counted.Count(f => f.Disposition == FindingDisposition.Blocking && !IsFactPoint(f)
+            && !(f.CriterionId is { } id && violated.Contains(id)));
+        var facts = factsComparable ? counted.Where(IsFactPoint).Select(f => f.Fingerprint).Distinct(StringComparer.Ordinal).Count() : 0;
+        return (violated.Count + blocking, facts);
+    }
+
+    private static (int Before, int After)? LostWords(RecheckInput input)
+    {
+        if (input.PlannedLength == PlanLengths.Shorter)
+            return null;
+        var before = DraftCheckEvaluator.CountWords(input.BaseText);
+        var after = DraftCheckEvaluator.CountWords(input.NewText);
+        if (before - after < MinLostWords)
+            return null;
+
+        var measuredBefore = before;
+        var measuredAfter = after;
+        double reference;
+        if (input.Length is { } length && DraftCheckEvaluator.AcceptedBounds(length).High is { } high)
+        {
+            if (length.Unit == LengthUnit.Characters)
+            {
+                measuredBefore = DraftCheckEvaluator.CountCharacters(input.BaseText);
+                measuredAfter = DraftCheckEvaluator.CountCharacters(input.NewText);
+            }
+            reference = Math.Min(measuredBefore, high);
+        }
+        else
+        {
+            reference = measuredBefore;
+        }
+
+        return measuredAfter < reference * MinKeptShare ? (before, after) : null;
+    }
+
+    private static bool IsFactPoint(ReviewFinding finding) =>
         finding.Source == FindingSource.Facts && finding.Code is FactFindingMetadata.UnsupportedCode
             or FactFindingMetadata.InstructionCode or FactFindingMetadata.SupersededCode;
 }

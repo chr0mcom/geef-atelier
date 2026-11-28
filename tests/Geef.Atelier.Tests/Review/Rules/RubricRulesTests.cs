@@ -176,7 +176,7 @@ public sealed class RubricRulesTests
         Assert.NotNull(length);
         Assert.Equal((low, high), (length.Band.Min, length.Band.Max));
         Assert.Equal(unit == "characters" ? LengthUnit.Characters : LengthUnit.Words, length.Band.Unit);
-        Assert.Equal(LengthKind.Range, length.Band.Kind);
+        Assert.Equal(unit is "minutes" or "pages" ? LengthKind.FixedBand : LengthKind.Range, length.Band.Kind);
         Assert.Equal(assumption, length.Assumption);
         Assert.Equal("Rede von drei Minuten", length.Quote);
     }

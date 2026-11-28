@@ -65,7 +65,7 @@ internal static class ReviewRuleTestData
             beforeChecks ?? FindingAcceptance.Checks(before, constraints ?? OrderConstraints.None, false, null),
             afterChecks ?? FindingAcceptance.Checks(after, constraints ?? OrderConstraints.None, false, null),
             earlier ?? [], reported ?? new Dictionary<string, FindingStatus>(), found ?? [], answered ?? AllAnswered, repairUsed,
-            verdicts, writingBase);
+            verdicts, writingBase, Length: constraints?.Length);
 
     public static OrderConstraints MaxWords(int max, string quote) =>
         OrderConstraints.None with { Length = new LengthConstraint(LengthUnit.Words, null, max, quote, LengthKind.AtMost) };

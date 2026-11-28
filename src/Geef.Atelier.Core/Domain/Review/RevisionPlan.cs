@@ -141,13 +141,13 @@ public static class RevisionPlanRules
         return new RevisionPlan(string.Empty, changes, [], [], PlanLengths.Same, Fallback: true);
     }
 
-    /// <summary>The plan of a targeted repair: only what the new version made worse.</summary>
+    /// <summary>The plan of a targeted repair: only what keeps the new version from being accepted (<see cref="RecheckResult.Regressions"/>).</summary>
     public static RevisionPlan ForRepair(RecheckResult regressions, bool forbidPlaceholders)
     {
         ArgumentNullException.ThrowIfNull(regressions);
 
         var changes = new List<PlanChange>();
-        foreach (var finding in regressions.AgainstNew)
+        foreach (var finding in regressions.Regressions ?? regressions.AgainstNew)
         {
             if (finding.Disposition == FindingDisposition.Unverified)
                 continue;
@@ -157,7 +157,7 @@ public static class RevisionPlanRules
             else if (finding.Source == FindingSource.Facts)
                 changes.Add(new PlanChange(FactSentence(finding, forbidPlaceholders), finding.Excerpt, because, true,
                     finding.CheckPoint ? PlanChangeKinds.Checkpoint : PlanChangeKinds.Fixed));
-            else if (finding.Disposition == FindingDisposition.Blocking)
+            else if (finding.Disposition == FindingDisposition.Blocking || regressions.Regressions is not null)
                 changes.Add(new PlanChange(Statement(finding), finding.Excerpt, because, true, PlanChangeKinds.Change));
         }
         return new RevisionPlan(string.Empty, changes, [], [], PlanLengths.Same, Repair: true);

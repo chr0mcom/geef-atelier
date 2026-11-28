@@ -255,6 +255,7 @@ public static partial class DraftCheckEvaluator
         LengthKind.AtLeast => (Up(length.Min, 98), null),
         LengthKind.About => (Up(length.Min, 80), Down(length.Max, 120)),
         LengthKind.Stated => (Up(length.Min, 85), Down(length.Max, 115)),
+        LengthKind.FixedBand => (length.Min, length.Max),
         _ => (Up(length.Min, 95), Down(length.Max, 105)),
     };
 

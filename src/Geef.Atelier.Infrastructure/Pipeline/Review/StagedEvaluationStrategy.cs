@@ -71,7 +71,7 @@ internal sealed class StagedEvaluationStrategy(
         try
         {
             await ThirdAttemptsAsync(reviewers, results, context, iteration, ct);
-            await CloseCheckRoundAsync(iteration, ct);
+            await CloseCheckRoundAsync(context, iteration, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -115,7 +115,7 @@ internal sealed class StagedEvaluationStrategy(
         && ledger.Champion is { } champion && champion.Iteration < iteration
         && !string.Equals(round.Text, round.BaseText, StringComparison.Ordinal);
 
-    private async Task CloseCheckRoundAsync(int iteration, CancellationToken ct)
+    private async Task CloseCheckRoundAsync(IRunContext context, int iteration, CancellationToken ct)
     {
         var round = ledger.RoundFor(iteration) ?? throw new InvalidOperationException($"Iteration {iteration} has no round.");
         if (round.RevisionFailed || ledger.IsWithoutRevision(iteration) || ledger.Champion is not { } champion || champion.Iteration >= iteration)
@@ -124,7 +124,10 @@ internal sealed class StagedEvaluationStrategy(
             return;
         }
 
-        var result = AcceptanceRule.Decide(ledger.RecheckInputFor(iteration));
+        var asked = context.TryGet(AtelierContextKeys.OrderConstraints, out var constraints) && constraints is not null
+            ? constraints.Length
+            : null;
+        var result = AcceptanceRule.Decide(ledger.RecheckInputFor(iteration) with { Length = asked ?? ledger.Rubric?.Length?.Band });
         ledger.CloseCheckRound(iteration, result);
         logger.LogInformation("Run {RunId}: iteration {Iteration} decided {Decision}.", runId, iteration, result.Decision);
         if (result.Decision == RoundDecision.Unconfirmed)

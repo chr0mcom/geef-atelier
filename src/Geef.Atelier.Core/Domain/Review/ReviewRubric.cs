@@ -322,7 +322,8 @@ public static partial class RubricRules
         var to = Count(max * high);
         if (min is not null && from is null || max is not null && to is null)
             return null;
-        return new DerivedLength(new LengthConstraint(lengthUnit, from, to, quote, LengthKind.Range), assumption, quote);
+        var kind = unit is "minutes" or "pages" ? LengthKind.FixedBand : LengthKind.Range;
+        return new DerivedLength(new LengthConstraint(lengthUnit, from, to, quote, kind), assumption, quote);
     }
 
     private static (LengthUnit, double, double, string) PerUnit(string? configured, (int Low, int High) standard, string per)
