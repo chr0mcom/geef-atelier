@@ -96,7 +96,7 @@ internal sealed class ReviewedPipelineAssembler(
         var iterationAdvisor = new IterationAdvisor(roles[SystemCrew.IterationAdvisorName], caller, ledger, review, context.WarningSink,
             context.EventSink, run.Id, loggers.CreateLogger<IterationAdvisor>());
 
-        var settlement = new StyleRoundSettlement(ledger, factChecks, review, style, loggers.CreateLogger<StyleRoundSettlement>());
+        var settlement = new StyleRoundSettlement(ledger, factChecks, style, loggers.CreateLogger<StyleRoundSettlement>());
         var evaluation = new StagedEvaluationStrategy(ledger, settlement, context.WarningSink, context.EventSink, run.Id,
             loggers.CreateLogger<StagedEvaluationStrategy>());
         var policy = new ReviewRoundsPolicy(ledger, review, style, direct, loggers.CreateLogger<ReviewRoundsPolicy>());

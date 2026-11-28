@@ -18,6 +18,8 @@ internal interface IRunBudget
     void CountCall();
 
     /// <summary>
+    /// The first <see cref="Core.Configuration.ReviewOptions.StyleCallReserve"/> calls of the style edit are never refused, so that
+    /// repeated calls of other roles, the writer's included, can never take the style edit away.
     /// Takes one call of <paramref name="slot"/> with <paramref name="inputChars"/> prompt characters (system and user prompt), or
     /// returns <c>false</c> without counting anything when a cap would be exceeded. Slots other than
     /// <see cref="ModelSlot.StyleEditor"/> and <see cref="ModelSlot.FidelityReviewer"/> cannot take the calls reserved for the

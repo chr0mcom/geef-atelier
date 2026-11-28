@@ -190,7 +190,7 @@ public static class OrderCheckLines
     public const string StyleReasonNotConfigured = "it is not set up on this server";
     public const string StyleReasonCredit = "the service for it has no credit left on this server";
     public const string StyleReasonService = "the service for it did not give a usable answer";
-    public const string StyleReasonTime = "there was no time left for it";
+    public const string StyleReasonTime = "the time or work limit of this task left no room for it";
     public const string StyleReasonRejected = "it changed what the text says";
     public const string StyleReasonUnverified = "it could not be compared with the checked text";
     public const string StyleReasonUnknown = "it could not be done";

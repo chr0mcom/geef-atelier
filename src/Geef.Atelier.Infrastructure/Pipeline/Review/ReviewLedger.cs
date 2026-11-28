@@ -46,6 +46,7 @@ internal sealed class ReviewLedger(
     private string? _stopMessage;
     private int _nextFinding;
     private int _modelCalls;
+    private int _styleCalls;
     private long _inputChars;
     private long? _styleStarted;
     private string? _styleUnavailable;
@@ -553,15 +554,26 @@ internal sealed class ReviewLedger(
     /// <inheritdoc/>
     public bool TryTakeCall(ModelSlot slot, int inputChars) 
     {
-        var calls = IsStyleSlot(slot) ? review.MaxModelCalls : review.MaxModelCalls - ReviewOptions.StyleCallReserve;
+        var styleSlot = IsStyleSlot(slot);
+        var calls = styleSlot ? review.MaxModelCalls : review.MaxModelCalls - ReviewOptions.StyleCallReserve;
         lock (_sync)
         {
-            if (_modelCalls >= calls || _inputChars + inputChars > review.MaxInputCharsPerRun)
+            var reserved = styleSlot && _styleCalls < ReviewOptions.StyleCallReserve;
+            if (!reserved && (_modelCalls >= calls || _inputChars + inputChars > review.MaxInputCharsPerRun))
                 return false;
             _modelCalls++;
             _inputChars += inputChars;
+            if (styleSlot)
+                _styleCalls++;
             return true;
         }
+    }
+
+    /// <summary>True when the style edit may still make <paramref name="count"/> calls, from its reserve or the run's budget.</summary>
+    public bool StyleCallsLeft(int count)
+    {
+        lock (_sync)
+            return _styleCalls + count <= ReviewOptions.StyleCallReserve || _modelCalls + count <= review.MaxModelCalls;
     }
 
     /// <inheritdoc/>

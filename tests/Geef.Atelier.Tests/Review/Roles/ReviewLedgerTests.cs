@@ -307,6 +307,21 @@ public sealed class ReviewLedgerTests
     }
 
     [Fact]
+    public void A_writer_that_overruns_the_call_cap_never_takes_the_style_edit_away()
+    {
+        var ledger = Ledger(new ReviewOptions { MaxModelCalls = 8, MaxInputCharsPerRun = 10 });
+        for (var i = 0; i < 12; i++)
+            ledger.CountCall();
+
+        Assert.False(ledger.TryTakeCall(ModelSlot.ReaderReviewer, 1));
+        Assert.True(ledger.StyleCallsLeft(4));
+        for (var i = 0; i < 4; i++)
+            Assert.True(ledger.TryTakeCall(i % 2 == 0 ? ModelSlot.StyleEditor : ModelSlot.FidelityReviewer, 50_000));
+        Assert.False(ledger.TryTakeCall(ModelSlot.StyleEditor, 1));
+        Assert.False(ledger.StyleCallsLeft(1));
+    }
+
+    [Fact]
     public void The_input_cap_refuses_without_counting()
     {
         var ledger = Ledger(new ReviewOptions { MaxInputCharsPerRun = 100 });

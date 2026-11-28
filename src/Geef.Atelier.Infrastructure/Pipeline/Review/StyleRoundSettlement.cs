@@ -21,7 +21,6 @@ namespace Geef.Atelier.Infrastructure.Pipeline.Review;
 internal sealed class StyleRoundSettlement(
     ReviewLedger ledger,
     FactCheckLedger factChecks,
-    ReviewOptions review,
     StylePassOptions style,
     ILogger<StyleRoundSettlement> logger)
 {
@@ -59,7 +58,7 @@ internal sealed class StyleRoundSettlement(
         var state = new StyleRoundState(attempt.Number, attempt.Outcome is StyleCallOutcome.ServiceFailed or StyleCallOutcome.OutOfTime
                 || attempt is { Outcome: StyleCallOutcome.Answered, Edited: null },
             unchanged, unverified, sections.Count, reverted.Count, words == 0 ? 0 : (double)revertedWords / words, whole.Count > 0,
-            attempt.Outcome != StyleCallOutcome.OutOfTime && SecondAttemptFits(attempt), attempt.Outcome == StyleCallOutcome.NoCredit);
+            attempt.Outcome != StyleCallOutcome.OutOfTime && AnotherAttemptFits(attempt), attempt.Outcome == StyleCallOutcome.NoCredit);
 
         var decision = StyleOutcomeRule.Decide(state);
         if (decision.Final is StylePassState.Applied or StylePassState.PartlyApplied && ReferenceEquals(assembled, champion))
@@ -115,13 +114,11 @@ internal sealed class StyleRoundSettlement(
         }
     }
 
-    private bool SecondAttemptFits(StyleAttempt attempt)
+    private bool AnotherAttemptFits(StyleAttempt attempt)
     {
-        if (attempt.Number >= StyleOutcomeRule.MaxAttempts)
-            return false;
         var largest = attempt.OriginalPieces.Select(p => p.Length).DefaultIfEmpty(attempt.Original.Length).Max();
         return ledger.TimeLeft(ModelSlot.StyleEditor) >= StyleSplitter.CallLimit(largest, style)
-            && ledger.ModelCalls + attempt.OriginalPieces.Count + 1 <= review.MaxModelCalls;
+            && ledger.StyleCallsLeft(attempt.OriginalPieces.Count + 1);
     }
 
     private void CarryFacts(int iteration, int checkedIteration, string delivered)
