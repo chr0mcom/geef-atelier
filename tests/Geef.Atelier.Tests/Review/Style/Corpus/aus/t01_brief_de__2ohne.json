@@ -1,0 +1,6 @@
+{
+ "input": "aus/t01_brief_de__1.json",
+ "finish": "stop",
+ "text": "Einordnung: Geschäftliche Korrespondenz | Zielgruppe: Mieterin | Ton: sachlich, höflich | Eingriff: mittel, Präzisierung der Aufforderung und sprachliche Glättung\n---\nSehr geehrte Frau Sommer,\n\nIhr Mietvertrag für die Wohnung in der Lindenstraße 14 endet am 31. August 2027. Bitte beantragen Sie die Verlängerung schriftlich bis zum 30. April 2027. Bei einer Verlängerung würde die Kaltmiete von 740 Euro auf 775 Euro steigen. Die Nebenkostenvorauszahlung bliebe unverändert bei 190 Euro.\n\nBei Rückfragen melden Sie sich gern bei uns.\n\nMit freundlichen Grüßen\nHausverwaltung Kranich",
+ "edited": "Sehr geehrte Frau Sommer,\n\nIhr Mietvertrag für die Wohnung in der Lindenstraße 14 endet am 31. August 2027. Bitte beantragen Sie die Verlängerung schriftlich bis zum 30. April 2027. Bei einer Verlängerung würde die Kaltmiete von 740 Euro auf 775 Euro steigen. Die Nebenkostenvorauszahlung bliebe unverändert bei 190 Euro.\n\nBei Rückfragen melden Sie sich gern bei uns.\n\nMit freundlichen Grüßen\nHausverwaltung Kranich"
+}

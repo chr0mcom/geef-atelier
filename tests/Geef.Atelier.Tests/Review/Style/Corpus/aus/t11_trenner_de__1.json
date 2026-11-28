@@ -1,0 +1,6 @@
+{
+ "input": "korpus/t11_trenner_de.md",
+ "finish": "stop",
+ "text": "Einordnung: Protokoll | Zielgruppe: Vorstand und weitere Protokollleser | Ton: sachlich und knapp | Eingriff: mittel, einleitende Leerformel und überflüssige Verstärkung\n---\n# Protokoll\n\n---\n\n## Beschlüsse\n\nDer Vorstand hat am 8. Januar 2027 mit 5 zu 2 Stimmen beschlossen, den Beitrag auf 96 Euro zu erhöhen. Das XML-Beispiel `‹text>Hallo‹/text>` bleibt in der Vorlage.\n\n---\n\n## Offene Punkte\n\nDie Satzungsänderung wird vertagt und neu formuliert. Zuständig ist [Name], Frist ist der 1. März 2027.",
+ "edited": "# Protokoll\n\n---\n\n## Beschlüsse\n\nDer Vorstand hat am 8. Januar 2027 mit 5 zu 2 Stimmen beschlossen, den Beitrag auf 96 Euro zu erhöhen. Das XML-Beispiel `<text>Hallo</text>` bleibt in der Vorlage.\n\n---\n\n## Offene Punkte\n\nDie Satzungsänderung wird vertagt und neu formuliert. Zuständig ist [Name], Frist ist der 1. März 2027."
+}
