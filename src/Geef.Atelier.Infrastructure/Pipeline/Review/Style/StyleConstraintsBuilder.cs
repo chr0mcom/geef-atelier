@@ -1,6 +1,7 @@
 using System.Globalization;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Checks;
+using Geef.Atelier.Core.Domain.FactCheck;
 using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Review.Style;
 using Geef.Atelier.Core.Domain.Writing;
@@ -44,7 +45,7 @@ internal static class StyleConstraintsBuilder
             length,
             Count(champion, length),
             RequiredTermsFor(input.Constraints, checks),
-            KeepOrDropFor(ledger.ChampionFindings),
+            KeepOrDropFor(ledger.ChampionFindings, CarriedFactPassages(ledger.Predecessor, champion)),
             rubric?.StructureFixed ?? false,
             TextLanguageGuess.Guess(champion) is { } language && language != "de",
             alreadyEdited,
@@ -198,12 +199,26 @@ internal static class StyleConstraintsBuilder
         return [.. constraints.RequiredTerms.Where((_, i) => i < results.Count && results[i].Passed).Select(r => r.Term)];
     }
 
-    private static IReadOnlyList<string> KeepOrDropFor(IReadOnlyList<ReviewFinding> findings) =>
+    private static IReadOnlyList<string> KeepOrDropFor(IReadOnlyList<ReviewFinding> findings, IEnumerable<string> carried) =>
         [.. findings
             .Where(f => f.Source == FindingSource.Facts && f.Disposition != FindingDisposition.Unverified
                 && !string.IsNullOrWhiteSpace(f.Excerpt))
             .Select(f => f.Excerpt!.Trim())
+            .Concat(carried)
             .Distinct(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The open fact passages of the report of the earlier run that stand in <paramref name="champion"/>, for a run that only catches
+    /// up the style edit and checks no facts itself; passages the person never saw are left out.
+    /// </summary>
+    private static IEnumerable<string> CarriedFactPassages(ReviewPredecessor? predecessor, string champion) =>
+        predecessor is { RestyleOnly: true, Report.FactCheck: { } facts }
+            ? facts.Open
+                .Where(f => f.Kind != FactFindingKind.SourceConflict && !string.IsNullOrWhiteSpace(f.TextQuote)
+                    && (facts.State != FactCheckState.NotShown || f.FromVersion is not null)
+                    && QuoteMatcher.Locate(champion, f.TextQuote) is { Found: true, Exact: true })
+                .Select(f => f.TextQuote!.Trim())
+            : [];
 
     private static IReadOnlyList<string> NewPassagesFor(string seed, string champion) =>
         [.. ParagraphDiff.Compute(seed, champion)

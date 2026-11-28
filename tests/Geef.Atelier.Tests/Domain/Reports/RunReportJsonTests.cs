@@ -33,7 +33,7 @@ public sealed class RunReportJsonTests
         var json = RunReportJson.Serialize(report);
         var parsed = RunReportJson.TryParse(json);
 
-        Assert.Contains("\"schemaVersion\":2", json);
+        Assert.Contains("\"schemaVersion\":3", json);
         Assert.Contains("\"kind\":\"direct\"", json);
         Assert.Contains("\"mode\":\"FullText\"", json);
         Assert.Contains("\"kind\":\"AtMost\"", json);

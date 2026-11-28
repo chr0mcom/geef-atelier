@@ -2,6 +2,7 @@ using Geef.Atelier.Core.Domain;
 using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Infrastructure.Pipeline.Assembly;
 using Geef.Atelier.Infrastructure.Pipeline.Direct;
+using Geef.Atelier.Infrastructure.Pipeline.Review.Assembly;
 using Geef.Atelier.Tests.Fakes;
 using Geef.Atelier.Tests.Pipeline.Direct;
 using Geef.Atelier.Core.Configuration;
@@ -22,6 +23,7 @@ public sealed class PipelineAssemblerSelectorTests
     {
         { "direct", typeof(DirectPipelineAssembler) },
         { "direct-seeded", typeof(DirectPipelineAssembler) },
+        { "reviewed", typeof(ReviewedPipelineAssembler) },
     };
 
     [Theory]
@@ -32,6 +34,7 @@ public sealed class PipelineAssemblerSelectorTests
         {
             "direct" => (Run(), DirectPipelineHarness.DirectSnapshot),
             "direct-seeded" => (Run(seed: "draft"), DirectPipelineHarness.DirectSnapshot),
+            "reviewed" => (Run(), DirectPipelineHarness.DirectSnapshot with { TemplateName = SystemCrew.ReviewedTemplateName }),
             _ => (Run(), TestCrewSnapshots.Runnable),
         };
 
@@ -47,7 +50,8 @@ public sealed class PipelineAssemblerSelectorTests
         var selector = services.GetRequiredService<IPipelineAssemblerSelector>();
 
         Assert.IsType<DirectPipelineAssembler>(selector.Select(Run(), DirectPipelineHarness.DirectSnapshot));
-        Assert.Single(services.GetServices<IPipelineAssembler>());
+        Assert.Equal([typeof(ReviewedPipelineAssembler), typeof(DirectPipelineAssembler)],
+            services.GetServices<IPipelineAssembler>().OrderByDescending(a => a.Priority).Select(a => a.GetType()));
     }
 
     [Theory]

@@ -3,6 +3,7 @@ using Geef.Atelier.Application.Orders;
 using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.FactCheck;
 using Geef.Atelier.Core.Domain.Reports;
+using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Domain.Writing;
 using Geef.Atelier.Infrastructure.Pipeline.Direct.FactCheck;
@@ -12,8 +13,10 @@ namespace Geef.Atelier.Infrastructure.Pipeline.Direct;
 /// <summary>
 /// What the delivered round of a direct-path run adds to its report (schema 2): the writer's notes, the files the notes quote,
 /// the fact check round by round, the recalculated totals of the files and the codes of the checks without a model that failed
-/// in round 1. <see cref="Revision"/> is set only for a run that changes an earlier version of the order. Every field may be empty; an
-/// empty value never invents a check.
+/// in round 1. <see cref="Revision"/> is set only for a run that changes an earlier version of the order. A run with review rounds adds
+/// <see cref="Review"/>, the <see cref="Lineage"/> (the iterations whose version was the best one at some time, plus the delivered style
+/// iteration), the <see cref="CheckedText"/> the style edit started from and the derived length of its rubric. Every field may be empty;
+/// an empty value never invents a check.
 /// </summary>
 internal sealed record DirectRunFacts(
     WriterNotesSplit? Notes = null,
@@ -23,7 +26,11 @@ internal sealed record DirectRunFacts(
     IReadOnlyList<FactCheckRound>? FactRounds = null,
     SourceArithmeticResult? Arithmetic = null,
     IReadOnlyList<string>? FirstRoundFailedChecks = null,
-    DirectRevision? Revision = null)
+    DirectRevision? Revision = null,
+    RunReportReview? Review = null,
+    IReadOnlySet<int>? Lineage = null,
+    string? CheckedText = null,
+    DerivedLength? DerivedLength = null)
 {
     /// <summary>No facts: the report of a run without stage-3 data.</summary>
     public static DirectRunFacts None { get; } = new();
@@ -76,7 +83,7 @@ internal static class DirectReportBuilder
         DirectRunFacts? facts = null)
     {
         facts ??= DirectRunFacts.None;
-        var checks = DeterministicChecksReviewer.Evaluate(deliveredText, constraints, facts.Revision is not null);
+        var checks = FindingAcceptance.Checks(deliveredText, constraints, facts.Revision is not null, facts.DerivedLength);
         var sources = usages
             .Where(u => u.Target == OrderGroundingStep.WriterTarget)
             .OrderBy(u => u.Position)
@@ -127,7 +134,8 @@ internal static class DirectReportBuilder
             lookedUp,
             EarlierPoints(facts.Revision, writerNotes.OpenPoints, writerNotes.Assumptions),
             facts.Revision is not null,
-            EarlierNeedsCheck(facts.Revision));
+            EarlierNeedsCheck(facts.Revision),
+            facts.Review);
     }
 
     /// <summary>
@@ -228,7 +236,9 @@ internal static class DirectReportBuilder
     /// answered round are kept when their passage still stands in the delivered text word for word (whole words), source conflicts
     /// always (<see cref="FactCarryOver.Merge"/>), and passages they could not list stay counted.
     /// <see cref="FactCheckSummary.Corrected"/> are the blocking findings of the answered rounds before the delivered one whose
-    /// passage the delivered text no longer has. In a run that changes an earlier version, the open findings of that version
+    /// passage the delivered text no longer has; with a <see cref="DirectRunFacts.Lineage"/> only rounds of that lineage count, so that
+    /// a rejected version never makes a passage look corrected, and a passage the checked text still had was removed by the style
+    /// edit, not corrected. In a run that changes an earlier version, the open findings of that version
     /// (<see cref="EarlierFindings"/>) are added last the same way (<see cref="FactCarryOver.Merge"/>: source conflicts always, passages only
     /// when they stand in the delivered text), marked with their version; a finding this run reports itself is shown once, as its own. When
     /// this run's check is off or in shadow mode, the findings of the earlier version come first, so that a finding of the shadow mode never
@@ -273,10 +283,11 @@ internal static class DirectReportBuilder
 
         var corrected = delivered is null
             ? []
-            : answered.Where(r => r.Iteration < delivered.Iteration)
+            : answered.Where(r => r.Iteration < delivered.Iteration && facts.Lineage?.Contains(r.Iteration) != false)
                 .SelectMany(r => r.Open)
                 .Where(f => f.Blocking && f.Kind != FactFindingKind.SourceConflict && !string.IsNullOrWhiteSpace(f.TextQuote)
-                    && !QuoteVerifier.ContainsWholeWords(text, f.TextQuote))
+                    && !QuoteVerifier.ContainsWholeWords(text, f.TextQuote)
+                    && (facts.CheckedText is null || !QuoteVerifier.ContainsWholeWords(facts.CheckedText, f.TextQuote)))
                 .DistinctBy(f => QuoteVerifier.Normalize(f.TextQuote!).Trim().ToLowerInvariant())
                 .ToList();
 

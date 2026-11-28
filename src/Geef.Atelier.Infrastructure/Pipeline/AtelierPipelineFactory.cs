@@ -3,6 +3,7 @@ using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Crew.Profiles;
 using Geef.Atelier.Infrastructure.Configuration;
 using Geef.Sdk;
+using Geef.Sdk.Advisors;
 using Geef.Sdk.Events;
 using Geef.Sdk.Middleware;
 using Geef.Sdk.Policies;
@@ -41,6 +42,47 @@ internal static class AtelierPipelineFactory
         return builder.Build();
     }
 
+    /// <summary>
+    /// The advisor budget of a run with review rounds: far above what the rounds can ask for, so that no advisor is ever left out by it
+    /// (the SDK would skip it without a trace); the run's own call and time budget limits the work.
+    /// </summary>
+    public static AdvisorBudget ReviewedAdvisorBudget() => new()
+    {
+        MaxConsultationsPerRun = 32,
+        MaxConsultationsPerIteration = 3,
+        MaxTokensPerConsultation = 2000,
+        MaxTotalAdvisorTokens = 10_000_000,
+        MaxTotalAdvisorTime = TimeSpan.FromHours(2),
+    };
+
+    /// <summary>
+    /// Builds the pipeline of one run with review rounds: one reviewer per reviewer profile of the snapshot, the staged evaluation, the
+    /// rounds policy instead of the convergence settings, the strategy advisor before the first draft and the iteration advisor before
+    /// every execution. Best effort stays on, so that a run that does not converge still delivers through the finalizer.
+    /// </summary>
+    public static GeefPipelineRunner<FinalizedDocument> BuildReviewed(
+        CrewSnapshot snapshot,
+        IGroundingStep grounding,
+        IExecutionStep execution,
+        Func<ReviewerProfile, IReviewer?> reviewerResolver,
+        IEvaluationStrategy strategy,
+        IConvergencePolicy policy,
+        IFinalizer<FinalizedDocument> finalizer,
+        IAdvisor strategyAdvisor,
+        IAdvisor iterationAdvisor,
+        AdvisorBudget advisorBudget,
+        ILoggerFactory? loggerFactory = null,
+        IEnumerable<IGeefEventSink>? additionalSinks = null)
+    {
+        var reviewers = ResolveReviewers(snapshot.Reviewers, reviewerResolver);
+        var builder = Compose(grounding, execution, reviewers, finalizer, policy, strategy, loggerFactory, additionalSinks)
+            .AddAdvisor(strategyAdvisor, AdvisorTrigger.BeforeFirstExecution)
+            .AddAdvisor(iterationAdvisor, AdvisorTrigger.BeforeEveryExecution)
+            .UseAdvisorBudget(advisorBudget);
+        builder.EnableBestEffortOnNonConvergence();
+        return builder.Build();
+    }
+
     /// <summary>Builds the pipeline with explicitly supplied steps. Used in tests to inject stubs or fakes.</summary>
     public static GeefPipelineRunner<FinalizedDocument> BuildWithProviders(
         IGroundingStep grounding,
@@ -64,10 +106,20 @@ internal static class AtelierPipelineFactory
         ConvergencePolicyOverride? convergenceOverride,
         EvaluationStrategy evaluationStrategy,
         ILoggerFactory? loggerFactory,
+        IEnumerable<IGeefEventSink>? additionalSinks) =>
+        Compose(grounding, execution, reviewers, finalizer, ConvergencePolicyBuilder.Build(convergenceOptions.Value, convergenceOverride),
+            EvaluationStrategyMapper.Map(evaluationStrategy), loggerFactory, additionalSinks);
+
+    private static GeefPipelineBuilder<FinalizedDocument> Compose(
+        IGroundingStep grounding,
+        IExecutionStep execution,
+        IEnumerable<IReviewer> reviewers,
+        IFinalizer<FinalizedDocument> finalizer,
+        IConvergencePolicy policy,
+        IEvaluationStrategy strategy,
+        ILoggerFactory? loggerFactory,
         IEnumerable<IGeefEventSink>? additionalSinks)
     {
-        IConvergencePolicy policy = ConvergencePolicyBuilder.Build(convergenceOptions.Value, convergenceOverride);
-
         var builder = SdkGeef.CreatePipeline<FinalizedDocument>()
             .UseGrounding(grounding)
             .UseExecution(execution);
@@ -78,7 +130,7 @@ internal static class AtelierPipelineFactory
         builder = builder
             .UseFinalizer(finalizer)
             .UseConvergencePolicy(policy)
-            .UseEvaluationStrategy(EvaluationStrategyMapper.Map(evaluationStrategy))
+            .UseEvaluationStrategy(strategy)
             .UseMiddleware(new ExceptionHandlingMiddleware())
             .UseMiddleware(new TracingMiddleware());
 

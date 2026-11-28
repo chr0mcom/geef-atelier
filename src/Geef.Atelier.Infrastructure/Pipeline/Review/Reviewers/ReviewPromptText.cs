@@ -50,9 +50,13 @@ internal static partial class ReviewPromptText
     /// The block <c>&lt;length&gt;</c>: the words of <paramref name="text"/> as code counts them and, when there is one, the length
     /// asked for. A rule read from the request goes before the derived band.
     /// </summary>
-    public static string Length(string text, OrderConstraints constraints, DerivedLength? derived)
+    public static string Length(string text, OrderConstraints constraints, DerivedLength? derived) =>
+        "<length>" + LengthSentence(text, constraints, derived) + "</length>\n";
+
+    /// <summary>The words of <paramref name="text"/> and the length asked for, as in <see cref="Length"/>, without the tags.</summary>
+    public static string LengthSentence(string text, OrderConstraints constraints, DerivedLength? derived)
     {
-        var block = new StringBuilder("<length>The text has ")
+        var block = new StringBuilder("The text has ")
             .Append(Number(DraftCheckEvaluator.CountWords(text))).Append(" words");
         var asked = constraints.Length ?? derived?.Band;
         if (asked is { Unit: LengthUnit.Characters })
@@ -66,7 +70,7 @@ internal static partial class ReviewPromptText
                 block.Append(" (").Append(OneLine(derived.Assumption)).Append(')');
             block.Append('.');
         }
-        return block.Append("</length>\n").ToString();
+        return block.ToString();
     }
 
     /// <summary>The block <c>&lt;criteria&gt;</c>, each line marked as asked for or as expected of this kind of text.</summary>

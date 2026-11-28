@@ -2,10 +2,42 @@ using System.Globalization;
 using System.Text;
 using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.FactCheck;
+using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Domain.Writing;
 
 namespace Geef.Atelier.Infrastructure.Pipeline.Direct;
+
+/// <summary>
+/// What the writer of a run with review rounds gets from the rubric before the first draft: reader, purpose, the points the text will
+/// be checked against, the likely ways to fail, advice, whether a copy edit follows and, when the text has a minimum length, the
+/// length to aim for.
+/// </summary>
+internal sealed record WriterGuidance(string Reader, string Purpose, IReadOnlyList<(bool AskedFor, string Requirement)> Points,
+    IReadOnlyList<string> Risks, IReadOnlyList<string> Advice, bool CopyEditFollows, (int Count, string Unit)? Target)
+{
+    /// <summary>Share above the minimum length the writer aims for, because the copy edit shortens the text.</summary>
+    public const double TargetShare = 1.15;
+
+    /// <summary>
+    /// The guidance from <paramref name="rubric"/>. The length to aim for follows from the minimum of <paramref name="length"/> (the
+    /// rule of the request, or the derived band), raised by <see cref="TargetShare"/> and cut to its maximum.
+    /// </summary>
+    public static WriterGuidance From(ReviewRubric rubric, LengthConstraint? length, bool copyEditFollows)
+    {
+        (int, string)? target = null;
+        if (length is { Min: { } min })
+        {
+            var aim = (int)Math.Ceiling(min * TargetShare);
+            if (length.Max is { } max && aim > max)
+                aim = max;
+            target = (aim, length.Unit == LengthUnit.Characters ? "characters" : "words");
+        }
+        return new WriterGuidance(rubric.Reader, rubric.Purpose,
+            [.. rubric.Criteria.Select(c => (c.Kind == CriterionKind.Explicit, c.Requirement))],
+            rubric.Risks, rubric.Advice, copyEditFollows, target);
+    }
+}
 
 /// <summary>
 /// Prompts of the direct-path writer. The request is passed verbatim between <c>&lt;&lt;&lt;REQUEST</c> and
@@ -81,10 +113,11 @@ internal static class DirectWriterPrompts
     /// <paramref name="writerNotes"/> the prompt is the one of stage 2 and <paramref name="arithmetic"/> is not used. When the bundle
     /// holds the passages looked up on the web, <see cref="LookedUpNote"/> follows the note about the files; otherwise the prompt is unchanged.
     /// With <paramref name="revision"/> (a run that changes an earlier version) and a <paramref name="seed"/>, <see cref="RevisionInstruction"/>
-    /// takes the place of <see cref="SeedInstruction"/>; everything else stays the same.
+    /// takes the place of <see cref="SeedInstruction"/>; everything else stays the same. With <paramref name="guidance"/> (a run with
+    /// review rounds) its block stands right before the instruction to write.
     /// </summary>
     public static string FirstPass(string brief, OrderSourceBundle bundle, bool documentMode, string? seed, bool writerNotes = false,
-        IReadOnlyList<SourceArithmeticIssue>? arithmetic = null, bool revision = false)
+        IReadOnlyList<SourceArithmeticIssue>? arithmetic = null, bool revision = false, WriterGuidance? guidance = null)
     {
         var sb = new StringBuilder();
         AppendRequest(sb, brief);
@@ -109,6 +142,8 @@ internal static class DirectWriterPrompts
 
         if (writerNotes)
             AppendArithmetic(sb, arithmetic);
+        if (guidance is not null)
+            AppendGuidance(sb, guidance);
         sb.Append(documentMode ? "Write the complete text into draft.md now." : "Write the complete text now.");
         if (writerNotes)
             AppendNotesInstruction(sb, documentMode, correction: false);
@@ -150,6 +185,165 @@ internal static class DirectWriterPrompts
             AppendNotesInstruction(sb, documentMode, correction: true);
         }
         return Wrap(sb.ToString(), bundle, documentMode);
+    }
+
+    /// <summary>Head of the block of <see cref="WriterGuidance"/>.</summary>
+    public const string GuidanceLead = "What this text has to do (worked out from the request; where they differ, the request wins):";
+
+    /// <summary>Tells the writer that a copy edit follows; only when the run ends with the style edit.</summary>
+    public const string CopyEditSentence =
+        "A copy edit follows that removes filler and stock phrases and makes the text shorter. Write plainly: every sentence should carry something the reader needs.";
+
+    /// <summary>Takes the place of <see cref="CopyEditSentence"/> when no copy edit follows.</summary>
+    public const string PlainSentence = "Write plainly: every sentence should carry something the reader needs.";
+
+    /// <summary>Added to the copy-edit sentence when the text has a minimum length; <c>{0}</c> is the target, <c>{1}</c> its unit.</summary>
+    public const string TargetFormat = " Aim for about {0} {1}: reach the length with content, not with padding.";
+
+    /// <summary>Opening of the revision prompt in document mode.</summary>
+    public const string RevisionLeadDocument = "Your text is in draft.md. It was reviewed, and an editor decided what to change.";
+
+    /// <summary>Opening of the revision prompt without document mode; follows the text.</summary>
+    public const string RevisionLeadApi = "It was reviewed, and an editor decided what to change.";
+
+    /// <summary>Opening of the repair prompt in document mode.</summary>
+    public const string RepairLeadDocument =
+        "Your revision is in draft.md. It fixed some things and broke others. Repair exactly these and leave everything else of the revised text as it is:";
+
+    /// <summary>Opening of the repair prompt without document mode; follows the revision.</summary>
+    public const string RepairLeadApi =
+        "The text above is your revision. It fixed some things and broke others. Repair exactly these and leave everything else of the revised text as it is:";
+
+    /// <summary>Frames a point the writer checks first; <c>{0}</c> is what a reviewer reported, <c>{1}</c> the passage part.</summary>
+    public const string VerifyFormat =
+        "A reviewer says: {0}{1} Check this against the request and the text. If the text already does what is asked, leave the passage as it is and say so under \"open_points\". Otherwise fix it.";
+
+    /// <summary>The rules every revision and repair follows; the last sentence says where the text goes.</summary>
+    public const string RevisionRules =
+        "Rules for this revision: Make the listed changes and nothing else. Passages the plan does not touch stay as they are, word for word. You may cut where the plan asks for it. Add no fact that the request and the files do not give. The request and the files outrank the plan: if a change would break an explicit instruction of the request or needs a fact you do not have, do not make it and say so under \"open_points\".";
+
+    /// <summary>Last sentence of <see cref="RevisionRules"/> in document mode.</summary>
+    public const string RevisionOutputDocument = " Write the complete revised text back to draft.md.";
+
+    /// <summary>Last sentence of <see cref="RevisionRules"/> without document mode.</summary>
+    public const string RevisionOutputApi = " Output the complete revised text.";
+
+    /// <summary>
+    /// User prompt of a revision or, for <see cref="RevisionPlan.Repair"/>, of a targeted repair of <paramref name="baseText"/> (in
+    /// document mode it is the content of <c>draft.md</c>). <paramref name="lengthSentence"/> says how long the text is and what was
+    /// asked. The changes of the plan are listed by kind: the editor's changes with their priority, points to check first
+    /// (<see cref="PlanChangeKinds.Verify"/> framed by <see cref="VerifyFormat"/>, fact check points as they are) and the points the
+    /// code found. The request opens the prompt and the notes instruction closes it, as in a correction.
+    /// </summary>
+    public static string Revision(string brief, OrderSourceBundle bundle, RevisionPlan plan, bool documentMode, string baseText,
+        string lengthSentence, bool writerNotes = false, IReadOnlyList<SourceArithmeticIssue>? arithmetic = null)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        var sb = new StringBuilder();
+        AppendRequest(sb, brief);
+        sb.Append('\n');
+        if (!documentMode)
+            sb.Append("Your text:\n<<<TEXT\n").Append(DefuseMarker(WriterNotesFormat.Defuse(baseText), "TEXT>>>")).Append("\nTEXT>>>\n\n");
+
+        if (plan.Repair)
+        {
+            sb.Append(documentMode ? RepairLeadDocument : RepairLeadApi).Append('\n');
+            foreach (var change in plan.Changes)
+                sb.Append("- ").Append(change.Kind == PlanChangeKinds.Verify ? Verify(change) : WithPassage(change)).Append('\n');
+        }
+        else
+        {
+            sb.Append(documentMode ? RevisionLeadDocument : RevisionLeadApi).Append(' ').Append(lengthSentence).Append('\n');
+            if (!string.IsNullOrWhiteSpace(plan.Diagnosis))
+                sb.Append("\nWhat is wrong overall: ").Append(OneLine(plan.Diagnosis)).Append('\n');
+
+            var changes = plan.Changes.Where(c => c.Kind == PlanChangeKinds.Change).ToList();
+            if (changes.Count > 0)
+            {
+                sb.Append("\nChanges to make:\n");
+                for (var i = 0; i < changes.Count; i++)
+                    sb.Append(i + 1).Append(". ").Append(changes[i].Must ? "[must] " : "[should] ").Append(WithPassage(changes[i])).Append('\n');
+            }
+
+            AppendList(sb, "Check first, then decide:", plan.Changes
+                .Where(c => c.Kind is PlanChangeKinds.Verify or PlanChangeKinds.Checkpoint)
+                .Select(c => c.Kind == PlanChangeKinds.Verify ? Verify(c) : OneLine(c.Do)));
+            AppendList(sb, "Fix these as well (found by automatic checks):",
+                plan.Changes.Where(c => c.Kind == PlanChangeKinds.Fixed).Select(c => OneLine(c.Do)));
+            AppendList(sb, "Do not touch:", plan.Keep.Select(OneLine));
+            sb.Append("Length: ").Append(plan.Length switch
+            {
+                PlanLengths.Shorter => "The revised text should be shorter than it is now.",
+                PlanLengths.Longer => "The revised text may be longer than it is now.",
+                _ => "Keep about the same length.",
+            }).Append('\n');
+        }
+
+        sb.Append('\n').Append(RevisionRules).Append(documentMode ? RevisionOutputDocument : RevisionOutputApi);
+        if (writerNotes)
+        {
+            if (arithmetic is { Count: > 0 })
+                sb.Append("\n\n").Append(string.Join('\n', arithmetic.Select(ArithmeticNote)));
+            AppendNotesInstruction(sb, documentMode, correction: true);
+        }
+        return Wrap(sb.ToString(), bundle, documentMode);
+    }
+
+    private static string Verify(PlanChange change) =>
+        string.Format(CultureInfo.InvariantCulture, VerifyFormat, Sentence(OneLine(change.Do)),
+            string.IsNullOrWhiteSpace(change.Where) ? string.Empty : $" Passage: \"{Quoted(change.Where)}\".");
+
+    private static string WithPassage(PlanChange change)
+    {
+        var what = OneLine(change.Do);
+        return change.Kind is PlanChangeKinds.Fixed or PlanChangeKinds.Checkpoint || string.IsNullOrWhiteSpace(change.Where)
+            ? what
+            : $"{what} Passage: \"{Quoted(change.Where)}\"";
+    }
+
+    private static string Sentence(string text) =>
+        text.Length == 0 || text[^1] is '.' or '!' or '?' or '…' ? text : text + ".";
+
+    private static void AppendList(StringBuilder sb, string head, IEnumerable<string> lines)
+    {
+        var list = lines.Where(l => l.Length > 0).ToList();
+        if (list.Count == 0)
+            return;
+        sb.Append('\n').Append(head).Append('\n');
+        foreach (var line in list)
+            sb.Append("- ").Append(line).Append('\n');
+    }
+
+    private static void AppendGuidance(StringBuilder sb, WriterGuidance guidance)
+    {
+        var lines = new List<string>();
+        if (!string.IsNullOrWhiteSpace(guidance.Reader))
+            lines.Add("Reader: " + OneLine(guidance.Reader));
+        if (!string.IsNullOrWhiteSpace(guidance.Purpose))
+            lines.Add("Purpose: " + OneLine(guidance.Purpose));
+        if (guidance.Points.Count > 0)
+        {
+            lines.Add("It will be checked against these points:");
+            lines.AddRange(guidance.Points.Select(p => (p.AskedFor ? "- [asked for] " : "- [expected of this kind of text] ") + OneLine(p.Requirement)));
+        }
+        if (guidance.Risks.Count > 0)
+        {
+            lines.Add("Most likely ways for this text to fail:");
+            lines.AddRange(guidance.Risks.Select(r => "- " + OneLine(r)));
+        }
+        if (guidance.Advice.Count > 0)
+        {
+            lines.Add("Advice:");
+            lines.AddRange(guidance.Advice.Select(a => "- " + OneLine(a)));
+        }
+        if (lines.Count > 0)
+            lines.Insert(0, GuidanceLead);
+
+        var closing = guidance.CopyEditFollows ? CopyEditSentence : PlainSentence;
+        if (guidance.Target is { } target)
+            closing += string.Format(CultureInfo.InvariantCulture, TargetFormat, target.Count, target.Unit);
+        lines.Add(closing);
+        sb.Append('\n').Append(string.Join('\n', lines)).Append("\n\n");
     }
 
     /// <summary>Correction sentence for a passage the material does not back; <c>{0}</c> is the quote.</summary>

@@ -39,14 +39,15 @@ public sealed class DirectReportBuilderTests
         DirectReportBuilder.Build(constraints ?? OrderConstraints.None, text, [], delivered, delivered ?? 1, null, facts);
 
     [Fact]
-    public void A_new_report_is_schema_two_and_round_trips()
+    public void A_new_report_has_schema_three_and_round_trips_without_a_review_part()
     {
         var report = Build(new DirectRunFacts(Mode: FactCheckMode.Report, FactRounds: [Round(1, FactRoundStatus.Checked, FactCheckMode.Report, 1, Unbacked, Conflict)]));
 
         var parsed = RunReportJson.TryParse(RunReportJson.Serialize(report))!;
 
-        Assert.Equal(2, report.SchemaVersion);
-        Assert.Equal(2, parsed.SchemaVersion);
+        Assert.Equal(3, report.SchemaVersion);
+        Assert.Equal(3, parsed.SchemaVersion);
+        Assert.Null(parsed.Review);
         Assert.Equal(FactCheckState.OpenPoints, parsed.FactCheck!.State);
         Assert.Equal(Unbacked, Assert.Single(parsed.FactCheck.Open));
         Assert.Equal(Conflict, Assert.Single(parsed.FactCheck.SourceConflicts));

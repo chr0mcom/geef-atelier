@@ -1,6 +1,9 @@
+using System.Globalization;
 using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.FactCheck;
 using Geef.Atelier.Core.Domain.Reports;
+using Geef.Atelier.Core.Domain.Review;
+using Geef.Atelier.Core.Domain.Review.Style;
 using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Domain.Writing;
 
@@ -152,11 +155,60 @@ public static class OrderCheckLines
 
     private const string ItemSeparator = " + ";
 
+    /// <summary>Lead of the sentence about the checks of a run with review rounds; <c>{0}</c> is their number.</summary>
+    public const string ReviewChecksFormat = "The text was checked by {0} independent checks";
+    public const string ReviewChecksOne = "The text was checked by 1 independent check";
+    public const string ReviewChecksNone = "No check of the text could be carried out";
+    public const string ReviewRevisedOnce = "; it was revised once and checked again";
+    public const string ReviewRevisedFormat = "; it was revised {0} times and checked again each time";
+    public const string ReviewRevisedOnceNotRechecked = "; it was revised once";
+    public const string ReviewRevisedNotRecheckedFormat = "; it was revised {0} times";
+
+    /// <summary>The points of the standard the checked text met; <c>{0}</c> of <c>{1}</c>.</summary>
+    public const string PointsMetFormat = "{0} of {1} points were met by the checked text.";
+    public const string PointsNotJudgedFormat = " {0} could not be judged.";
+
+    /// <summary>The delivered version; <c>{0}</c> of <c>{1}</c> written versions.</summary>
+    public const string VersionDeliveredFormat = "Version {0} of {1} was delivered.";
+
+    /// <summary>For a version that only caught up the style edit; <c>{0}</c> is the version that was checked.</summary>
+    public const string CheckedInVersionFormat = "These checks were made for version {0} of your text, which this version starts from.";
+
+    /// <summary>The style edit was used; <c>{0}</c> and <c>{1}</c> are the words before and after it.</summary>
+    public const string StyleAppliedFormat =
+        "Last, the wording was edited to remove stock phrases ({0} → {1} words). The edit was compared with the checked text; the comparison found no changed fact.";
+
+    /// <summary>The style edit was used for part of the text; <c>{0}</c> and <c>{1}</c> as in <see cref="StyleAppliedFormat"/>.</summary>
+    public const string StylePartlyAppliedFormat =
+        "Last, the wording was edited to remove stock phrases ({0} → {1} words). The edit was used for part of the text only.";
+
+    public const string StyleUnchanged = "The final style edit returned the text unchanged.";
+
+    /// <summary>The style edit was not used; <c>{0}</c> is one of the fixed reasons below.</summary>
+    public const string StyleNotUsedFormat = "The final style edit was not used: {0}.";
+    public const string StyleReasonSwitchedOff = "it is switched off on this server";
+    public const string StyleReasonNotConfigured = "it is not set up on this server";
+    public const string StyleReasonCredit = "the service for it has no credit left on this server";
+    public const string StyleReasonService = "the service for it did not give a usable answer";
+    public const string StyleReasonTime = "there was no time left for it";
+    public const string StyleReasonRejected = "it changed what the text says";
+    public const string StyleReasonUnverified = "it could not be compared with the checked text";
+    public const string StyleReasonUnknown = "it could not be done";
+
+    public const string StyleRewordedOne = "The final style edit also reworded 1 passage outside your change.";
+    public const string StyleRewordedFormat = "The final style edit also reworded {0} passages outside your change.";
+    public const string ReviewNotFullyChecked = "Not all checks could be carried out for this text.";
+
+    public const string ToReviewReviewOpen = "Some points were still open after the checks, so please read the text carefully before you use it.";
+    public const string ToReviewReviewNotFullyChecked = "Not all checks could be carried out, so please read the text carefully before you use it.";
+
     /// <summary>The sentences of "What was checked" for <paramref name="report"/>; <paramref name="hasOpenPoints"/> chooses the line about what to review.</summary>
     public static OrderChecksView Build(RunReport report, bool hasOpenPoints)
     {
         ArgumentNullException.ThrowIfNull(report);
         var checkedLines = new List<string>();
+        if (report.Review is { } review)
+            checkedLines.AddRange(Rounds(review));
         checkedLines.AddRange(Automatic(report.Checks, report.Revision));
         checkedLines.Add(Facts(report));
         if (report.SourceArithmetic is { } totals && Totals(totals) is { } totalsLine)
@@ -164,9 +216,93 @@ public static class OrderCheckLines
         if (ComparedFiles(report))
             checkedLines.Add(Contradictions);
 
-        var toReview = hasOpenPoints ? ToReviewOpenPoints : FactsFullyChecked(report) ? ToReviewNothing : ToReviewFactsNotFullyChecked;
+        if (report.Review is { } rounds)
+            checkedLines.AddRange(StyleEdit(rounds));
+
+        var toReview = hasOpenPoints ? ToReviewOpenPoints
+            : report.Review is { Open.Count: > 0 } ? ToReviewReviewOpen
+            : report.Review is { FullyChecked: false } ? ToReviewReviewNotFullyChecked
+            : FactsFullyChecked(report) ? ToReviewNothing
+            : ToReviewFactsNotFullyChecked;
         return new OrderChecksView(checkedLines, Changed(report), toReview, Limits);
     }
+
+    /// <summary>
+    /// The sentences about the review rounds. Nothing is claimed beyond what was checked: revisions that left the text as it was or
+    /// could not be written are not counted as revisions, and "checked again" is said only when every revision was checked again.
+    /// </summary>
+    private static IEnumerable<string> Rounds(RunReportReview review)
+    {
+        var checkRounds = review.Rounds.Where(r => r.Kind != RoundKind.StylePass).ToList();
+        var checks = checkRounds.SelectMany(r => r.Reviewers).Where(r => r.State == AnsweredState)
+            .Select(r => r.Name).Distinct(StringComparer.Ordinal).Count();
+        var revisions = checkRounds
+            .Where(r => r.Kind is RoundKind.Revision or RoundKind.Repair
+                && r.Decision is IterationDecisionCodes.Accepted or IterationDecisionCodes.Rejected or IterationDecisionCodes.Repair
+                    or IterationDecisionCodes.Unconfirmed)
+            .ToList();
+        var rechecked = revisions.All(r => r.Decision != IterationDecisionCodes.Unconfirmed);
+
+        var lead = checks switch
+        {
+            0 => ReviewChecksNone,
+            1 => ReviewChecksOne,
+            _ => string.Format(CultureInfo.InvariantCulture, ReviewChecksFormat, checks),
+        };
+        var revised = checks == 0 ? string.Empty : revisions.Count switch
+        {
+            0 => string.Empty,
+            1 => rechecked ? ReviewRevisedOnce : ReviewRevisedOnceNotRechecked,
+            var n => string.Format(CultureInfo.InvariantCulture, rechecked ? ReviewRevisedFormat : ReviewRevisedNotRecheckedFormat, n),
+        };
+        yield return lead + revised + AutomaticEnd;
+
+        if (review.Rubric is { Criteria.Count: > 0 } rubric)
+        {
+            var met = rubric.Criteria.Count(c => c.Verdict is CriterionVerdictValues.Met or CriterionVerdictValues.MetBeforeEdit);
+            var notJudged = rubric.Criteria.Count(c => c.Verdict == CriterionVerdictValues.NotJudged);
+            yield return string.Format(CultureInfo.InvariantCulture, PointsMetFormat, met, rubric.Criteria.Count)
+                + (notJudged > 0 ? string.Format(CultureInfo.InvariantCulture, PointsNotJudgedFormat, notJudged) : string.Empty);
+        }
+
+        if (review.VersionsWritten > 0)
+            yield return string.Format(CultureInfo.InvariantCulture, VersionDeliveredFormat, review.DeliveredVersion, review.VersionsWritten);
+        if (review.CheckedInVersion is { } version)
+            yield return string.Format(CultureInfo.InvariantCulture, CheckedInVersionFormat, version);
+        if (!review.FullyChecked)
+            yield return ReviewNotFullyChecked;
+    }
+
+    private static IEnumerable<string> StyleEdit(RunReportReview review)
+    {
+        var style = review.Style;
+        yield return style.State switch
+        {
+            StylePassState.Applied => string.Format(CultureInfo.InvariantCulture, StyleAppliedFormat, style.WordsBefore, style.WordsAfter),
+            StylePassState.PartlyApplied => string.Format(CultureInfo.InvariantCulture, StylePartlyAppliedFormat, style.WordsBefore, style.WordsAfter),
+            StylePassState.AppliedNoChange => StyleUnchanged,
+            _ => string.Format(CultureInfo.InvariantCulture, StyleNotUsedFormat, style.Reason switch
+            {
+                StylePassReasons.SwitchedOff => StyleReasonSwitchedOff,
+                StylePassReasons.NotConfigured => StyleReasonNotConfigured,
+                StylePassReasons.Credit => StyleReasonCredit,
+                StylePassReasons.Service => StyleReasonService,
+                StylePassReasons.Time => StyleReasonTime,
+                StylePassReasons.Rejected => StyleReasonRejected,
+                StylePassReasons.Unverified => StyleReasonUnverified,
+                _ => StyleReasonUnknown,
+            }),
+        };
+        if (style.RewordedOutsideChange > 0)
+        {
+            yield return style.RewordedOutsideChange == 1
+                ? StyleRewordedOne
+                : string.Format(CultureInfo.InvariantCulture, StyleRewordedFormat, style.RewordedOutsideChange);
+        }
+    }
+
+    /// <summary>State of a reviewer of the report that answered.</summary>
+    private const string AnsweredState = "answered";
 
     /// <summary>
     /// One sentence per total in the files that looks wrong, asking to check it (at most the listed ones, then one sentence for the rest), and per

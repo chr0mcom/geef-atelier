@@ -12,8 +12,9 @@ using Microsoft.Extensions.Logging;
 namespace Geef.Atelier.Infrastructure.Pipeline.Review.Advisors;
 
 /// <summary>
-/// Advisor before the first draft: works out the rubric and stores it in the ledger, the substitute rubric when it fails. Never
-/// throws except for the cancellation of the run.
+/// Advisor before the first draft: works out the rubric and stores it in the ledger, the substitute rubric when it fails. In a run
+/// that only catches up the style edit it takes the rubric of the earlier report without a call. Never throws except for the
+/// cancellation of the run.
 /// </summary>
 internal sealed class StrategyAdvisor(
     RoleProfile profile,
@@ -37,6 +38,17 @@ internal sealed class StrategyAdvisor(
         try
         {
             change = context.TryGet(AtelierContextKeys.RevisionHint, out var hint) && !string.IsNullOrWhiteSpace(hint) ? hint : null;
+            if (ledger.Predecessor is { RestyleOnly: true } earlier)
+            {
+                ledger.SetRubric(RubricRules.FromReport(earlier.Report?.Review?.Rubric));
+                return new AdvisorResponse
+                {
+                    AdviceText = string.Empty,
+                    Confidence = AdvisorConfidence.Medium,
+                    Outcome = AdvisorOutcome.Success,
+                };
+            }
+
             var iteration = context.TryGet(GeefKeys.CurrentIteration, out var current) && current > 0 ? current : 1;
             var material = context.GetRequired(AtelierContextKeys.FactMaterial);
             var constraints = context.TryGet(AtelierContextKeys.OrderConstraints, out var c) && c is not null ? c : OrderConstraints.None;

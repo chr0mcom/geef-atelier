@@ -50,6 +50,10 @@ internal sealed record DeliveredText(string Text, int Iteration, StylePassState 
 /// <summary>
 /// The earlier version a run starts from, if any: its <see cref="Version"/> in the order and its report.
 /// <see cref="StyleDelivered"/> says that its style edit was applied in full, in part or without change;
-/// <see cref="RestyleOnly"/> that only the style edit is caught up, so no reviewer of a check round runs.
+/// <see cref="RestyleOnly"/> that only the style edit is caught up, so no reviewer of a check round runs. For such a run
+/// <see cref="Converged"/> says that the earlier run passed all checks, <see cref="Text"/> is its delivered text,
+/// <see cref="Revision"/> that it changed a version before it and <see cref="ChangedText"/> the text of that version;
+/// <see cref="StyleDelivered"/> then refers to that version, whose text the caught-up one builds on.
 /// </summary>
-internal sealed record ReviewPredecessor(int? Version, RunReport? Report, bool StyleDelivered, bool RestyleOnly);
+internal sealed record ReviewPredecessor(int? Version, RunReport? Report, bool StyleDelivered, bool RestyleOnly,
+    bool Converged = false, string? Text = null, bool Revision = false, string? ChangedText = null);

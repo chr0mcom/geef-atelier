@@ -48,6 +48,8 @@ internal sealed class ReviewLedger(
     private int _modelCalls;
     private long _inputChars;
     private long? _styleStarted;
+    private string? _styleUnavailable;
+    private bool _revisionsEnded;
 
     /// <summary>Id of the run.</summary>
     public Guid RunId => runId;
@@ -75,6 +77,53 @@ internal sealed class ReviewLedger(
 
     /// <summary>True when only the style edit is caught up (<see cref="ReviewPredecessor.RestyleOnly"/>).</summary>
     public bool RestyleOnly => Predecessor?.RestyleOnly ?? false;
+
+    /// <summary>
+    /// <c>null</c> when the run ends with the style edit, otherwise why it does not
+    /// (<see cref="Core.Domain.Review.Style.StylePassReasons.SwitchedOff"/> or <c>NotConfigured</c>); read once at the start of the run.
+    /// </summary>
+    public string? StyleUnavailable { get { lock (_sync) return _styleUnavailable; } }
+
+    /// <summary>Sets <see cref="StyleUnavailable"/>.</summary>
+    public void SetStyleAvailability(string? reason)
+    {
+        lock (_sync)
+            _styleUnavailable = reason;
+    }
+
+    /// <summary>
+    /// Ends the revision loop for <paramref name="reason"/> because no further revision is planned (the editor found nothing to
+    /// change): notes alone no longer lead to another round.
+    /// </summary>
+    public void EndRevisions(ReviewStopReason reason)
+    {
+        lock (_sync)
+        {
+            _revisionsEnded = true;
+            _stop ??= reason;
+        }
+    }
+
+    /// <summary>
+    /// Marks <paramref name="iteration"/> as a round without a revision: its text is the base text, no writer was called and no
+    /// version counts. It is closed like a round that left the text unchanged, without a recheck.
+    /// </summary>
+    public void MarkWithoutRevision(int iteration)
+    {
+        lock (_sync)
+        {
+            var entry = Required(iteration);
+            entry.WithoutRevision = true;
+            entry.Text = entry.BaseText ?? string.Empty;
+        }
+    }
+
+    /// <summary>True when <paramref name="iteration"/> is a round without a revision (<see cref="MarkWithoutRevision"/>).</summary>
+    public bool IsWithoutRevision(int iteration)
+    {
+        lock (_sync)
+            return _rounds.TryGetValue(iteration, out var entry) && entry.WithoutRevision;
+    }
 
     /// <summary>Every iteration begun so far, in order.</summary>
     public IReadOnlyList<ReviewRoundRecord> Rounds { get { lock (_sync) return _rounds.Values.Select(Snapshot).ToList(); } }
@@ -253,10 +302,11 @@ internal sealed class ReviewLedger(
         lock (_sync)
         {
             var round = Required(iteration);
-            if (round.RevisionFailed)
+            if (round.RevisionFailed || round.WithoutRevision)
             {
                 round.DecisionCode = IterationDecisionCodes.Unchanged;
-                _last = RoundDecision.Unchanged;
+                if (round.RevisionFailed)
+                    _last = RoundDecision.Unchanged;
                 _writingBase = _champion;
                 return;
             }
@@ -408,7 +458,7 @@ internal sealed class ReviewLedger(
                 OpenBlocking: open.Any(f => f.Disposition == FindingDisposition.Blocking
                     && (status is null || status.GetValueOrDefault(f.Id) is FindingStatus.Open or FindingStatus.StillThere)),
                 UntriedCheckPoints: open.Any(f => f.CheckPoint && !f.SentToWriter && !_sentFingerprints.Contains(f.Fingerprint)),
-                HintsWorthARound: open.Any(f => f.Disposition == FindingDisposition.Hint && f.Impact >= FindingImpact.Medium),
+                HintsWorthARound: !_revisionsEnded && open.Any(f => f.Disposition == FindingDisposition.Hint && f.Impact >= FindingImpact.Medium),
                 RevisionFailed: _rounds.Values.Any(r => r.RevisionFailed),
                 _modelCalls, _inputChars, elapsed, styleState, stylePassEnabled, ChampionTextUnlocked.Length);
         }
@@ -628,5 +678,6 @@ internal sealed class ReviewLedger(
         public RecheckResult? Recheck { get; set; }
         public string? DecisionCode { get; set; }
         public bool RevisionFailed { get; set; }
+        public bool WithoutRevision { get; set; }
     }
 }

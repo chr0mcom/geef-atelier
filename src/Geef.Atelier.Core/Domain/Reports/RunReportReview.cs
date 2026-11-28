@@ -2,16 +2,24 @@ using Geef.Atelier.Core.Domain.Review;
 
 namespace Geef.Atelier.Core.Domain.Reports;
 
-/// <summary>The part of a run report about the review rounds and the final style edit.</summary>
+/// <summary>
+/// The part of a run report about the review rounds and the final style edit. <see cref="CheckedInVersion"/> is set for a run that only
+/// caught up the style edit: the checks and rounds are those made for that version of the order. <see cref="NotResolvedMore"/> and
+/// <see cref="NotFollowedMore"/> count the points left out of the lists by their limits.
+/// </summary>
 public sealed record RunReportReview(ReportRubric? Rubric, IReadOnlyList<ReportRound> Rounds, int VersionsWritten,
     int DeliveredVersion, ReviewStopReason Stop, bool FullyChecked, IReadOnlyList<ReportPoint> Open,
     IReadOnlyList<ReportPoint> NotResolved, IReadOnlyList<ReportNotFollowed> NotFollowed, ReportStyle Style,
-    int ModelCalls, long InputChars, IReadOnlyDictionary<string, string> PromptVersions, int? CheckedInVersion = null);
+    int ModelCalls, long InputChars, IReadOnlyDictionary<string, string> PromptVersions, int? CheckedInVersion = null,
+    int NotResolvedMore = 0, int NotFollowedMore = 0);
 
-/// <summary>The rubric as the report shows it.</summary>
+/// <summary>
+/// The rubric as the report shows it. <see cref="LektoratTextsorte"/>, <see cref="StructureFixed"/> and <see cref="Length"/> are kept so
+/// that a run that only catches up the style edit can give it the same conditions.
+/// </summary>
 public sealed record ReportRubric(string TextType, string Reader, string Purpose, RubricOrigin Origin,
     IReadOnlyList<ReportCriterion> Criteria, IReadOnlyList<string> Risks, IReadOnlyList<string> Advice,
-    string? LengthAssumption, int Dropped);
+    string? LengthAssumption, int Dropped, string? LektoratTextsorte = null, bool StructureFixed = false, DerivedLength? Length = null);
 
 /// <summary>A criterion with its verdict (<see cref="CriterionVerdictValues"/>).</summary>
 public sealed record ReportCriterion(string Id, CriterionKind Kind, string Requirement, string? Quote, bool Downgraded,

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.FactCheck;
+using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Domain.Writing;
 
@@ -41,7 +42,7 @@ public sealed record RunReportCorrection(string Code, string? QuoteBefore);
 /// rules read from the first request were only notes. <see cref="EarlierNeedsCheck"/> says that the version this run changed was shown as
 /// "Ready – please check" and its checks could not be taken over (it had no readable report), or that its report says so of the version
 /// before it: nothing of it was checked again, so this version is shown the same way (<see cref="Orders.OrderStateResolver"/>).
-/// <see cref="Review"/> is set only for runs with review rounds.
+/// <see cref="Review"/> is set only for runs with review rounds (schema 3).
 /// </summary>
 public sealed record RunReport(
     int SchemaVersion,
@@ -67,7 +68,7 @@ public sealed record RunReport(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool EarlierNeedsCheck = false,
     RunReportReview? Review = null)
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
     public const string DirectKind = "direct";
 
     /// <summary>Checks of the delivered text that did not pass.</summary>
@@ -132,6 +133,32 @@ public static class RunReportJson
                 : WriterNotes.Empty,
             SourceQuotes = report.SourceQuotes ?? [],
             Corrections = report.Corrections ?? [],
+            Review = report.Review is { } review ? Normalized(review) : null,
         };
     }
+
+    private static RunReportReview Normalized(RunReportReview review) => review with
+    {
+        Rubric = review.Rubric is { } rubric
+            ? rubric with { Criteria = rubric.Criteria ?? [], Risks = rubric.Risks ?? [], Advice = rubric.Advice ?? [] }
+            : null,
+        Rounds = (review.Rounds ?? [])
+            .Select(r => r with { Reviewers = r.Reviewers ?? [], Reasons = r.Reasons ?? [], Changes = r.Changes ?? [] })
+            .ToList(),
+        Open = review.Open ?? [],
+        NotResolved = review.NotResolved ?? [],
+        NotFollowed = review.NotFollowed ?? [],
+        Style = review.Style is { } style
+            ? style with
+            {
+                Model = style.Model ?? string.Empty,
+                Auflagen = style.Auflagen ?? [],
+                Violations = style.Violations ?? [],
+                Removed = style.Removed ?? [],
+                FactsRemovedByEdit = style.FactsRemovedByEdit ?? [],
+                NotesAboutRemovedText = style.NotesAboutRemovedText ?? [],
+            }
+            : new ReportStyle(StylePassState.NotApplied, null, string.Empty, null, null, 0, 0, 0, 0, 0, 0, 0, null, [], [], [], [], []),
+        PromptVersions = review.PromptVersions ?? new Dictionary<string, string>(),
+    };
 }

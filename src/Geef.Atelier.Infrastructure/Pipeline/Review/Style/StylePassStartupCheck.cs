@@ -1,6 +1,7 @@
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Providers;
 using Geef.Atelier.Core.Domain.Review.Style;
+using Geef.Atelier.Core.Domain.Warnings;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -32,9 +33,16 @@ internal sealed class StylePassStartupCheck(
                 $"{StylePassOptions.SectionName}:{nameof(StylePassOptions.ReasoningEffort)} must be a reasoning effort such as 'high'; " +
                 "it must not be empty or 'max'.");
 
-        if (availability.UnavailableReason == StylePassReasons.NotConfigured)
-            logger.LogWarning("The final style edit is switched on but not set up: {Variable} is not set, so runs end without it.",
-                KeyVariable);
+        try
+        {
+            if (availability.UnavailableReason == StylePassReasons.NotConfigured)
+                logger.LogWarning("The final style edit is switched on but not set up: {Variable} is not set, so runs end without it.",
+                    KeyVariable);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("Whether the final style edit is set up could not be checked at start: {Error}", ex.ToRedactedLogText());
+        }
 
         return Task.CompletedTask;
     }

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.FactCheck;
+using Geef.Atelier.Core.Domain.Reports;
 using Geef.Atelier.Core.Domain.Writing;
 
 namespace Geef.Atelier.Core.Domain.Review;
@@ -164,6 +165,25 @@ public static partial class RubricRules
             ? []
             : [ChangeCriterion(revisionHint) with { Id = "C1" }, KeepRestCriterion() with { Id = "C2" }];
         return new ReviewRubric(string.Empty, null, string.Empty, string.Empty, criteria, false, null, [], [], RubricOrigin.Fallback);
+    }
+
+    /// <summary>
+    /// The rubric of a report, for a run that only catches up the style edit and therefore works out none of its own: the edit gets
+    /// the same text kind, structure and length, and the comparison the same points asked for. Without a rubric in the report it is
+    /// <see cref="Fallback"/> without a change.
+    /// </summary>
+    public static ReviewRubric FromReport(ReportRubric? report)
+    {
+        if (report is null)
+            return Fallback(null);
+        var criteria = (report.Criteria ?? [])
+            .Select(c => new ReviewCriterion(c.Id, c.Kind, c.Requirement, c.Quote,
+                c.Quote is null && c.Requirement == KeepRestRequirement ? CriterionSources.Code : CriterionSources.Advisor, c.Downgraded,
+                Forbids: c.Requirement == KeepRestRequirement))
+            .ToList();
+        return new ReviewRubric(report.TextType ?? string.Empty, report.LektoratTextsorte, report.Reader ?? string.Empty,
+            report.Purpose ?? string.Empty, criteria, report.StructureFixed, report.Length, report.Risks ?? [], report.Advice ?? [],
+            report.Origin, report.Dropped);
     }
 
     /// <summary>True for the criterion the code sets so that a change run keeps everything else; it is judged by comparing the versions.</summary>
