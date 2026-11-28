@@ -141,7 +141,14 @@ public sealed record StyleViolation(string Category, string? Original, string? F
 public sealed record StyleAnswer(bool Parseable, string? Classification, string? Text);
 
 /// <summary>A section of the original and what the style edit made of it; <see cref="Index"/> counts the sections of the text from 0.</summary>
-public sealed record StyleSection(int Index, string Original, string Edited);
+public sealed record StyleSection(int Index, string Original, string Edited)
+{
+    /// <summary>
+    /// All sections of the same edit, set by <see cref="StyleSplitter.Sections"/>, so that the checks see what another section keeps;
+    /// <c>null</c> for a section looked at on its own.
+    /// </summary>
+    internal IReadOnlyList<StyleSection>? Document { get; init; }
+}
 
 /// <summary>A difference the fidelity comparison reports.</summary>
 public sealed record FidelityDifference(

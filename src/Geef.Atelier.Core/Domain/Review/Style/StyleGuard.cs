@@ -45,7 +45,11 @@ public static partial class StyleGuard
     [GeneratedRegex(@"^\s*Einordnung:|^\s*Befund:\s*$|Diese Auflagen gelten zusätzlich|[‹]/?(?:textsorte|text|befund|auflagen)\s*/?>", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeoutMilliseconds)]
     private static partial Regex PromptRemainPattern();
 
-    /// <summary>The violations of one section.</summary>
+    /// <summary>
+    /// The violations of one section. Something the section no longer states is no violation when another section of the same edit
+    /// (<see cref="StyleSplitter.Sections"/>) states it before and after the edit: it was a repetition, and the delivered text keeps it
+    /// whether that other section is used or reverted.
+    /// </summary>
     public static IReadOnlyList<StyleViolation> Compare(StyleSection section, StyleConstraints constraints, StylePassOptions options)
     {
         ArgumentNullException.ThrowIfNull(section);
@@ -57,6 +61,17 @@ public static partial class StyleGuard
             return violations;
 
         var (original, edited) = (section.Original, section.Edited);
+        var others = section.Document?.Where(s => s.Index != section.Index).ToList() ?? [];
+        Func<string, bool> Kept(Func<string, IEnumerable<string>> read)
+        {
+            var kept = new Lazy<HashSet<string>>(() =>
+                others.SelectMany(s => read(s.Original).Intersect(read(s.Edited), StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal));
+            return key => kept.Value.Contains(key);
+        }
+        var comparable = new Lazy<List<(string Original, string Edited)>>(() =>
+            [.. others.Select(s => (Comparable(s.Original), Comparable(s.Edited)))]);
+        bool QuotationKept(string inner) => comparable.Value.Any(s =>
+            s.Original.Contains(inner, StringComparison.OrdinalIgnoreCase) && s.Edited.Contains(inner, StringComparison.OrdinalIgnoreCase));
         void Add(string category, string? before, string? after)
         {
             if (violations.Count(v => v.Category == category) < MaxViolationsPerCategory)
@@ -65,14 +80,15 @@ public static partial class StyleGuard
 
         CompareFacts(NumberFacts.Figures(BodyForFigures(original)), NumberFacts.Figures(BodyForFigures(edited)),
             NumberFacts.Figures(HeadingsForFigures(original)), NumberFacts.Figures(HeadingsForFigures(edited)),
-            StyleViolationCategories.Number, Add);
+            Kept(t => NumberFacts.Figures(BodyForFigures(t)).Select(f => f.Key)), StyleViolationCategories.Number, Add);
         CompareFacts(NumberFacts.CalendarWords(WithoutAddresses(original)), NumberFacts.CalendarWords(WithoutAddresses(edited)), [], [],
-            StyleViolationCategories.DateWord, Add);
-        CompareSets(Links(original), Links(edited), StyleViolationCategories.Link, Add);
-        CompareSets(Matches(EmailPattern(), original), Matches(EmailPattern(), edited), StyleViolationCategories.Email, Add);
-        CompareSets(Placeholders(original), Placeholders(edited), StyleViolationCategories.Placeholder, Add);
-        CompareCode(original, edited, Add);
-        CompareQuotations(original, edited, options, Add);
+            Kept(t => NumberFacts.CalendarWords(WithoutAddresses(t)).Select(f => f.Key)), StyleViolationCategories.DateWord, Add);
+        CompareSets(Links(original), Links(edited), Kept(Links), StyleViolationCategories.Link, Add);
+        CompareSets(Matches(EmailPattern(), original), Matches(EmailPattern(), edited), Kept(t => Matches(EmailPattern(), t)),
+            StyleViolationCategories.Email, Add);
+        CompareSets(Placeholders(original), Placeholders(edited), Kept(Placeholders), StyleViolationCategories.Placeholder, Add);
+        CompareCode(original, edited, Kept(MarkdownBlocks.CodeBlocks), others, Add);
+        CompareQuotations(original, edited, QuotationKept, options, Add);
 
         if (constraints.StructureFixed)
         {
@@ -94,7 +110,8 @@ public static partial class StyleGuard
 
         foreach (var term in constraints.RequiredTerms)
         {
-            if (ContainsTerm(original, term) && !ContainsTerm(edited, term))
+            if (ContainsTerm(original, term) && !ContainsTerm(edited, term)
+                && !others.Any(s => ContainsTerm(s.Original, term) && ContainsTerm(s.Edited, term)))
                 Add(StyleViolationCategories.RequiredTerm, term, null);
         }
 
@@ -213,20 +230,24 @@ public static partial class StyleGuard
     private static string WithoutAddresses(string text) => EmailPattern().Replace(UrlPattern().Replace(text, " "), " ");
 
     private static void CompareFacts(IReadOnlyList<TextFact> original, IReadOnlyList<TextFact> edited,
-        IReadOnlyList<TextFact> originalHeadings, IReadOnlyList<TextFact> editedHeadings, string category,
-        Action<string, string?, string?> add)
+        IReadOnlyList<TextFact> originalHeadings, IReadOnlyList<TextFact> editedHeadings, Func<string, bool> keptElsewhere,
+        string category, Action<string, string?, string?> add)
     {
         var there = edited.Concat(editedHeadings).Select(f => f.Key).ToHashSet(StringComparer.Ordinal);
         foreach (var fact in original.Where(f => f.Required && !there.Contains(f.Key)).DistinctBy(f => f.Key))
-            add(category, fact.Display, null);
+        {
+            if (!keptElsewhere(fact.Key))
+                add(category, fact.Display, null);
+        }
         var known = original.Concat(originalHeadings).Select(f => f.Key).ToHashSet(StringComparer.Ordinal);
         foreach (var fact in edited.Where(f => f.Required && !known.Contains(f.Key)).DistinctBy(f => f.Key))
             add(category, null, fact.Display);
     }
 
-    private static void CompareSets(HashSet<string> original, HashSet<string> edited, string category, Action<string, string?, string?> add)
+    private static void CompareSets(HashSet<string> original, HashSet<string> edited, Func<string, bool> keptElsewhere, string category,
+        Action<string, string?, string?> add)
     {
-        foreach (var lost in original.Except(edited))
+        foreach (var lost in original.Except(edited).Where(l => !keptElsewhere(l)))
             add(category, lost, null);
         foreach (var added in edited.Except(original))
             add(category, null, added);
@@ -269,11 +290,12 @@ public static partial class StyleGuard
         return found;
     }
 
-    private static void CompareCode(string original, string edited, Action<string, string?, string?> add)
+    private static void CompareCode(string original, string edited, Func<string, bool> keptElsewhere, List<StyleSection> others,
+        Action<string, string?, string?> add)
     {
         var blocksBefore = MarkdownBlocks.CodeBlocks(original).ToHashSet(StringComparer.Ordinal);
         var blocksAfter = MarkdownBlocks.CodeBlocks(edited).ToHashSet(StringComparer.Ordinal);
-        CompareSets(blocksBefore, blocksAfter, StyleViolationCategories.Code, add);
+        CompareSets(blocksBefore, blocksAfter, keptElsewhere, StyleViolationCategories.Code, add);
 
         var inlineBefore = InlineCode(original);
         var inlineAfter = InlineCode(edited);
@@ -281,7 +303,8 @@ public static partial class StyleGuard
             add(StyleViolationCategories.Code, null, added);
         foreach (var lost in inlineBefore.Except(inlineAfter))
         {
-            if (!edited.Contains(lost, StringComparison.Ordinal))
+            if (!edited.Contains(lost, StringComparison.Ordinal)
+                && !others.Any(s => s.Original.Contains(lost, StringComparison.Ordinal) && s.Edited.Contains(lost, StringComparison.Ordinal)))
                 add(StyleViolationCategories.Code, lost, null);
         }
     }
@@ -289,19 +312,20 @@ public static partial class StyleGuard
     private static HashSet<string> InlineCode(string text) =>
         [.. InlineCodePattern().Matches(MarkdownBlocks.WithoutCodeBlocks(text)).Select(m => m.Groups[2].Value.Trim()).Where(c => c.Length > 0)];
 
-    private static void CompareQuotations(string original, string edited, StylePassOptions options, Action<string, string?, string?> add)
+    private static void CompareQuotations(string original, string edited, Func<string, bool> keptElsewhere, StylePassOptions options,
+        Action<string, string?, string?> add)
     {
         string? result = null;
         foreach (var quotation in Quotations.Of(original))
         {
-            var words = quotation.Inner.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Count(w => w.Any(char.IsLetterOrDigit));
+            var words = quotation.Inner.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Count(w => w.Any(char.IsLetter));
             if (!quotation.Block && words < options.QuotationMinWords && !quotation.SpeechIntroduced)
                 continue;
             var inner = Comparable(quotation.Inner);
             if (inner.Length == 0)
                 continue;
             result ??= Comparable(edited);
-            if (!result.Contains(inner, StringComparison.OrdinalIgnoreCase))
+            if (!result.Contains(inner, StringComparison.OrdinalIgnoreCase) && !keptElsewhere(inner))
                 add(StyleViolationCategories.Quotation, quotation.Inner, null);
         }
     }

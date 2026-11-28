@@ -83,6 +83,9 @@ internal static partial class NumberFacts
     [GeneratedRegex(@"\d+(?:[.,]\d+)*", Options, TimeoutMilliseconds)]
     private static partial Regex Digits();
 
+    [GeneratedRegex(@"(?<!\p{L})(?:beide|beides|beiden|beider|beidem|both)(?!\p{L})", Options, TimeoutMilliseconds)]
+    private static partial Regex BothWord();
+
     [GeneratedRegex(@"(?<![\p{L}\p{N}])(null|eins|zweier|zweien|zwei|zwo|dreier|dreien|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?=$|[^\p{L}\p{N}]|-?(?:jährig|stündig|tägig|wöchig|monatig|minütig|köpfig|seitig|stufig|teilig|spurig|fach|mal(?!\p{L})))", Options, TimeoutMilliseconds)]
     private static partial Regex NumberWord();
 
@@ -111,6 +114,8 @@ internal static partial class NumberFacts
             facts.Add(Value(OrdinalStems[match.Groups[1].Value], Context(rest, match), match.Groups[2].Success));
         foreach (Match match in EnglishOrdinalWord().Matches(rest))
             facts.Add(Value(EnglishOrdinals[match.Groups[1].Value], Context(rest, match), match.Groups[2].Success));
+        foreach (Match match in BothWord().Matches(rest))
+            facts.Add(Value(2, Context(rest, match), false));
         foreach (Match match in NumberWord().Matches(rest))
         {
             var word = match.Value;

@@ -154,6 +154,8 @@ internal sealed partial class StrippedText
         for (var i = 0; i < lines.Count; i++)
         {
             var (_, content, end) = lines[i];
+            if (content >= end || !char.IsAsciiDigit(text[content]))
+                continue;
             var match = NumberedPrefix().Match(text.Substring(content, Math.Min(end - content, 120)));
             if (match.Success)
                 numbered.Add((i, int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), content, match.Length));

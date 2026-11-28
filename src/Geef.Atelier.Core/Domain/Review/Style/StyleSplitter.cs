@@ -99,7 +99,9 @@ public static class StyleSplitter
                 sections.Add(new StyleSection(sections.Count, originalParts[part], editedParts[part]));
             }
         }
-        return sections;
+        var document = new List<StyleSection>(sections.Count);
+        document.AddRange(sections.Select(s => s with { Document = document }));
+        return document;
     }
 
     /// <summary>Time limit of one call for a piece of <paramref name="chars"/> characters.</summary>

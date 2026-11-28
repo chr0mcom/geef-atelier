@@ -71,7 +71,7 @@ public static class FidelityFindingFilter
                 {
                     var after = Find(sections, difference.Part, difference.EditedQuote, s => s.Edited);
                     var item = difference.NewItem?.Trim();
-                    if (after is null || string.IsNullOrEmpty(item) || QuoteMatcher.Locate(original, item).Found)
+                    if (after is null || string.IsNullOrEmpty(item) || QuoteMatcher.Locate(original, item) is { Found: true, Exact: true })
                     {
                         dropped++;
                         break;
