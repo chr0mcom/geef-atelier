@@ -62,7 +62,10 @@ public interface IRunService
     /// version. Returns the ID of the newly created run.
     /// Throws <see cref="InvalidOperationException"/> if the parent run does not exist,
     /// does not belong to <paramref name="requestingUsername"/> (when non-null),
-    /// or is not in a resumable state (Aborted or Failed).
+    /// or is not in a resumable state (Aborted or Failed). One further state is resumable with <see cref="ResumeOptions.UseSeedDraft"/>:
+    /// a run that only misses its final style edit (<see cref="ResumeRules.MissesOnlyTheStyleEdit"/>), also a completed one or a change of
+    /// an earlier version. Its new version takes over its text word for word, asks for no change and only does the style edit; it is
+    /// refused (<see cref="Orders.RevisionLines.StyleCatchUpLaterVersion"/>) when a later version of the order has a text.
     /// Throws <see cref="RunNotResumableException"/> (with a message for the user) when the parent run has no usable
     /// crew snapshot, for example because its attachments could not be prepared; no new run is created then.
     /// A parent run that changed an earlier version of its order (<see cref="RunEntity.RevisionHint"/> set) is resumed as a change

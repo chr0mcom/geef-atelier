@@ -51,6 +51,12 @@ public static class RevisionLines
     /// </summary>
     public const string ResumeLaterVersion = "A later version of this order already has a text, so this older change is not made again. To change the text, use “Change something” on the order page.";
 
+    /// <summary>
+    /// Refusal of "Resume" that would only catch up the final style edit of a version while a later version with a text is shown: the new
+    /// version would replace that later text.
+    /// </summary>
+    public const string StyleCatchUpLaterVersion = "A later version of this order already has a text, so the final style edit of this version is not made again. To change the text, use “Change something” on the order page.";
+
     /// <summary>Shown with the earlier version while the new one is written: <c>{0}</c> is the shown version.</summary>
     public const string StillWritingFormat = "A new version is being written. Version {0} stays here until it is ready.";
 

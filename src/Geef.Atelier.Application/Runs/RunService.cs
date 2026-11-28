@@ -73,9 +73,10 @@ internal sealed class RunService(
             throw new InvalidOperationException(
                 $"Run {options.ParentRunId} does not belong to user {requestingUsername}.");
 
-        if (details.Run.Status is not (RunStatus.Aborted or RunStatus.Failed))
+        var styleCatchUp = options.UseSeedDraft && details.Run.MissesOnlyTheStyleEdit();
+        if (!styleCatchUp && details.Run.Status is not (RunStatus.Aborted or RunStatus.Failed))
             throw new InvalidOperationException(
-                $"Run {options.ParentRunId} is in status {details.Run.Status} and cannot be resumed. Only Aborted and Failed runs are resumable.");
+                $"Run {options.ParentRunId} is in status {details.Run.Status} and cannot be resumed. Only Aborted and Failed runs are resumable, and a run that only misses its final style edit, from its text.");
 
         if (details.Run.ResumeRefusal() is { } refusal)
             throw new RunNotResumableException(refusal);
@@ -102,6 +103,9 @@ internal sealed class RunService(
 
         if (details.Run.OrderId is not { } orderId)
             throw new RunNotResumableException(RunNotResumableException.NotPreparedMessage);
+
+        if (styleCatchUp)
+            return await CatchUpStyleEditAsync(details.Run, orderId, snapshotJson, cancellationToken);
 
         if (details.Run.ChangesAnEarlierVersion())
             return await ResumeChangeAsync(details.Run, orderId, snapshotJson, cancellationToken);
@@ -150,11 +154,54 @@ internal sealed class RunService(
             RevisionHint = change,
         };
 
-        var maxVersions = (orderOptions?.Value ?? new OrderOptions()).MaxVersionsPerOrder;
-        var (result, created) = await orderRepository.TryAddRevisionRunAsync(orderId, shown.Id, run, maxVersions, cancellationToken);
+        var (result, created, maxVersions) = await AddBasedOnShownAsync(orderId, shown.Id, run, cancellationToken);
         logger.LogInformation("Run {RunId} resumed as version {Version}, a change of version {BaseVersion} of order {OrderId}: {Result}.",
             failed.Id, created, shown.OrderVersion, orderId, result);
-        return result switch
+        return Started(result, run, maxVersions);
+    }
+
+    /// <summary>
+    /// A new version that takes over the text of <paramref name="parent"/> word for word and only does the final style edit: no change is
+    /// asked for, so the pipeline runs no review of its own (<see cref="ResumeRules.CatchesUpStyleEditOnly"/>). Refused when a later
+    /// version of the order has a text, because the new version would replace it.
+    /// </summary>
+    private async Task<Guid> CatchUpStyleEditAsync(RunEntity parent, Guid orderId, string? snapshotJson, CancellationToken cancellationToken)
+    {
+        var orderRuns = await orderRepository.ListRunsAsync(orderId, cancellationToken);
+        if (OrderStateResolver.SelectShownRun(orderRuns)?.Id != parent.Id)
+            throw new RunNotResumableException(RevisionLines.StyleCatchUpLaterVersion);
+        var run = new RunEntity
+        {
+            Id = Guid.NewGuid(),
+            CreatedAt = DateTimeOffset.UtcNow,
+            Status = RunStatus.Pending,
+            BriefingText = parent.BriefingText,
+            CreatedByUser = parent.CreatedByUser,
+            CrewTemplateName = parent.CrewTemplateName,
+            CrewSnapshot = snapshotJson,
+            TokensTotal = 0,
+            OrderId = orderId,
+            OrderVersion = orderRuns.Max(r => r.OrderVersion ?? 0) + 1,
+            ParentRunId = parent.Id,
+            SeedDraftText = parent.FinalText,
+        };
+
+        var (result, created, maxVersions) = await AddBasedOnShownAsync(orderId, parent.Id, run, cancellationToken);
+        logger.LogInformation("Run {RunId} resumed as version {Version} of order {OrderId} to catch up its final style edit: {Result}.",
+            parent.Id, created, orderId, result);
+        return Started(result, run, maxVersions);
+    }
+
+    private async Task<(RevisionStart Result, int? Version, int MaxVersions)> AddBasedOnShownAsync(
+        Guid orderId, Guid baseRunId, RunEntity run, CancellationToken cancellationToken)
+    {
+        var maxVersions = (orderOptions?.Value ?? new OrderOptions()).MaxVersionsPerOrder;
+        var (result, created) = await orderRepository.TryAddRevisionRunAsync(orderId, baseRunId, run, maxVersions, cancellationToken);
+        return (result, created, maxVersions);
+    }
+
+    private static Guid Started(RevisionStart result, RunEntity run, int maxVersions) =>
+        result switch
         {
             RevisionStart.Created => run.Id,
             RevisionStart.Busy or RevisionStart.BaseNotShown => throw new RunNotResumableException(RevisionLines.Busy),
@@ -163,7 +210,6 @@ internal sealed class RunService(
             RevisionStart.Cancelled => throw new RunNotResumableException(RevisionLines.Stopped),
             _ => throw new RunNotResumableException(RevisionLines.NotFound),
         };
-    }
 
     /// <inheritdoc/>
     public async Task<RunViewModel?> GetRunViewAsync(Guid runId, string? requestingUsername, CancellationToken cancellationToken = default)

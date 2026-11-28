@@ -16,10 +16,23 @@ public static class ResumeRules
     /// <summary>
     /// The sentence that refuses "Resume" for <paramref name="run"/> without looking at the other versions of its order:
     /// <see cref="RevisionLines.ResumeChangedText"/> when the run changed an earlier version and already has its own text (resuming it would
-    /// make the same change again to a text that has it); <c>null</c> otherwise.
+    /// make the same change again to a text that has it); <c>null</c> otherwise, and for a run that only misses its final style edit
+    /// (<see cref="MissesOnlyTheStyleEdit"/>), whose text is not changed again.
     /// </summary>
     public static string? ResumeRefusal(this RunEntity run) =>
-        run.ChangesAnEarlierVersion() && !string.IsNullOrWhiteSpace(run.FinalText) ? RevisionLines.ResumeChangedText : null;
+        run.ChangesAnEarlierVersion() && !string.IsNullOrWhiteSpace(run.FinalText) && !run.MissesOnlyTheStyleEdit()
+            ? RevisionLines.ResumeChangedText
+            : null;
+
+    /// <summary>
+    /// True when the only defect of <paramref name="run"/> is the missing final style edit: it completed with all checks passed and a
+    /// text, it went through review rounds, and its style edit was not applied for another reason than being switched off. Such a run,
+    /// completed or a change of an earlier version, may be resumed to catch up the style edit.
+    /// </summary>
+    public static bool MissesOnlyTheStyleEdit(this RunEntity run) =>
+        run is { OrderId: not null, Status: RunStatus.Completed, Outcome: RunOutcome.Converged }
+        && !string.IsNullOrWhiteSpace(run.FinalText)
+        && StyleEditCanBeCaughtUp(run.ReportJson);
 
     /// <summary>
     /// The text a resumed run starts from: the delivered text; without one, the version of the latest iteration the review rounds
@@ -48,6 +61,9 @@ public static class ResumeRules
         && run.ParentRunId == parent.Id
         && !string.IsNullOrWhiteSpace(parent.FinalText)
         && string.Equals(run.SeedDraftText, parent.FinalText, StringComparison.Ordinal)
-        && RunReportJson.TryParse(parent.ReportJson)?.Review?.Style is { State: StylePassState.NotApplied } style
+        && StyleEditCanBeCaughtUp(parent.ReportJson);
+
+    private static bool StyleEditCanBeCaughtUp(string? reportJson) =>
+        RunReportJson.TryParse(reportJson)?.Review?.Style is { State: StylePassState.NotApplied } style
         && !string.Equals(style.Reason, StylePassReasons.SwitchedOff, StringComparison.Ordinal);
 }
