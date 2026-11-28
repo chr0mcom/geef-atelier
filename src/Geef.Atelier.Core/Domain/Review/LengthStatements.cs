@@ -25,12 +25,15 @@ internal static partial class LengthStatements
         "ausgelegt", "bemessen", "entspricht", "entsprechen", "überschreitet", "überschreiten", "unterschreitet", "unterschreiten",
         "braucht", "benötigt", "liegt", "liegen", "beträgt", "betragen", "bleibt", "bleiben", "zeit", "rahmen", "vorgabe", "vorgegebene",
         "vorgegebenen",
+        "vorgelesen", "vortragen", "lässt", "lassen", "kann", "man", "füllt", "füllen", "reicht", "reichen", "geschrieben", "vorgesehen",
+        "geplant", "angelegt", "normal", "normalem", "normalen", "normaler", "tempo", "sprechtempo", "redetempo", "lesetempo",
         "the", "a", "an", "of", "is", "are", "be", "must", "should", "may", "shall", "has", "have", "contains", "contain", "lasts",
         "last", "takes", "take", "long", "short", "about", "around", "roughly", "approximately", "approx", "at", "most", "least", "no",
         "not", "more", "less", "fewer", "than", "up", "to", "between", "and", "or", "with", "for", "on", "when", "read", "aloud",
         "spoken", "speak", "speaking", "delivered", "deliver", "speech", "article", "letter", "message", "piece", "talk", "address",
         "it", "its", "total", "overall", "whole", "entire", "only", "fit", "fits", "within", "exceed", "exceeds", "does", "do",
         "will", "would", "can", "time", "run", "runs", "keep", "kept", "stay", "stays", "limit", "limited", "given", "asked",
+        "read", "reading", "out", "loud", "normal", "pace", "speed", "rate", "written", "meant", "designed", "planned", "last", "lasting",
     };
 
     private static readonly Dictionary<string, int> NumberWords = new(StringComparer.Ordinal)

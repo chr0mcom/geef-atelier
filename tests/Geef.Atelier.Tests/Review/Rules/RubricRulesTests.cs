@@ -204,6 +204,29 @@ public sealed class RubricRulesTests
         Assert.Equal(1, rubric.Dropped);
     }
 
+    [Theory]
+    [InlineData("de", "Es ist eine Rede von etwa 3 Minuten.")]
+    [InlineData("de", "Die Rede dauert vorgelesen etwa drei Minuten.")]
+    [InlineData("de", "Die Rede lässt sich in etwa 3 Minuten vortragen.")]
+    [InlineData("de", "Die Rede füllt etwa 3 Minuten.")]
+    [InlineData("de", "Die Rede ist für rund 3 Minuten Redezeit geschrieben.")]
+    [InlineData("de", "Die Rede ist in normalem Sprechtempo etwa 3 Minuten lang.")]
+    [InlineData("de", "Die Rede kann man in etwa 3 Minuten halten.")]
+    [InlineData("en", "The speech can be given in about three minutes.")]
+    [InlineData("en", "The speech runs for roughly 3 minutes at a normal pace.")]
+    [InlineData("en", "The speech takes about 3 minutes when read out loud.")]
+    public void Common_ways_to_state_the_duration_are_left_to_the_code(string language, string requirement)
+    {
+        var quote = language == "de" ? "eine Rede von etwa 3 Minuten" : "a speech of about 3 minutes";
+        var material = Material($"Bitte schreibe {quote}.");
+
+        var rubric = Verify(Proposed([new ProposedCriterion("explicit", requirement, quote)], new ProposedLengthHint("minutes", 3, 3, quote)),
+            material: material);
+
+        Assert.NotNull(rubric.Length);
+        Assert.Empty(rubric.Criteria);
+    }
+
     [Fact]
     public void A_criterion_that_only_repeats_a_length_rule_of_the_request_is_left_to_the_code()
     {
@@ -223,6 +246,8 @@ public sealed class RubricRulesTests
     [InlineData("Die Rede ist kurzweilig.")]
     [InlineData("Der Anhang hat höchstens 2 Seiten.")]
     [InlineData("Jeder Absatz hat höchstens 150 Wörter.")]
+    [InlineData("Die Rede dankt vorgelesen etwa 3 Minuten lang dem Platzwart.")]
+    [InlineData("The speech runs for 3 minutes and names the groundskeeper.")]
     public void A_criterion_that_says_more_than_the_checked_length_stays(string requirement)
     {
         var material = Material($"Eine Rede von etwa 3 Minuten. {requirement}");
