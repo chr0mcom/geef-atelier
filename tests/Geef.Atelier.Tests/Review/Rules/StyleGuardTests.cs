@@ -212,9 +212,54 @@ public sealed class StyleGuardTests
         var violations = StyleGuard.CheckWhole(champion, ReviewRuleTestData.Words(40), constraints, false, null);
 
         Assert.All(violations, v => Assert.Equal((StyleViolationCategories.CheckRegression, StyleViolation.WholeText), (v.Category, v.Section)));
-        Assert.Equal(["mindestens 50 Wörter", "erwähne den Parkplatz"], violations.Select(v => v.Original));
-        Assert.All(violations, v => Assert.Null(v.Found));
+        Assert.Equal(["Länge des ganzen Textes: mindestens 50 Wörter", "erwähne den Parkplatz"], violations.Select(v => v.Original));
+        Assert.Equal(["40 Wörter", null], violations.Select(v => v.Found));
         Assert.Empty(StyleGuard.CheckWhole(ReviewRuleTestData.Words(10), ReviewRuleTestData.Words(8), constraints, false, null));
+    }
+
+    [Theory]
+    [InlineData(LengthKind.Range, 250, 320, 262, 247, "Länge des ganzen Textes: mindestens 250 und höchstens 320 Wörter")]
+    [InlineData(LengthKind.Range, 250, 320, 262, 250, null)]
+    [InlineData(LengthKind.Range, 250, 320, 318, 321, "Länge des ganzen Textes: mindestens 250 und höchstens 320 Wörter")]
+    [InlineData(LengthKind.AtLeast, 250, null, 250, 249, "Länge des ganzen Textes: mindestens 250 Wörter")]
+    [InlineData(LengthKind.AtMost, null, 200, 198, 201, "Länge des ganzen Textes: höchstens 200 Wörter")]
+    [InlineData(LengthKind.FixedBand, 220, 314, 230, 219, "Länge des ganzen Textes: mindestens 220 und höchstens 314 Wörter")]
+    [InlineData(LengthKind.Range, 250, 320, 247, 247, null)]
+    [InlineData(LengthKind.Range, 250, 320, 247, 249, null)]
+    [InlineData(LengthKind.Range, 250, 320, 247, 246, "Länge des ganzen Textes: mindestens 247 und höchstens 320 Wörter")]
+    [InlineData(LengthKind.AtMost, null, 200, 203, 204, "Länge des ganzen Textes: höchstens 203 Wörter")]
+    [InlineData(LengthKind.AtMost, null, 200, 203, 202, null)]
+    [InlineData(LengthKind.About, 300, 300, 300, 260, null)]
+    [InlineData(LengthKind.Stated, 300, 300, 300, 270, null)]
+    [InlineData(LengthKind.Range, 300, 300, 300, 290, null)]
+    public void A_stated_limit_the_checked_text_keeps_holds_word_for_word_after_the_style_edit(
+        LengthKind kind, int? min, int? max, int checkedWords, int editedWords, string? expected)
+    {
+        var length = new LengthConstraint(LengthUnit.Words, min, max, "q", kind);
+        var asked = OrderConstraints.None with { Length = length };
+
+        foreach (var violations in new[]
+        {
+            StyleGuard.CheckWhole(ReviewRuleTestData.Words(checkedWords), ReviewRuleTestData.Words(editedWords), asked, false, null),
+            StyleGuard.CheckWhole(ReviewRuleTestData.Words(checkedWords), ReviewRuleTestData.Words(editedWords), OrderConstraints.None, false,
+                new DerivedLength(length, "assumed", "q")),
+        })
+        {
+            if (expected is null)
+                Assert.Empty(violations);
+            else
+                Assert.Equal((StyleViolationCategories.CheckRegression, expected, $"{editedWords} Wörter", StyleViolation.WholeText),
+                    Assert.Single(violations) is var v ? (v.Category, v.Original!, v.Found!, v.Section) : default);
+        }
+    }
+
+    [Fact]
+    public void An_edit_far_below_the_limit_reports_the_length_once_and_a_checked_text_far_outside_it_is_left_to_the_check()
+    {
+        var asked = OrderConstraints.None with { Length = new LengthConstraint(LengthUnit.Words, 250, 320, "250 bis 320 Wörter") };
+
+        Assert.Single(StyleGuard.CheckWhole(ReviewRuleTestData.Words(262), ReviewRuleTestData.Words(100), asked, false, null));
+        Assert.Empty(StyleGuard.CheckWhole(ReviewRuleTestData.Words(150), ReviewRuleTestData.Words(140), asked, false, null));
     }
 
     [Fact]

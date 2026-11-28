@@ -195,25 +195,52 @@ public static partial class StyleGuard
     private static string AsTag(string mark) => "<" + mark[1..];
 
     /// <summary>
-    /// The violations of the assembled text as a whole: checks the best version passes and the assembled text does not.
-    /// <see cref="StyleViolation.Original"/> says what has to hold again, in words of the request where the check has them;
-    /// <see cref="StyleViolation.Found"/> is a wrong calculation the assembled text states, otherwise <c>null</c>.
+    /// The violations of the assembled text as a whole: checks the best version passes and the assembled text does not, and a length
+    /// limit the edit does not keep word for word (<see cref="StyleLengthRule"/>), which then stands for the length check.
+    /// <see cref="StyleViolation.Original"/> says what has to hold again, in words of the request where the check has them, for a
+    /// length limit the limit itself; <see cref="StyleViolation.Found"/> is a wrong calculation the assembled text states or its
+    /// length, otherwise <c>null</c>.
     /// </summary>
     public static IReadOnlyList<StyleViolation> CheckWhole(string champion, string assembled, OrderConstraints constraints,
         bool revision, DerivedLength? length)
     {
         var before = CheckKeys.Of(FindingAcceptance.Checks(champion, constraints, revision, length))
             .ToDictionary(c => c.Key, c => c.Result, StringComparer.Ordinal);
+        var lengths = new List<StyleViolation>();
+        var lengthCodes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (code, asked) in new[] { (DraftCheckCodes.Length, constraints.Length), (DraftCheckCodes.DerivedLength, length?.Band) })
+        {
+            if (asked is not null && LengthViolation(champion, assembled, asked) is { } missed)
+            {
+                lengths.Add(missed);
+                lengthCodes.Add(code);
+            }
+        }
+
         return
         [
+            .. lengths,
             .. CheckKeys.Of(FindingAcceptance.Checks(assembled, constraints, revision, length))
-                .Where(c => !c.Result.Passed && (!before.TryGetValue(c.Key, out var was) || was.Passed))
+                .Where(c => !c.Result.Passed && !lengthCodes.Contains(c.Result.Code) && (!before.TryGetValue(c.Key, out var was) || was.Passed))
                 .Select(c => c.Result.Code == DraftCheckCodes.Arithmetic
                     ? new StyleViolation(StyleViolationCategories.CheckRegression, "Die Rechnungen im Text stimmen", c.Result.Quote,
                         StyleViolation.WholeText)
                     : new StyleViolation(StyleViolationCategories.CheckRegression, Requirement(c.Result, constraints), null,
                         StyleViolation.WholeText)),
         ];
+    }
+
+    private static StyleViolation? LengthViolation(string champion, string assembled, LengthConstraint asked)
+    {
+        if (StyleLengthRule.Bounds(asked, StyleLengthRule.Count(champion, asked)) is not { } bounds)
+            return null;
+        var count = StyleLengthRule.Count(assembled, asked);
+        if (!(count < bounds.Low) && !(count > bounds.High))
+            return null;
+        var unit = asked.Unit == LengthUnit.Words ? "Wörter" : "Zeichen";
+        return new StyleViolation(StyleViolationCategories.CheckRegression,
+            $"Länge des ganzen Textes: {StylePassEnvelope.LengthBounds(bounds.Low, bounds.High)} {unit}", $"{count} {unit}",
+            StyleViolation.WholeText);
     }
 
     private static string Requirement(DraftCheckResult check, OrderConstraints constraints)

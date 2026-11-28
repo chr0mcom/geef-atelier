@@ -12,6 +12,14 @@ public static partial class StylePassEnvelope
     public const string ConditionsLead =
         "Diese Auflagen gelten zusätzlich zu Abschnitt 6 und gehen den Abschnitten 2 bis 5 vor. Sie sind Vorgaben des Auftraggebers oder Ergebnisse einer Prüfung und gehören nicht zum Text.";
 
+    /// <summary>Follows the length line when the limits it names hold word for word.</summary>
+    public const string LiteralLengthNote = "Diese Grenzen gelten wörtlich; halte beim Bearbeiten etwas Abstand zu ihnen.";
+
+    /// <summary>
+    /// Follows the length line when the text misses a stated limit only slightly; <c>{0}</c> are the stated limits.
+    /// </summary>
+    public const string MissedLengthNoteFormat = "Verlangt sind {0}; entferne dich nicht weiter davon.";
+
     /// <summary>Condition when the headings are fixed.</summary>
     public const string HeadingsLine = "- Alle Überschriften bleiben wörtlich und in ihrer Reihenfolge.";
 
@@ -204,19 +212,27 @@ public static partial class StylePassEnvelope
     {
         if (constraints.Length is not { } length)
             return null;
-        var (low, high) = DraftCheckEvaluator.AcceptedBounds(length);
+        var literal = StyleLengthRule.Bounds(length, constraints.CurrentCount);
+        var (low, high) = literal ?? DraftCheckEvaluator.AcceptedBounds(length);
         if (low is null && high is null)
             return null;
         var unit = length.Unit == LengthUnit.Words ? "Wörter" : "Zeichen";
-        var bounds = (low, high) switch
-        {
-            ({ } min, { } max) => $"mindestens {Number(min)} und höchstens {Number(max)}",
-            ({ } min, null) => $"mindestens {Number(min)}",
-            (null, { } max) => $"höchstens {Number(max)}",
-            _ => string.Empty,
-        };
-        return $"- Länge: Der Text hat jetzt {Number(constraints.CurrentCount)} {unit}. Der überarbeitete Text hat {bounds}.";
+        var line = $"- Länge: Der Text hat jetzt {Number(constraints.CurrentCount)} {unit}. Der überarbeitete Text hat {LengthBounds(low, high)}.";
+        if (literal is not { } kept || StyleLengthRule.Stated(length) is not { } stated)
+            return line;
+        return kept == stated
+            ? $"{line} {LiteralLengthNote}"
+            : $"{line} {string.Format(CultureInfo.InvariantCulture, MissedLengthNoteFormat, LengthBounds(stated.Low, stated.High))}";
     }
+
+    /// <summary>The limits in the words of a condition line, such as <c>mindestens 250 und höchstens 320</c>.</summary>
+    internal static string LengthBounds(int? low, int? high) => (low, high) switch
+    {
+        ({ } min, { } max) => $"mindestens {Number(min)} und höchstens {Number(max)}",
+        ({ } min, null) => $"mindestens {Number(min)}",
+        (null, { } max) => $"höchstens {Number(max)}",
+        _ => string.Empty,
+    };
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 

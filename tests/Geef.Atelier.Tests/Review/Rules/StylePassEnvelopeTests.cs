@@ -45,14 +45,21 @@ public sealed class StylePassEnvelopeTests
             StylePassEnvelope.BuildData("Hallo.", "Fachartikel", None));
 
     [Theory]
-    [InlineData(LengthKind.Range, 100, 200, "mindestens 95 und höchstens 210")]
-    [InlineData(LengthKind.AtMost, null, 200, "höchstens 204")]
-    [InlineData(LengthKind.AtLeast, 500, null, "mindestens 490")]
-    public void The_length_line_names_the_bounds_of_the_check(LengthKind kind, int? min, int? max, string bounds)
+    [InlineData(LengthKind.Range, 250, 320, 262, "mindestens 250 und höchstens 320. " + StylePassEnvelope.LiteralLengthNote)]
+    [InlineData(LengthKind.AtMost, null, 200, 150, "höchstens 200. " + StylePassEnvelope.LiteralLengthNote)]
+    [InlineData(LengthKind.AtLeast, 500, null, 520, "mindestens 500. " + StylePassEnvelope.LiteralLengthNote)]
+    [InlineData(LengthKind.FixedBand, 220, 314, 300, "mindestens 220 und höchstens 314. " + StylePassEnvelope.LiteralLengthNote)]
+    [InlineData(LengthKind.Range, 250, 320, 247, "mindestens 247 und höchstens 320. Verlangt sind mindestens 250 und höchstens 320; entferne dich nicht weiter davon.")]
+    [InlineData(LengthKind.AtMost, null, 200, 203, "höchstens 203. Verlangt sind höchstens 200; entferne dich nicht weiter davon.")]
+    [InlineData(LengthKind.About, 300, 300, 290, "mindestens 240 und höchstens 360.")]
+    [InlineData(LengthKind.Range, 300, 300, 290, "mindestens 285 und höchstens 315.")]
+    [InlineData(LengthKind.AtLeast, 500, null, 150, "mindestens 490.")]
+    public void The_length_line_names_the_stated_limits_when_the_text_keeps_them_and_otherwise_the_bounds_of_the_check(
+        LengthKind kind, int? min, int? max, int current, string rest)
     {
-        var constraints = None with { Length = new LengthConstraint(LengthUnit.Words, min, max, "q", kind), CurrentCount = 150 };
+        var constraints = None with { Length = new LengthConstraint(LengthUnit.Words, min, max, "q", kind), CurrentCount = current };
 
-        Assert.Equal(StylePassEnvelope.ConditionsLead + $"\n- Länge: Der Text hat jetzt 150 Wörter. Der überarbeitete Text hat {bounds}.",
+        Assert.Equal(StylePassEnvelope.ConditionsLead + $"\n- Länge: Der Text hat jetzt {current} Wörter. Der überarbeitete Text hat {rest}",
             StylePassEnvelope.Auflagen(constraints));
     }
 
@@ -66,7 +73,7 @@ public sealed class StylePassEnvelopeTests
         var lines = StylePassEnvelope.Auflagen(constraints).Split('\n');
 
         Assert.Equal(StylePassEnvelope.ConditionsLead, lines[0]);
-        Assert.Equal("- Länge: Der Text hat jetzt 800 Zeichen. Der überarbeitete Text hat höchstens 918.", lines[1]);
+        Assert.Equal("- Länge: Der Text hat jetzt 800 Zeichen. Der überarbeitete Text hat höchstens 900. " + StylePassEnvelope.LiteralLengthNote, lines[1]);
         Assert.Equal("- Diese Wörter oder Wendungen bleiben im Text: „Frühbucher“, „Sommerfest“.", lines[2]);
         Assert.Equal(StylePassEnvelope.KeepOrDropLead, lines[3]);
         Assert.Equal("  „40 Prozent schneller“", lines[4]);

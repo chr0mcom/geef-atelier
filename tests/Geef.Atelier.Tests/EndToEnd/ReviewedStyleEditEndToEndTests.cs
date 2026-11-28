@@ -2,6 +2,7 @@ using System.Text.Json;
 using Geef.Atelier.Application.Orders;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain;
+using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.Review;
 using Geef.Atelier.Core.Domain.Review.Style;
 using Geef.Atelier.Core.Domain.Warnings;
@@ -40,6 +41,33 @@ public sealed class ReviewedStyleEditEndToEndTests(PostgresFixture postgres)
         string? missing = null) =>
         JsonSerializer.Serialize(new FidelityAnswer(
             [new FidelityDifference(part, kind, original, edited, null, null, criterion, missing, "It differs.")]));
+
+    [Fact]
+    public async Task An_edit_just_below_a_stated_range_but_within_its_tolerance_is_not_used()
+    {
+        await using var host = await StartAsync(postgres);
+        AllMet(host);
+        var edited = ScriptedReviewDefaults.Shorten(ScriptedReviewDefaults.ReviewedDraft);
+        var minimum = DraftCheckEvaluator.CountWords(edited) + 1;
+        Assert.True(DraftCheckEvaluator.CountWords(ScriptedReviewDefaults.ReviewedDraft) >= minimum);
+        var request = $"Write a short information text for the weekend visitors of the harbour museum, between {minimum} and 90 words. "
+            + "Please also cover what visitors should bring for the guided tour.";
+        Assert.True(DraftCheckEvaluator.AcceptedBounds(new LengthConstraint(LengthUnit.Words, minimum, 90, "q")).Low < minimum);
+        host.Script.Enqueue(ScriptedRole.Writer, ScriptedAnswer.Content(ScriptedReviewDefaults.ReviewedDraft));
+        host.Script.Enqueue(ScriptedRole.StyleEditor, Edited(edited), Edited(edited));
+
+        var (_, run) = await host.OrderAsync(User, request);
+
+        Assert.Equal((LengthKind.Range, (int?)minimum), (run.Report().Constraints.Length!.Kind, run.Report().Constraints.Length!.Min));
+        var kimi = host.Llm.CallsOn(HttpClientNames.LlmStyle);
+        Assert.Equal(2, kimi.Count);
+        Assert.Contains($"Der überarbeitete Text hat mindestens {minimum} und höchstens 90. {StylePassEnvelope.LiteralLengthNote}", kimi[0].UserPrompt);
+        Assert.Contains($"- Diese Vorgabe bleibt erfüllt: Länge des ganzen Textes: mindestens {minimum} und höchstens 90 Wörter.", kimi[1].UserPrompt);
+        Assert.Equal(ScriptedReviewDefaults.ReviewedDraft, run.FinalText);
+        Assert.Equal((StylePassState.NotApplied, StylePassReasons.Rejected),
+            (run.Report().Review!.Style.State, run.Report().Review!.Style.Reason));
+        Assert.Contains(RunWarningCodes.StyleRejected, await host.WarningCodesAsync(run.Id));
+    }
 
     [Fact]
     public async Task A_section_that_changes_a_figure_falls_back_and_the_rest_of_the_edit_is_used()
