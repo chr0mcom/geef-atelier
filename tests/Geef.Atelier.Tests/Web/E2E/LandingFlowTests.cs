@@ -79,10 +79,16 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
         }
     }
 
-    [Fact]
-    public async Task The_steps_play_once_and_end_with_every_step_marked()
+    [Theory]
+    [InlineData(ReviewMode.On, 6)]
+    [InlineData(ReviewMode.Off, 5)]
+    public async Task The_steps_play_once_and_end_with_every_step_marked(ReviewMode review, int steps)
     {
-        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: services =>
+        {
+            Shipped(services);
+            services.PostConfigure<ReviewOptions>(o => o.Mode = review);
+        });
         var context = await ContextAsync(host, "vellum", 1280, 900, ReducedMotion.NoPreference);
         var page = await context.NewPageAsync();
         try
@@ -93,7 +99,7 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
             await page.WaitForFunctionAsync(
                 "() => { const s = [...document.querySelectorAll('.lp-flow-step')]; return s.length > 0 && s.every(x => x.classList.contains('has-passed')); }",
                 null, new PageWaitForFunctionOptions { Timeout = 15_000 });
-            Assert.Equal(5, await page.Locator(".lp-flow-step").CountAsync());
+            Assert.Equal(steps, await page.Locator(".lp-flow-step").CountAsync());
             Assert.Equal(0, await page.Locator(".lp-flow-step.is-active").CountAsync());
             Assert.Contains("run", await flow.GetAttributeAsync("class") ?? "", StringComparison.Ordinal);
         }
@@ -178,6 +184,8 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
         services.Configure<DirectOptions>(shipped.GetSection(DirectOptions.SectionName));
         services.Configure<UploadOptions>(shipped.GetSection(UploadOptions.SectionName));
         services.Configure<UiOptions>(shipped.GetSection(UiOptions.SectionName));
+        services.Configure<ReviewOptions>(shipped.GetSection(ReviewOptions.SectionName));
+        services.Configure<StylePassOptions>(shipped.GetSection(StylePassOptions.SectionName));
     }
 
     private async Task<IBrowserContext> ContextAsync(WebTestHost host, string palette, int width, int height, ReducedMotion motion)

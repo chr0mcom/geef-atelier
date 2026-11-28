@@ -133,6 +133,8 @@ public sealed class HowItWorksFlowTests(PlaywrightFixture pw, PostgresFixture pg
         services.Configure<DirectOptions>(shipped.GetSection(DirectOptions.SectionName));
         services.Configure<UploadOptions>(shipped.GetSection(UploadOptions.SectionName));
         services.Configure<UiOptions>(shipped.GetSection(UiOptions.SectionName));
+        services.Configure<ReviewOptions>(shipped.GetSection(ReviewOptions.SectionName));
+        services.Configure<StylePassOptions>(shipped.GetSection(StylePassOptions.SectionName));
     }
 
     private async Task<IBrowserContext> ContextAsync(WebTestHost host, string palette, int width, int height)
