@@ -1,0 +1,3 @@
+Befund: Die Prüfung der Dachkonstruktion fand am 2. März 2027 statt.
+
+Zusammenfassend lässt sich sagen, dass der Zustand insgesamt von entscheidender Bedeutung für die weitere Nutzung ist. An drei Sparren wurde Feuchtigkeit von 24 % gemessen; zulässig sind höchstens 20 %. Die übrigen 18 Sparren sind unauffällig. Eine Sanierung ist innerhalb von 6 Monaten erforderlich, sofern sich die Werte bei der Nachmessung bestätigen. Es ist wichtig zu beachten, dass die Statik derzeit nicht beeinträchtigt ist.

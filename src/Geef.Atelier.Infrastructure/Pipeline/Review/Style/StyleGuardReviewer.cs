@@ -1,6 +1,7 @@
-#pragma warning disable CS9113
+using System.Diagnostics;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Crew;
+using Geef.Atelier.Core.Domain.Review.Style;
 using Geef.Sdk.Context;
 using Geef.Sdk.Providers;
 using Geef.Sdk.Results;
@@ -22,5 +23,22 @@ internal sealed class StyleGuardReviewer(StylePassOptions options, IStyleLedger 
     public int Priority => 0;
 
     /// <inheritdoc/>
-    public Task<ReviewResult> ReviewAsync(IRunContext context, CancellationToken cancellationToken) => throw new NotImplementedException();
+    public Task<ReviewResult> ReviewAsync(IRunContext context, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var watch = Stopwatch.StartNew();
+        var iteration = StyleReviewResults.Iteration(context);
+        if (ledger.StyleRoundFor(iteration)?.Attempt is not { Outcome: StyleCallOutcome.Answered } attempt)
+            return Task.FromResult(StyleReviewResults.Result(Name, ReviewDecision.NotApplicable, [], watch.Elapsed));
+
+        var sections = StyleSplitter.Sections(attempt.OriginalPieces, attempt.EditedPieces);
+        var violations = sections.SelectMany(section => StyleGuard.Compare(section, attempt.Constraints, options)).ToList();
+        ledger.RecordStyleGuard(iteration, new StyleGuardResult(sections, violations));
+        logger.LogInformation("Style checks in iteration {Iteration}: {Sections} sections, violations {Violations}.",
+            iteration, sections.Count, string.Join(",", violations.Select(v => v.Category)));
+
+        return Task.FromResult(StyleReviewResults.Result(Name,
+            violations.Count == 0 ? ReviewDecision.Approved : ReviewDecision.Rejected,
+            [.. violations.Select(v => StyleReviewResults.Violation(Name, v))], watch.Elapsed));
+    }
 }

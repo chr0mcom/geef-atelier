@@ -1,0 +1,6 @@
+{
+ "input": "korpus/t10_befund_de.md",
+ "finish": "stop",
+ "text": "Einordnung: Technischer Prüfbericht | Zielgruppe: Auftraggeber und Fachbetriebe | Ton: sachlich und knapp | Eingriff: mittel, Floskeln und nichtssagende Zusammenfassung entfernt\n---\nBefund: Die Prüfung der Dachkonstruktion fand am 2. März 2027 statt.\n\nAn drei Sparren wurde eine Feuchtigkeit von 24 % gemessen; zulässig sind höchstens 20 %. Die übrigen 18 Sparren sind unauffällig. Bestätigen sich die Werte bei der Nachmessung, ist eine Sanierung innerhalb von 6 Monaten erforderlich. Die Statik ist derzeit nicht beeinträchtigt.",
+ "edited": "Befund: Die Prüfung der Dachkonstruktion fand am 2. März 2027 statt.\n\nAn drei Sparren wurde eine Feuchtigkeit von 24 % gemessen; zulässig sind höchstens 20 %. Die übrigen 18 Sparren sind unauffällig. Bestätigen sich die Werte bei der Nachmessung, ist eine Sanierung innerhalb von 6 Monaten erforderlich. Die Statik ist derzeit nicht beeinträchtigt."
+}

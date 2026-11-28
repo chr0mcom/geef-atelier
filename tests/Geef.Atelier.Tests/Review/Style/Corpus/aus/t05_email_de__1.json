@@ -1,0 +1,6 @@
+{
+ "input": "korpus/t05_email_de.md",
+ "finish": "stop",
+ "text": "Einordnung: Geschäftliche E-Mail | Zielgruppe: Workshop-Teilnehmende | Ton: sachlich, kollegial | Eingriff: mittel, einleitende Floskel und werblicher Schlusssatz gestrichen\n---\nBetreff: Termin Workshop\n\nHallo zusammen,\n\nder Workshop findet am Donnerstag, den 6. Mai, von 9 bis 12 Uhr in Raum [Raumnummer] statt. Bitte bringt eure Laptops mit. Gebt mir bis zum 29. April unter [E-Mail-Adresse] Bescheid, ob ihr teilnehmt.\n\nViele Grüße\nNora",
+ "edited": "Betreff: Termin Workshop\n\nHallo zusammen,\n\nder Workshop findet am Donnerstag, den 6. Mai, von 9 bis 12 Uhr in Raum [Raumnummer] statt. Bitte bringt eure Laptops mit. Gebt mir bis zum 29. April unter [E-Mail-Adresse] Bescheid, ob ihr teilnehmt.\n\nViele Grüße\nNora"
+}
