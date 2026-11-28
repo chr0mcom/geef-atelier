@@ -13,6 +13,8 @@
 @inject IOptions<UiOptions> UiSettings
 @inject IOptions<McpOptions> McpSettings
 @inject IOptions<SourceOptions> SourceSettings
+@inject IOptions<ReviewOptions> ReviewSettings
+@inject IOptions<StylePassOptions> StylePassSettings
 @inject NavigationManager Nav
 
 <PageTitle>How it works — Atelier</PageTitle>
@@ -50,14 +52,14 @@
         <h2 id="hiw-steps-title" class="hiw-h2">The steps</h2>
         <ol class="hiw-thread">
             <li class="hiw-step" data-testid="hiw-step" data-step="ask">
-                <span class="hiw-step-mark" aria-hidden="true">1</span>
+                <span class="hiw-step-mark" aria-hidden="true">@StepNumber("ask")</span>
                 <div class="hiw-step-body">
                     <h3>You ask</h3>
                     <p>Write in one or two sentences what you need, in your own words. You can add up to @_f.MaxFiles files: PDF, Word or text.</p>
                 </div>
             </li>
             <li class="hiw-step" data-testid="hiw-step" data-step="@(_f.Questions ? "questions" : "no-questions")">
-                <span class="hiw-step-mark" aria-hidden="true">2</span>
+                <span class="hiw-step-mark" aria-hidden="true">@StepNumber("questions")</span>
                 <div class="hiw-step-body">
                     @if (_f.Questions)
                     {
@@ -71,8 +73,18 @@
                     }
                 </div>
             </li>
+            @if (_f.Reviewed)
+            {
+                <li class="hiw-step" data-testid="hiw-step" data-step="plan">
+                    <span class="hiw-step-mark" aria-hidden="true">@StepNumber("plan")</span>
+                    <div class="hiw-step-body">
+                        <h3>It plans</h3>
+                        <p>Before anything is written, another AI works out what your text has to meet: what you asked for in your own words, what this kind of text needs, and what could go wrong. You can read this plan with your text. If the planning cannot be done, the result says so.</p>
+                    </div>
+                </li>
+            }
             <li class="hiw-step" data-testid="hiw-step" data-step="write">
-                <span class="hiw-step-mark" aria-hidden="true">3</span>
+                <span class="hiw-step-mark" aria-hidden="true">@StepNumber("write")</span>
                 <div class="hiw-step-body">
                     <h3>It writes</h3>
                     <p>An AI writer drafts the text from your request, your answers, your <a href="#about-me">About me</a> details and your files. Where a fact is missing, it is asked to leave a gap in [square brackets] instead of making something up.</p>
@@ -83,15 +95,52 @@
                 </div>
             </li>
             <li class="hiw-step" data-testid="hiw-step" data-step="check">
-                <span class="hiw-step-mark" aria-hidden="true">4</span>
+                <span class="hiw-step-mark" aria-hidden="true">@StepNumber("check")</span>
                 <div class="hiw-step-body">
                     <h3>It checks</h3>
-                    <p>Automatic checks look for certain problems, such as the wrong length or language, or gaps left in the text. If one finds a clear problem, the writer gets one more try.</p>
+                    @if (_f.Reviewed)
+                    {
+                        <p data-testid="hiw-step-checks">Several separate checks read the text, each on its own: automatic checks without AI for problems such as the wrong length or language, an AI that compares the text with what you asked for, and an AI that reads it as the person it is for would.</p>
+                    }
+                    else
+                    {
+                        <p>Automatic checks look for certain problems, such as the wrong length or language, or gaps left in the text. If one finds a clear problem, the writer gets one more try.</p>
+                    }
                     <p data-testid="hiw-step-factcheck">@FactCheckSentence</p>
                 </div>
             </li>
+            @if (_f.Reviewed)
+            {
+                <li class="hiw-step" data-testid="hiw-step" data-step="improve">
+                    <span class="hiw-step-mark" aria-hidden="true">@StepNumber("improve")</span>
+                    <div class="hiw-step-body">
+                        <h3>It improves and checks again</h3>
+                        <p data-testid="hiw-step-improve">When the checks find something worth changing, another AI decides what the writer should change and what should stay. The new version is checked again and replaces the earlier one only when the checks judge it better. This can happen more than once, with at most @_f.MaxReviewVersions versions in all. It stops when nothing is left to change, when changes no longer help or when a limit is reached. Points that stay open are shown to you.</p>
+                    </div>
+                </li>
+            }
+            @if (_f.StyleEdit)
+            {
+                <li class="hiw-step" data-testid="hiw-step" data-step="polish">
+                    <span class="hiw-step-mark" aria-hidden="true">@StepNumber("polish")</span>
+                    <div class="hiw-step-body">
+                        <h3>It edits the wording at the end</h3>
+                        <p data-testid="hiw-step-polish">Every text ends with a final style edit by one more AI, which takes out filler and stock phrases. It can reword any passage. Its result is compared with the checked text; where the comparison finds that it changed what the text says, or a check finds that it broke one of your rules, that edit is not used. If the step cannot be done, you get the checked text. The result always says which of these happened and how many words the text had before and after. If this step is the only thing missing, the result offers to do it later.</p>
+                    </div>
+                </li>
+            }
+            else if (_f.Reviewed)
+            {
+                <li class="hiw-step" data-testid="hiw-step" data-step="no-polish">
+                    <span class="hiw-step-mark" aria-hidden="true">@StepNumber("no-polish")</span>
+                    <div class="hiw-step-body">
+                        <h3>No final style edit right now</h3>
+                        <p>The final edit of the wording is switched off here, so you get the checked text as it is. The result says so.</p>
+                    </div>
+                </li>
+            }
             <li class="hiw-step" data-testid="hiw-step" data-step="result">
-                <span class="hiw-step-mark" aria-hidden="true">5</span>
+                <span class="hiw-step-mark" aria-hidden="true">@StepNumber("result")</span>
                 <div class="hiw-step-body">
                     <h3>You get the text</h3>
                     <p>The text comes first. Right below it: what was checked, then what you still need to fill in or look at, and what was assumed. Download it as Word, PDF or Markdown.</p>
@@ -99,7 +148,7 @@
                     {
                         <p data-testid="hiw-step-change">Not quite right? Use “@RevisionLines.ChangeButton” and say in your own words what to change. Atelier writes a new version and keeps the earlier ones (up to @_f.MaxVersions versions). Read the new version: if it is much longer, a note above the text asks you to check the new parts.</p>
                     }
-                    <p data-testid="hiw-step-time">This can take from less than a minute to several minutes. You can leave the page; the text waits for you under My work.</p>
+                    <p data-testid="hiw-step-time">@OrderTimeLines.Explained(_f.Reviewed) You can leave the page; the text waits for you under My work.</p>
                 </div>
             </li>
         </ol>
@@ -141,8 +190,16 @@
             <div class="hiw-sheet-part hiw-sheet-part--checks" data-testid="hiw-example-checks">
                 <p class="hiw-sheet-label">@OrderCheckLines.Heading</p>
                 <ul>
+                    @if (_f.Reviewed)
+                    {
+                        <li data-testid="hiw-example-reviewed">@ExampleReviewLine</li>
+                    }
                     <li>@ExampleAutomaticLine</li>
                     <li>@ExampleFactLine</li>
+                    @if (_f.StyleEdit)
+                    {
+                        <li data-testid="hiw-example-style">@string.Format(System.Globalization.CultureInfo.InvariantCulture, OrderCheckLines.StyleAppliedFormat, 64, 59)</li>
+                    }
                 </ul>
                 <p>@(_f.FactCheck == FactCheckOffer.NotShown ? OrderCheckLines.ToReviewFactsNotFullyChecked : OrderCheckLines.ToReviewOpenPoints)</p>
                 <p class="hiw-limits">@OrderCheckLines.Limits</p>
@@ -182,6 +239,10 @@
                     }
                     <li><strong>It is built to show what it did not know.</strong> The writer is asked to leave gaps as [square brackets], and guesses are listed as assumptions.</li>
                     <li><strong>It says what was checked, and what was not.</strong> It never claims that the text is right.</li>
+                    @if (_f.Reviewed)
+                    {
+                        <li data-testid="hiw-why-checks"><strong>It shows its checks.</strong> With your text you see the plan, each check by name and whether it could be done, what the writer was asked to change, what was not followed or stayed open, and which version you got.</li>
+                    }
                     <li><strong>It knows who you are.</strong> What you write once under About me goes along with every request.</li>
                     <li><strong>Your texts stay in one place.</strong> Every request, every version and the downloads are under My work.</li>
                 </ul>
@@ -193,6 +254,10 @@
                     @if (_f.FactCheck != FactCheckOffer.NotShown)
                     {
                         <li>The fact check can miss things. It often points at harmless sentences too, such as a closing line or a signature.</li>
+                    }
+                    @if (_f.StyleEdit)
+                    {
+                        <li data-testid="hiw-limit-style">The final style edit can reword passages anywhere in your text. The comparison after it can miss a change, so read the final wording.</li>
                     }
                     <li>It is not a chat. Once it starts, you wait for the result. You cannot add files to a request later.</li>
                     <li data-testid="hiw-limit-learning">It does not learn from your earlier texts. Only your About me details carry over.</li>
@@ -213,6 +278,8 @@
             <HowItWorksStatusRow Key="questions" Label="Questions before it starts" On="_f.Questions" OnText="On" OffText="Off" />
             <HowItWorksStatusRow Key="change" Label="Changing a finished text" On="_f.ChangeText" OnText="On" OffText="Not switched on yet" />
             <HowItWorksStatusRow Key="research" Label="Looking things up on the web" On="_f.WebResearch" OnText="On" OffText="Not switched on yet" />
+            <HowItWorksStatusRow Key="reviewed" Label="Several checks, improving and checking again" On="_f.Reviewed" OnText="On" OffText="Not switched on yet" />
+            <HowItWorksStatusRow Key="styleedit" Label="Final style edit at the end" On="_f.StyleEdit" OnText="On" OffText="Off" />
             <HowItWorksStatusRow Key="factcheck" Label="Fact check" On="_f.FactCheck != FactCheckOffer.NotShown" OnText="@(_f.FactCheck == FactCheckOffer.MayFixOnce ? "Points things out, may fix some" : "Points things out, changes nothing")" OffText="Not shown" />
             <HowItWorksStatusRow Key="upload" Label="Files from an AI assistant" On="_f.UploadThroughAssistant" OnText="On" OffText="Only very small text files" />
         </dl>
@@ -239,6 +306,18 @@
         <dl class="hiw-defs">
             <dt>Checked automatically</dt>
             <dd>Checked without AI. A few basics are always checked: the text is not empty and starts with the text itself, not with a remark to the reader. Length, language, gaps, lists or headings, and words to use or to avoid are checked only when your request asked for them.</dd>
+            @if (_f.Reviewed)
+            {
+                <dt>The plan</dt>
+                <dd data-testid="hiw-checks-plan">What the planning step found your text has to meet. “In your own words” marks what you asked for yourself. The other points are what this kind of text usually needs; they alone never block a text.</dd>
+                <dt>Each check, step by step</dt>
+                <dd data-testid="hiw-checks-rounds">Every check is listed by name with its state: completed, could not be completed, or not carried out. A change counts as fixed only when a check confirmed it on the new version. A check by an AI can be wrong in both directions.</dd>
+            }
+            @if (_f.StyleEdit)
+            {
+                <dt>The final style edit</dt>
+                <dd data-testid="hiw-checks-style">Whether it was used, used in part, left the text unchanged, was not used or was not done, with the number of words before and after, and what it removed.</dd>
+            }
             <dt>Facts</dt>
             <dd data-testid="hiw-checks-facts">@FactCheckDefinition</dd>
             @if (_f.SumsInFiles)
@@ -274,6 +353,10 @@
                 <li data-testid="hiw-about-tell-once">When a text had to guess or leave open your name, how you sign off, how readers are addressed or your language, and About me has nothing on it yet, the result offers a field to save it there, as long as that field is still empty. @TellOnceNext A change of a text you already have keeps the details it was written with. The result also says what the writer got from About me.</li>
             }
             <li>Your request, your answers, your About me details and your files go to the AI services that write and check the text.</li>
+            @if (_f.StyleEdit)
+            {
+                <li data-testid="hiw-privacy-style">At the end, the finished text, with a few rules from your request, goes to one more outside service for the final style edit. The privacy notice says which service and what it gets.</li>
+            }
             @if (_f.WebResearch)
             {
                 <li data-testid="hiw-privacy-research">To look things up, Atelier sends a web search service a few short search words taken from your request, and only when you add no files. @OrderResearchLines.SearchPrivacy</li>
@@ -303,7 +386,7 @@
             }
             @if (_f.ChangeText)
             {
-                <li data-testid="hiw-assistant-change">Changes: the assistant can ask for a change in your words. Atelier asks the writer to make only that change; it does not check that nothing else changed.</li>
+                <li data-testid="hiw-assistant-change">Changes: the assistant can ask for a change in your words. Atelier asks the writer to make only that change@(_f.Reviewed ? ", and one check compares the new version with the one before. That does not prove that nothing else changed." : "; it does not check that nothing else changed.")@(_f.StyleEdit ? " The final style edit can also reword passages outside your change; the result says how many." : "")</li>
             }
             @if (_f.TellOnce != TellOnceMode.Off)
             {
@@ -328,6 +411,8 @@
                         <tr><td>Questions before it starts</td><td><code>Orders:IntakeMode</code></td><td>@OrderSettings.Value.IntakeMode</td></tr>
                         <tr><td>Changing a finished text</td><td><code>Orders:Revise</code>, per person <code>Orders:ReviseOverrides</code></td><td>@_everyone.ChangeText.OnOff()</td></tr>
                         <tr><td>Looking things up on the web</td><td><code>Research:Mode</code>, per person <code>Research:ModeOverrides</code></td><td>@_everyone.WebResearch.OnOff()</td></tr>
+                        <tr><td>Several checks, improving and checking again</td><td><code>Review:Mode</code>, per person <code>Review:ModeOverrides</code></td><td>@_everyone.Reviewed.OnOff()</td></tr>
+                        <tr><td>Final style edit</td><td><code>StylePass:Mode</code> (only with the checks above)</td><td>@_everyone.StyleEdit.OnOff()</td></tr>
                         <tr><td>Fact check</td><td><code>Direct:FactCheckMode</code>, per person <code>Direct:FactCheckModeOverrides</code></td><td>@DirectSettings.Value.FactCheckMode</td></tr>
                         <tr><td>Files from an AI assistant</td><td><code>Uploads:Tickets</code></td><td>@_everyone.UploadThroughAssistant.OnOff()</td></tr>
                         <tr><td>Offer to save missing details under About me</td><td><code>Orders:TellOnce</code></td><td>@_everyone.TellOnce</td></tr>
@@ -368,7 +453,7 @@
     bool _isAdmin;
 
     HowItWorksSettings Settings => new(OrderSettings.Value, IntakeSettings.Value, ResearchSettings.Value, DirectSettings.Value, UploadSettings.Value,
-        UiSettings.Value, McpSettings.Value, SourceSettings.Value);
+        UiSettings.Value, McpSettings.Value, SourceSettings.Value, ReviewSettings.Value, StylePassSettings.Value);
 
     string McpAddress => Nav.BaseUri.TrimEnd('/') + "/mcp";
 
@@ -380,19 +465,34 @@
         ? "Your request, answers, About me details and files go to Atelier, which passes them to the AI services that write and check the text. A web search service gets only a few short search words taken from your request, never your answers or your files; names or other details you wrote can end up in them."
         : "Your request, answers, About me details and files go to Atelier, which passes them to the AI services that write and check the text. Nothing goes to a web search.";
 
+    /// <summary>The place of <paramref name="step"/> among the steps shown to this viewer.</summary>
+    int StepNumber(string step)
+    {
+        string[] steps =
+        [
+            "ask", "questions", .. (_f.Reviewed ? new[] { "plan" } : []), "write", "check", .. (_f.Reviewed ? new[] { "improve", _f.StyleEdit ? "polish" : "no-polish" } : []), "result",
+        ];
+        return Array.IndexOf(steps, step) + 1;
+    }
+
     string FactCheckSentence => _f.FactCheck switch
     {
-        FactCheckOffer.MayFixOnce => "Another AI compares the facts in the text with what you gave and points out passages that may not be backed. Some of them may be fixed once; the rest is shown for you to check.",
+        FactCheckOffer.MayFixOnce or FactCheckOffer.ReportsOnly when _f.Reviewed => "One of the checks compares the facts in the text with what you gave. What may not be backed can go back to the writer to look at; what is still open is listed for you to check.",
+        FactCheckOffer.MayFixOnce => "Another AI compares the facts in the text with what you gave and points out passages that may not be backed. For some of them the writer gets one more try; the rest is shown for you to check.",
         FactCheckOffer.ReportsOnly => "Another AI compares the facts in the text with what you gave and points out passages that may not be backed. It does not change the text.",
         _ => "No fact check is shown for your texts right now.",
     };
 
     string FactCheckDefinition => _f.FactCheck switch
     {
-        FactCheckOffer.MayFixOnce => "Another AI compares the facts in the text with your request, your answers and your files. Passages it cannot find there are listed for you to check. Some may be fixed once; what was changed is listed. With very long files the facts are not compared with the files; the box then says so.",
+        FactCheckOffer.MayFixOnce or FactCheckOffer.ReportsOnly when _f.Reviewed => "Another AI compares the facts in the text with your request, your answers and your files. Passages it cannot find there can go back to the writer to look at; those still in your text are listed for you to check. With very long files the facts are not compared with the files; the box then says so.",
+        FactCheckOffer.MayFixOnce => "Another AI compares the facts in the text with your request, your answers and your files. Passages it cannot find there are listed for you to check. For some the writer gets one more try; what was changed is listed. With very long files the facts are not compared with the files; the box then says so.",
         FactCheckOffer.ReportsOnly => "Another AI compares the facts in the text with your request, your answers and your files. Passages it cannot find there are listed for you to check. It does not change the text. With very long files the facts are not compared with the files; the box then says so.",
         _ => "No fact check is shown right now: the box then says “" + OrderCheckLines.FactsNotChecked + "”",
     };
+
+    string ExampleReviewLine => string.Format(System.Globalization.CultureInfo.InvariantCulture, OrderCheckLines.ReviewChecksFormat,
+        _f.FactCheck == FactCheckOffer.NotShown ? 3 : 4) + OrderCheckLines.ReviewRevisedOnce + OrderCheckLines.AutomaticEnd;
 
     string ExampleAutomaticLine => OrderCheckLines.AutomaticLead + OrderCheckLines.PassedNotEmpty + OrderCheckLines.AutomaticSeparator
         + OrderCheckLines.PassedStartsDirectly + OrderCheckLines.AutomaticEnd;

@@ -41,6 +41,10 @@
                 <div class="ico" aria-hidden="true"><LandingIllustrations Name="CapChecked" /></div>
                 <h3>It says what was checked</h3>
                 <p>Every text comes with what was checked, what is still open and what was assumed. It never claims that the text is right.</p>
+                @if (Features.Reviewed)
+                {
+                    <p data-testid="landing-cap-checks-named">You see the plan, each check by name and whether it could be done, and what the writer was asked to change.</p>
+                }
             </div>
             <div class="cap" data-testid="landing-cap-versions">
                 <div class="ico" aria-hidden="true"><LandingIllustrations Name="CapVersions" /></div>

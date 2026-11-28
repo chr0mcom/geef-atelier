@@ -158,6 +158,25 @@ public sealed class LegalPagesRenderTests : TestContext
         Assert.DoesNotContain("legal-append", cut.Markup);
     }
 
+    [Fact]
+    public void Privacy_SaysWhereTheFinishedTextGoesForTheFinalStyleEditWithoutClaimingItIsNotStored()
+    {
+        RegisterSettings(MakeSettings() with { PrivacyAppendMarkdown = "## Our own addition\nKept as written." });
+
+        var cut = RenderComponent<Privacy>();
+
+        var paragraph = cut.Find("[data-testid='privacy-final-edit']").TextContent;
+        Assert.Contains("every finished text is sent to OpenRouter", paragraph);
+        Assert.Contains("an operator of the model Kimi K3.1 Pro", paragraph);
+        Assert.Contains("such as its length or words that must appear", paragraph);
+        Assert.Contains("Atelier requires operators without data storage", paragraph);
+        Assert.Contains("without training on the data", System.Text.RegularExpressions.Regex.Replace(paragraph, @"\s+", " "));
+        Assert.Contains("OpenRouter has its own checks against abuse", System.Text.RegularExpressions.Regex.Replace(paragraph, @"\s+", " "));
+        Assert.DoesNotContain("is not stored", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("not be stored", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Kept as written.", cut.Markup);
+    }
+
     // ── Terms ─────────────────────────────────────────────────────────────
 
     [Fact]

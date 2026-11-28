@@ -46,7 +46,7 @@ else
             }
         </div>
 
-        <p class="order-change-promise" data-testid="order-change-promise">@RevisionLines.OnlyWhatYouAsk</p>
+        <p class="order-change-promise" data-testid="order-change-promise">@(StyleEditMayReword ? RevisionLines.OnlyWhatYouAskStyleEdit : RevisionLines.OnlyWhatYouAsk)</p>
 
         @if (_error is not null)
         {
@@ -74,6 +74,9 @@ else
 
     /// <summary>Most characters of the person's own words.</summary>
     [Parameter] public int MaxChars { get; set; } = 2_000;
+
+    /// <summary>True when the change ends with the final style edit, which may reword other passages too.</summary>
+    [Parameter] public bool StyleEditMayReword { get; set; }
 
     /// <summary>Opens the card right away (link "Change something" from another page).</summary>
     [Parameter] public bool StartOpen { get; set; }

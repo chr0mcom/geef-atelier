@@ -1,0 +1,280 @@
+@using Geef.Atelier.Application.Orders
+
+<div class="review" data-testid="order-review">
+    @if (Review.HiddenNote is { } hidden)
+    {
+        <p class="review-hidden" data-testid="order-review-hidden">@hidden</p>
+    }
+
+    @if (Review.Plan is { } plan)
+    {
+        <div class="review-part" data-testid="order-review-plan">
+            <h3>@OrderCheckLines.PlanHeading</h3>
+            <p data-testid="order-review-plan-summary">@plan.Summary</p>
+            @if (plan.LengthNote is not null)
+            {
+                <p data-testid="order-review-length">@plan.LengthNote</p>
+            }
+            @if (plan.HasDetails)
+            {
+                <details class="review-fold" data-testid="order-review-advice">
+                    <summary>@OrderCheckLines.PlanDetailsLabel</summary>
+                    <div class="review-fold-body">
+                        @if (plan.TextType is not null || plan.Reader is not null || plan.Purpose is not null)
+                        {
+                            <dl class="review-facts">
+                                @if (plan.TextType is not null)
+                                {
+                                    <dt>Kind of text</dt>
+                                    <dd lang="@Language">@plan.TextType</dd>
+                                }
+                                @if (plan.Reader is not null)
+                                {
+                                    <dt>Who reads it</dt>
+                                    <dd lang="@Language">@plan.Reader</dd>
+                                }
+                                @if (plan.Purpose is not null)
+                                {
+                                    <dt>What it should achieve</dt>
+                                    <dd lang="@Language">@plan.Purpose</dd>
+                                }
+                            </dl>
+                        }
+                        @if (plan.Points.Count > 0)
+                        {
+                            <h4>What the text was checked for</h4>
+                            <ul class="review-criteria">
+                                @foreach (var point in plan.Points)
+                                {
+                                    <li data-testid="order-review-criterion" data-verdict="@point.VerdictKey">
+                                        <span lang="@Language">@point.Requirement</span>
+                                        <span class="review-tags">
+                                            <span class="review-verdict">@point.VerdictLabel</span>
+                                            @if (point.InYourWords)
+                                            {
+                                                <span class="review-tag">in your own words</span>
+                                            }
+                                        </span>
+                                        @if (point.InYourWords)
+                                        {
+                                            <q class="order-quote" lang="@Language">@point.Quote</q>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (plan.Risks.Count > 0)
+                        {
+                            <h4>What could go wrong</h4>
+                            <ul>
+                                @foreach (var risk in plan.Risks)
+                                {
+                                    <li data-testid="order-review-risk" lang="@Language">@risk</li>
+                                }
+                            </ul>
+                        }
+                        @if (plan.Advice.Count > 0)
+                        {
+                            <h4>Advice to the writer</h4>
+                            <ul>
+                                @foreach (var advice in plan.Advice)
+                                {
+                                    <li data-testid="order-review-advice-line" lang="@Language">@advice</li>
+                                }
+                            </ul>
+                        }
+                        @if (plan.DroppedNote is not null)
+                        {
+                            <p>@plan.DroppedNote</p>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
+    }
+
+    @if (Review.Rounds.Count > 0)
+    {
+        <div class="review-part" data-testid="order-review-rounds">
+            <h3>@OrderCheckLines.RoundsHeading</h3>
+            @if (Review.CheckedInLine is not null)
+            {
+                <p data-testid="order-review-checked-in">@Review.CheckedInLine</p>
+            }
+            <ol class="review-rounds">
+                @foreach (var round in Review.Rounds)
+                {
+                    <li class="review-round@(round.IsDeliveredVersion ? " review-round--delivered" : "")" data-testid="order-review-round" data-kind="@round.KindKey" data-decision="@round.DecisionKey">
+                        <h4>@round.Title</h4>
+                        @if (round.Checks.Count > 0)
+                        {
+                            <ul class="review-checks" aria-label="@($"Checks: {round.Title}")">
+                                @foreach (var check in round.Checks)
+                                {
+                                    <li data-testid="order-review-check" data-state="@check.StateKey">
+                                        <span class="review-check-name">@check.Name</span>
+                                        <span class="review-check-state">@check.StateLabel</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (round.FoundLine is not null)
+                        {
+                            <p data-testid="order-review-found">@round.FoundLine</p>
+                        }
+                        @if (round.RecheckLine is not null)
+                        {
+                            <p data-testid="order-review-recheck">@round.RecheckLine</p>
+                        }
+                        @if (round.AskedOfWriter.Count > 0)
+                        {
+                            <p class="review-lead">@OrderCheckLines.AskedOfWriterLead</p>
+                            <ul data-testid="order-review-asked">
+                                @foreach (var change in round.AskedOfWriter)
+                                {
+                                    <li lang="@Language">@change</li>
+                                }
+                            </ul>
+                        }
+                        @if (round.AdvisorNote is not null)
+                        {
+                            <details class="review-fold" data-testid="order-review-advisor-note">
+                                <summary>@OrderCheckLines.AdvisorNoteLabel</summary>
+                                <p class="review-fold-body" lang="@Language">@round.AdvisorNote</p>
+                            </details>
+                        }
+                        @if (round.OutcomeLine is not null)
+                        {
+                            <p class="review-outcome" data-testid="order-review-outcome">@round.OutcomeLine</p>
+                        }
+                        @if (round.Reasons.Count > 0)
+                        {
+                            <details class="review-fold" data-testid="order-review-reasons">
+                                <summary>@OrderCheckLines.ReasonsLabel</summary>
+                                <ul class="review-fold-body">
+                                    @foreach (var reason in round.Reasons)
+                                    {
+                                        <li>@reason</li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                        @if (round.IsDeliveredVersion)
+                        {
+                            <p class="review-delivered" data-testid="order-review-delivered">@(Edited ? OrderCheckLines.DeliveredThenEditedMark : OrderCheckLines.DeliveredMark)</p>
+                        }
+                    </li>
+                }
+            </ol>
+        </div>
+    }
+
+    @if (Review.StillOpen.Count > 0)
+    {
+        <div class="review-part review-part--open" data-testid="order-review-open">
+            <h3>@OrderCheckLines.StillOpenHeading</h3>
+            @Points(Review.StillOpen, 0)
+        </div>
+    }
+    @if (Review.NotResolved.Count > 0)
+    {
+        <div class="review-part" data-testid="order-review-not-resolved">
+            <h3>@OrderCheckLines.NotResolvedHeading</h3>
+            @Points(Review.NotResolved, Review.NotResolvedMore)
+        </div>
+    }
+    @if (Review.NotFollowed.Count > 0)
+    {
+        <div class="review-part" data-testid="order-review-not-followed">
+            <h3>@OrderCheckLines.NotFollowedHeading</h3>
+            <ul>
+                @foreach (var entry in Review.NotFollowed)
+                {
+                    <li>
+                        <span lang="@Language">@entry.Problem</span>
+                        <span class="review-why">@entry.Why@(entry.Reason is null ? "" : ": ")@if (entry.Reason is not null)
+                            {
+                                <span lang="@Language">@entry.Reason</span>
+                            }</span>
+                    </li>
+                }
+            </ul>
+            @More(Review.NotFollowedMore)
+        </div>
+    }
+
+    <div class="review-part review-style" data-testid="order-review-style" data-state="@Review.StyleEdit.StateKey">
+        <h3>
+            @OrderCheckLines.StyleHeading
+            <span class="review-badge review-badge--@Review.StyleEdit.StateKey" data-testid="order-review-style-state">@Review.StyleEdit.StateLabel</span>
+        </h3>
+        @foreach (var line in Review.StyleEdit.Lines)
+        {
+            <p data-testid="order-review-style-line">@line</p>
+        }
+        <p data-testid="order-review-words">@Review.StyleEdit.WordsLine</p>
+        @if (Review.StyleEdit.FirstVersionLine is not null)
+        {
+            <p data-testid="order-review-first-words">@Review.StyleEdit.FirstVersionLine</p>
+        }
+        @if (Review.StyleEdit.HeadingsLine is not null)
+        {
+            <p>@Review.StyleEdit.HeadingsLine</p>
+        }
+        @Passages(OrderCheckLines.RemovedHeading, Review.StyleEdit.Removed, "order-review-removed")
+        @Passages(OrderCheckLines.RemovedFactsHeading, Review.StyleEdit.RemovedFacts, "order-review-removed-facts")
+        @Passages(OrderCheckLines.NotesAboutRemovedHeading, Review.StyleEdit.NotesAboutRemovedText, "order-review-removed-notes")
+        @StyleActions
+    </div>
+</div>
+
+@code {
+    /// <summary>What was checked in the review rounds.</summary>
+    [Parameter, EditorRequired] public OrderReviewView Review { get; set; } = null!;
+
+    /// <summary>Language of the order (<c>lang</c> of quoted passages and of what the advisors wrote); <c>null</c> when unknown.</summary>
+    [Parameter] public string? Language { get; set; }
+
+    /// <summary>Shown at the end of the part about the final style edit, such as the button to make it now.</summary>
+    [Parameter] public RenderFragment? StyleActions { get; set; }
+
+    bool Edited => Review.StyleEdit.StateKey is "applied" or "partly_applied";
+
+    RenderFragment Points(IReadOnlyList<OrderReviewPoint> points, int more) =>
+        @<text>
+            <ul>
+                @foreach (var point in points)
+                {
+                    <li data-testid="order-review-point">
+                        <span class="review-source">@point.SourceName</span>
+                        <span lang="@Language">@point.Problem</span>
+                        @if (point.Missing is not null)
+                        {
+                            <span class="review-why">Missing: <span lang="@Language">@point.Missing</span></span>
+                        }
+                        @if (point.Excerpt is not null)
+                        {
+                            <q class="order-quote" lang="@Language">@point.Excerpt</q>
+                        }
+                    </li>
+                }
+            </ul>
+            @More(more)
+        </text>;
+
+    static RenderFragment? More(int more) => more <= 0
+        ? null
+        : @<p class="review-why">@(more == 1 ? OrderCheckLines.MorePointsOne : string.Format(System.Globalization.CultureInfo.InvariantCulture, OrderCheckLines.MorePointsFormat, more))</p>;
+
+    RenderFragment? Passages(string heading, IReadOnlyList<string> passages, string testId) => passages.Count == 0
+        ? null
+        : @<div data-testid="@testId">
+              <p class="review-lead">@heading</p>
+              <ul>
+                  @foreach (var passage in passages)
+                  {
+                      <li><q class="order-quote" lang="@Language">@passage</q></li>
+                  }
+              </ul>
+          </div>;
+}

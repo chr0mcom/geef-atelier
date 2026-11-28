@@ -1,3 +1,4 @@
+@using Geef.Atelier.Application.Orders
 @using Geef.Atelier.Core.Domain
 @using Geef.Atelier.Web.Display
 @inject IJSRuntime JS
@@ -5,7 +6,13 @@
 <div class="iter @(_open ? "open" : "") @(IsLast ? "active" : "")">
     <div class="iter-head" @onclick="Toggle" role="button" tabindex="0" aria-expanded="@_open">
         <div class="num">r.<span class="label">Round</span> @Iteration.IterationNumber</div>
-        <div class="summary">@Iteration.ArtifactText[..Math.Min(120, Iteration.ArtifactText.Length)]…</div>
+        <div class="summary">
+            @if (Review is not null)
+            {
+                <span class="iter-kind@(Review.NotUsed ? " iter-kind--unused" : "")" data-testid="iter-kind">@Review.Label</span>
+            }
+            @Iteration.ArtifactText[..Math.Min(120, Iteration.ArtifactText.Length)]…
+        </div>
         <div class="findings-count">
             @if (_critCount > 0) { <span class="pill crit">@_critCount crit</span> }
             @if (_majCount > 0)  { <span class="pill maj">@_majCount maj</span> }
@@ -28,11 +35,51 @@
         <div class="findings">
             @foreach (var finding in Findings)
             {
-                <FindingItem Finding="finding" Resolved="@(ResolvedMap?.GetValueOrDefault(finding.Id) ?? false)" />
+                <FindingItem Finding="finding" Resolved="@(ResolvedMap?.GetValueOrDefault(finding.Id) ?? false)" Note="@Review?.FindingNotes.GetValueOrDefault(finding.Id)" />
             }
         </div>
     </div>
-    @if (!IsLast)
+    @if (Review?.Round is { } round)
+    {
+        <div class="iter-round" data-testid="iter-round">
+            @if (round.Checks.Count > 0)
+            {
+                <p><strong>Checks:</strong> @string.Join(", ", round.Checks.Select(c => $"{c.Name} ({c.StateLabel})"))</p>
+            }
+            @if (round.OutcomeLine is not null)
+            {
+                <p><strong>Decision:</strong> @round.OutcomeLine @(round.DecisionKey is null ? "" : $"[{round.DecisionKey}]")</p>
+            }
+            @if (round.Reasons.Count > 0)
+            {
+                <ul>
+                    @foreach (var reason in round.Reasons)
+                    {
+                        <li>@reason</li>
+                    }
+                </ul>
+            }
+            @if (round.RecheckLine is not null)
+            {
+                <p>@round.RecheckLine</p>
+            }
+            @if (round.AskedOfWriter.Count > 0)
+            {
+                <p><strong>Plan for this version:</strong></p>
+                <ul>
+                    @foreach (var change in round.AskedOfWriter)
+                    {
+                        <li>@change</li>
+                    }
+                </ul>
+            }
+            @if (round.AdvisorNote is not null)
+            {
+                <p><strong>@OrderCheckLines.AdvisorNoteLabel:</strong> @round.AdvisorNote</p>
+            }
+        </div>
+    }
+    @if (!IsLast && Review is null)
     {
         var nonInfo = Findings.Count(f => f.Severity != FindingSeverity.Info);
         <div class="evolution">
@@ -47,6 +94,9 @@
     [Parameter, EditorRequired] public IReadOnlyList<FindingEntity> Findings { get; set; } = [];
     [Parameter] public bool IsLast { get; set; }
     [Parameter] public IReadOnlyDictionary<Guid, bool>? ResolvedMap { get; set; }
+
+    /// <summary>What the review rounds say about this iteration; <c>null</c> for runs without them.</summary>
+    [Parameter] public ReviewIterationDisplay? Review { get; set; }
 
     bool _open;
     bool _copied;

@@ -37,17 +37,20 @@
                 </label>
             </div>
 
-            <div class="form-field">
-                <label>Max. rounds</label>
-                <input type="number"
-                       data-testid="resume-max-iterations"
-                       class="input-narrow"
-                       min="1"
-                       max="30"
-                       value="@_maxIterations"
-                       @onchange="e => int.TryParse(e.Value?.ToString(), out _maxIterations)" />
-                <FieldHelp Text="Maximum number of rounds the AI should run." />
-            </div>
+            @if (ShowMaxRounds)
+            {
+                <div class="form-field">
+                    <label>Max. rounds</label>
+                    <input type="number"
+                           data-testid="resume-max-iterations"
+                           class="input-narrow"
+                           min="1"
+                           max="30"
+                           value="@_maxIterations"
+                           @onchange="e => int.TryParse(e.Value?.ToString(), out _maxIterations)" />
+                    <FieldHelp Text="Maximum number of rounds the AI should run." />
+                </div>
+            }
         </ChildContent>
         <Actions>
             <button type="button" class="btn primary"
@@ -68,6 +71,9 @@
     [Parameter] public bool Show { get; set; }
     [Parameter] public bool HasIterations { get; set; }
     [Parameter] public int DefaultMaxIterations { get; set; } = 3;
+
+    /// <summary>False for runs whose rounds are decided by their own stop rules, so that no limit can be set.</summary>
+    [Parameter] public bool ShowMaxRounds { get; set; } = true;
     [Parameter] public EventCallback<ResumeOptions> OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
     [EditorRequired, Parameter] public Guid ParentRunId { get; set; }
@@ -87,7 +93,7 @@
         var opts = new ResumeOptions(
             ParentRunId:           ParentRunId,
             UseSeedDraft:          _useSeedDraft,
-            MaxIterationsOverride: _maxIterations > 0 ? _maxIterations : null);
+            MaxIterationsOverride: ShowMaxRounds && _maxIterations > 0 ? _maxIterations : null);
         await OnConfirm.InvokeAsync(opts);
     }
 }

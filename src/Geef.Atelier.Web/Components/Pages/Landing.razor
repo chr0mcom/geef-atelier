@@ -12,6 +12,8 @@
 @inject IOptions<UiOptions> UiSettings
 @inject IOptions<McpOptions> McpSettings
 @inject IOptions<SourceOptions> SourceSettings
+@inject IOptions<ReviewOptions> ReviewSettings
+@inject IOptions<StylePassOptions> StylePassSettings
 
 <PageTitle>@Title</PageTitle>
 <HeadContent>
@@ -49,7 +51,7 @@
     int RetentionDays => (int)SourceSettings.Value.OriginalRetention.TotalDays;
 
     HowItWorksSettings Settings => new(OrderSettings.Value, IntakeSettings.Value, ResearchSettings.Value, DirectSettings.Value, UploadSettings.Value,
-        UiSettings.Value, McpSettings.Value, SourceSettings.Value);
+        UiSettings.Value, McpSettings.Value, SourceSettings.Value, ReviewSettings.Value, StylePassSettings.Value);
 
     protected override async Task OnParametersSetAsync()
     {

@@ -27,7 +27,9 @@ public sealed record HowItWorksSettings(
     UploadOptions Uploads,
     UiOptions Ui,
     McpOptions Mcp,
-    SourceOptions Sources);
+    SourceOptions Sources,
+    ReviewOptions? Review = null,
+    StylePassOptions? StylePass = null);
 
 /// <summary>
 /// What the explanation page may call available for one viewer. Every value follows the same rule the application uses when the
@@ -49,6 +51,9 @@ public sealed record HowItWorksSettings(
 /// <param name="MaxFileBytes">Largest file.</param>
 /// <param name="FullTextChars">Up to this many characters the writer gets the files completely.</param>
 /// <param name="MapChars">Up to this many characters the writer gets the files with a table of contents.</param>
+/// <param name="Reviewed">Whether new texts take the way with several checks, revisions and checking again (<c>Review:Mode</c> and its exceptions).</param>
+/// <param name="MaxReviewVersions">Most versions the writer writes for one text on that way, the first one included.</param>
+/// <param name="StyleEdit">Whether that way ends with the final style edit (<c>StylePass:Mode</c>). Never true without <paramref name="Reviewed"/>.</param>
 /// <param name="TellOnce">Whether a result offers to save a missing name, sign-off, form of address or language under About me (<c>Orders:TellOnce</c>).</param>
 public sealed record HowItWorksFeatures(
     bool ForSignedInPerson,
@@ -64,20 +69,25 @@ public sealed record HowItWorksFeatures(
     long MaxFileBytes,
     int FullTextChars,
     int MapChars,
-    TellOnceMode TellOnce = TellOnceMode.Off);
+    TellOnceMode TellOnce = TellOnceMode.Off,
+    bool Reviewed = false,
+    int MaxReviewVersions = 0,
+    bool StyleEdit = false);
 
 /// <summary>Derives <see cref="HowItWorksFeatures"/> from the settings and the viewer.</summary>
 public static class HowItWorksFeatureExtensions
 {
     /// <summary>
     /// The features for <paramref name="viewer"/>: for a signed-in person with their exceptions per user name (changing a text,
-    /// research, fact check); for nobody signed in the values for everyone.
+    /// research, fact check, review rounds); for nobody signed in the values for everyone.
     /// </summary>
     public static HowItWorksFeatures FeaturesFor(this HowItWorksSettings settings, ClaimsPrincipal? viewer)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var user = viewer?.Identity is { IsAuthenticated: true, Name: { Length: > 0 } name } ? name : null;
         var questions = settings.Orders.IntakeMode == IntakeMode.On;
+        var review = settings.Review ?? new ReviewOptions();
+        var reviewed = review.ModeFor(user) == ReviewMode.On;
         return new HowItWorksFeatures(
             ForSignedInPerson: user is not null,
             Questions: questions,
@@ -92,7 +102,10 @@ public static class HowItWorksFeatureExtensions
             MaxFileBytes: settings.Sources.MaxFileBytes,
             FullTextChars: settings.Sources.FullTextMaxChars,
             MapChars: settings.Sources.MapMaxChars,
-            TellOnce: settings.Orders.TellOnce);
+            TellOnce: settings.Orders.TellOnce,
+            Reviewed: reviewed,
+            MaxReviewVersions: review.MaxVersions,
+            StyleEdit: reviewed && (settings.StylePass ?? new StylePassOptions()).Mode == StylePassMode.On);
     }
 
     /// <summary>

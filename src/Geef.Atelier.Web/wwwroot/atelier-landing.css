@@ -901,6 +901,11 @@ body[data-static="1"] .press-anim * { animation: none !important; }
   border: 1px solid color-mix(in oklch, var(--hero) 40%, transparent);
   border-radius: 999px;
 }
+@media (min-width: 981px) and (max-width: 1360px) {
+  .lp-flow--many .lp-flow-list { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 48px; }
+  .lp-flow--many .lp-flow-step:nth-child(3n + 1) { border-left: none; padding-left: 0; }
+  .lp-flow--many .lp-flow-ribbon, .lp-flow--many .lp-flow-retry { display: none; }
+}
 @media (max-width: 980px) {
   .lp-flow { padding: 32px 0 28px; }
   .lp-flow-list { grid-template-columns: minmax(0, 1fr); }

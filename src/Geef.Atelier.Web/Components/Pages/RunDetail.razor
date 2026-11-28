@@ -17,6 +17,8 @@
 @using Microsoft.Extensions.DependencyInjection
 @using Geef.Atelier.Web.Display
 @using Geef.Atelier.Web.Components.UI
+@using Geef.Atelier.Web.Components.UI.Orders
+@using Geef.Atelier.Core.Domain.Reports
 
 <PageTitle>Run @_shortId — Geef.Atelier</PageTitle>
 
@@ -55,8 +57,15 @@
             <div>
                 <div class="status-line">
                     <StatusBadge Status="_details.Run.Status" Large="true" />
-                    <span class="t-eyebrow eyebrow">
-                        Round @_details.Iterations.Count of @GetEffectiveMaxIterations()
+                    <span class="t-eyebrow eyebrow" data-testid="run-rounds">
+                        @if (IsReviewed)
+                        {
+                            @($"With review rounds · {_details.Iterations.Count} step{(_details.Iterations.Count == 1 ? "" : "s")}")
+                        }
+                        else
+                        {
+                            @($"Round {_details.Iterations.Count} of {GetEffectiveMaxIterations()}")
+                        }
                     </span>
                 </div>
                 <h1>@Truncate(BriefingSections.RequestPart(_details.Run.BriefingText), 100)</h1>
@@ -121,6 +130,10 @@
                         <p class="text-muted" data-testid="resume-refusal">@refusal</p>
                     }
                 }
+                @if (CanCatchUpStyleEdit)
+                {
+                    <FinalEditCatchUp RunId="_details.Run.Id" RequestingUsername="@_requestingUser" OnStarted="OpenRun" />
+                }
                 @if (_details.Run.Status is RunStatus.Completed)
                 {
                     <div class="actions">
@@ -146,6 +159,7 @@
             Show="@_showResumeDialog"
             HasIterations="@(_details?.Iterations.Count > 0)"
             DefaultMaxIterations="@GetEffectiveMaxIterations()"
+            ShowMaxRounds="@(!IsReviewed)"
             ParentRunId="@RunId"
             OnConfirm="HandleResumeConfirmedAsync"
             OnCancel="() => _showResumeDialog = false" />
@@ -157,17 +171,43 @@
             OnConfirm="ExecuteDeleteAsync"
             OnCancel="() => _showDeleteModal = false" />
 
+        @if (_reviewView is { } reviewView)
+        {
+            <section class="order-block run-review" aria-labelledby="run-review-title" data-testid="run-review">
+                <h2 id="run-review-title">@OrderCheckLines.Heading</h2>
+                <OrderReviewDetails Review="reviewView" />
+                @if (_report?.Review?.Style is { Violations.Count: > 0 } style && reviewView.HiddenNote is null)
+                {
+                    <details class="review-fold" data-testid="run-style-violations">
+                        <summary>Why parts of the final style edit were rejected</summary>
+                        <ul class="review-fold-body">
+                            @foreach (var violation in style.Violations)
+                            {
+                                <li>Try @violation.Attempt: @violation.Category@(violation.Original is null ? "" : $" · before: “{violation.Original}”")@(violation.Found is null ? "" : $" · after: “{violation.Found}”")</li>
+                            }
+                        </ul>
+                    </details>
+                }
+                @if (_report?.Review is { } totals)
+                {
+                    <p class="review-why">@totals.ModelCalls model calls · @totals.InputChars.ToString("N0") prompt characters@(totals.Style.CostUsd is { } styleCost ? $" · style edit ${styleCost:F3}" : "")@(totals.Style.Provider is { } styleProvider ? $" · style edit by {styleProvider}" : "")</p>
+                }
+            </section>
+        }
+
         <div class="iters">
             @{
-                var resolvedMap = FindingResolutionInferrer.MarkResolved(_details!.Iterations);
+                var resolvedMap = IsReviewed ? null : FindingResolutionInferrer.MarkResolved(_details!.Iterations);
             }
-            @foreach (var (iwf, idx) in _details.Iterations.Select((x, i) => (x, i)))
+            @foreach (var (iwf, idx) in _details!.Iterations.Select((x, i) => (x, i)))
             {
+                var findings = ProfileCopies.ForViewer(iwf.Findings, _details!.Run.BriefingText, _details.Run.CreatedByUser, _viewerName);
                 <IterationPanel
                     Iteration="iwf.Iteration"
-                    Findings="ProfileCopies.ForViewer(iwf.Findings, _details.Run.BriefingText, _details.Run.CreatedByUser, _viewerName)"
+                    Findings="findings"
                     IsLast="@(idx == _details.Iterations.Count - 1)"
-                    ResolvedMap="resolvedMap" />
+                    ResolvedMap="resolvedMap"
+                    Review="@(IsReviewed ? ReviewRunDisplay.For(iwf.Iteration, findings, _report, _reviewView, IsCatchUp) : null)" />
                 <IterationCostBlock Iteration="iwf.Iteration" />
             }
         </div>
@@ -219,6 +259,20 @@
     /// </summary>
     string? ResumeRefusal => _details?.Run.ResumeRefusal();
 
+    RunReport? _report;
+    OrderReviewView? _reviewView;
+
+    bool IsReviewed => _details is not null
+        && (string.Equals(_details.Run.CrewTemplateName, SystemCrew.ReviewedTemplateName, StringComparison.Ordinal)
+            || _details.Iterations.Any(i => i.Iteration.Kind is not null));
+
+    /// <summary>True for a run that takes over the text of the run it was resumed from and makes only its final style edit.</summary>
+    bool IsCatchUp => _report?.Review?.CheckedInVersion is not null;
+
+    /// <summary>True when the final style edit is switched on and it is the only thing the run is missing.</summary>
+    bool CanCatchUpStyleEdit => _details is not null && _details.Run.MissesOnlyTheStyleEdit() && _canResume
+        && ServiceProvider.GetService<Microsoft.Extensions.Options.IOptions<StylePassOptions>>()?.Value.Mode == StylePassMode.On;
+
     string ShownBriefing => _details is null ? string.Empty : BriefingSections.ForViewer(_details.Run.BriefingText, _details.Run.CreatedByUser, _viewerName);
 
     protected override async Task OnInitializedAsync()
@@ -261,6 +315,8 @@
         _details   = _viewModel?.Details;
         _snapshot  = _viewModel?.Snapshot;
         _canResume = CrewSnapshot.IsUsableForRun(_details?.Run.CrewSnapshot);
+        _report = _details?.Run.ReportJson is { } json ? RunReportJson.TryParse(json) : null;
+        _reviewView = _report is null || _details is null ? null : OrderCheckLines.Review(_report, HidesDetails(_details.Run));
 
         if (_viewModel is null)
         {
@@ -282,6 +338,13 @@
             _notFound  = false;
         }
     }
+
+    /// <summary>True when the viewer is not the person who ordered the text and that person's About me details went into the run.</summary>
+    bool HidesDetails(RunEntity run) =>
+        !string.Equals(run.CreatedByUser, _viewerName, StringComparison.Ordinal)
+        && BriefingSections.Parse(run.BriefingText ?? string.Empty).Profile is not null;
+
+    void OpenRun(Guid runId) => Nav.NavigateTo($"/runs/{runId}");
 
     async Task HandleCancelledAsync()
     {

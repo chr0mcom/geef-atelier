@@ -8,6 +8,13 @@
             <span class="cost-tokens">@(Iteration.ExecutorInputTokens?.ToString("N0") ?? "—")in / @(Iteration.ExecutorOutputTokens?.ToString("N0") ?? "—")out tok</span>
             <span class="cost-eur">@FormatNullableCost(Iteration.ExecutorCostEur)</span>
         </div>
+        @if (Iteration.AdvisorsCostEur.HasValue)
+        {
+            <div class="cost-row advisor-cost" data-testid="advisor-cost">
+                <span class="cost-label">Advisors</span>
+                <span class="cost-eur">@FormatCost(Iteration.AdvisorsCostEur.Value)</span>
+            </div>
+        }
         @if (Iteration.ReviewersTotalCostEur.HasValue)
         {
             <div class="cost-row reviewer-cost">
@@ -24,6 +31,7 @@
     bool HasCostData =>
         Iteration is not null &&
         (Iteration.ExecutorInputTokens.HasValue ||
+         Iteration.AdvisorsCostEur.HasValue ||
          Iteration.ReviewersTotalCostEur.HasValue);
 
     static string FormatNullableCost(decimal? eur) =>

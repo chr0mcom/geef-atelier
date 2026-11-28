@@ -159,7 +159,7 @@ public sealed class HowItWorksPageTests : TestContext
         foreach (var key in new[] { "questions", "change", "research", "factcheck", "upload" })
             Assert.Equal("true", cut.Find($"[data-testid='hiw-status-{key}']").GetAttribute("data-on"));
         Assert.Contains("may fix some", cut.Find("[data-testid='hiw-status-factcheck']").TextContent, StringComparison.Ordinal);
-        Assert.Contains("fixed once", cut.Find("[data-testid='hiw-step-factcheck']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("the writer gets one more try", cut.Find("[data-testid='hiw-step-factcheck']").TextContent, StringComparison.Ordinal);
         Assert.Contains("uploads them for you", cut.Find("[data-testid='hiw-assistant-upload']").TextContent, StringComparison.Ordinal);
         Assert.NotEmpty(cut.FindAll("[data-testid='hiw-step-change']"));
     }

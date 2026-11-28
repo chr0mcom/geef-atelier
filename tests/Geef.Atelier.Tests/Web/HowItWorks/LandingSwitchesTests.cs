@@ -122,14 +122,14 @@ public sealed class LandingSwitchesTests : TestContext
     }
 
     [Fact]
-    public void With_the_fact_check_on_it_says_some_passages_may_be_fixed_once()
+    public void With_the_fact_check_on_it_says_the_writer_gets_one_more_try_for_some_passages()
     {
         this.AddTestAuthorization().SetNotAuthorized();
         Services.Configure<DirectOptions>(o => o.FactCheckMode = FactCheckMode.On);
 
         var cut = RenderComponent<Landing>();
 
-        Assert.Contains("may be fixed once", cut.Find("[data-testid='landing-step-factcheck']").TextContent, StringComparison.Ordinal);
+        Assert.Contains("For some of it the writer gets one more try", cut.Find("[data-testid='landing-step-factcheck']").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("It does not change the text.", cut.Find("[data-testid='landing-step-factcheck']").TextContent, StringComparison.Ordinal);
     }
 
@@ -219,5 +219,7 @@ public sealed class LandingSwitchesTests : TestContext
         services.Configure<UploadOptions>(shipped.GetSection(UploadOptions.SectionName));
         services.Configure<UiOptions>(shipped.GetSection(UiOptions.SectionName));
         services.Configure<SourceOptions>(shipped.GetSection(SourceOptions.SectionName));
+        services.Configure<ReviewOptions>(shipped.GetSection(ReviewOptions.SectionName));
+        services.Configure<StylePassOptions>(shipped.GetSection(StylePassOptions.SectionName));
     }
 }

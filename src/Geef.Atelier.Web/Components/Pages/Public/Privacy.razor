@@ -62,6 +62,27 @@
                         The operator must list the services actually used in full and conclude the corresponding data processing
                         agreements (DPAs).
                     </p>
+                    <div data-testid="privacy-final-edit">
+                        <h3>The final style edit (OpenRouter and Kimi K3.1 Pro)</h3>
+                        <p>
+                            When the final style edit is switched on, every finished text is sent to OpenRouter, a service that passes requests on
+                            to operators of AI models, and from there to an operator of the model Kimi K3.1 Pro. With the text go the kind of text
+                            and a few rules taken from the request, such as its length or words that must appear; passages of the text that must
+                            stay word for word or that are new; and, when the edit is tried a second time, short lines about what went wrong the
+                            first time, which can include a sentence, worded by the planning step, about what the text must keep. The request
+                            itself, the answers, the About me details and the files are not sent in this step; whatever of them is in the finished
+                            text goes with the text.
+                        </p>
+                        <p>
+                            With each of these requests, Atelier requires operators without data storage (“zero data retention”) and without
+                            training on the data. This is a requirement that Atelier sends along; it does not mean that nothing is kept anywhere.
+                            OpenRouter has its own checks against abuse and unlawful content. According to its documentation, it may keep content
+                            that such a check flags, may look at a small number of requests to sort them by topic without linking them to an
+                            account, and, depending on the settings of the OpenRouter account this service uses, OpenRouter or an operator may keep
+                            requests to detect and investigate abuse. The terms and privacy policies of OpenRouter and of the operator apply
+                            (<a href="https://openrouter.ai/privacy" rel="noopener" target="_blank">OpenRouter privacy policy</a>).
+                        </p>
+                    </div>
                 </section>
 
                 <section>

@@ -15,7 +15,11 @@
             </li>
         }
     </ol>
-    <p class="order-progress-hint" data-testid="order-progress-hint">Usually about 5 minutes. You can close this page – your text will be waiting in My work.</p>
+    @if (Progress.Reviewed)
+    {
+        <p class="order-progress-hint" data-testid="order-progress-promise">@(Progress.CatchUpOnly ? CatchUpSentence : ReviewedSentence)</p>
+    }
+    <p class="order-progress-hint" data-testid="order-progress-hint">@(Progress.CatchUpOnly ? CloseSentence : $"{OrderTimeLines.Progress(Progress.Reviewed)} {CloseSentence}")</p>
     @if (ChildContent is not null)
     {
         <div class="order-progress-actions">@ChildContent</div>
@@ -32,8 +36,19 @@
     /// <summary>Actions such as the stop button.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>What a person gets to see later, shown while a text with review rounds is written.</summary>
+    public const string ReviewedSentence = "When it is ready, you see below your text each check by name, what the writer was asked to change and how the final style edit went.";
+
+    /// <summary>Shown while only the final style edit of an earlier version is made.</summary>
+    public const string CatchUpSentence = "Only the final style edit is made this time, with a comparison against the text you already have.";
+
+    /// <summary>The person need not wait on the page.</summary>
+    public const string CloseSentence = "You can close this page – your text will be waiting in My work.";
+
     static string StepTime(OrderStep step) => step switch
     {
+        { Status: OrderStepStatus.Done, StartedAt: { } s, EndedAt: { } e, Note: { } note } => $"{(e - s).ToClock()} · {note}",
+        { Note: { } note } => note,
         { Status: OrderStepStatus.Done, StartedAt: { } s, EndedAt: { } e } => (e - s).ToClock(),
         { Status: OrderStepStatus.Active } => "now",
         { Status: OrderStepStatus.Skipped } => "not needed",

@@ -75,8 +75,16 @@
                     <div class="proof-report-part" data-testid="landing-example-checks">
                         <p class="ex-label">@OrderCheckLines.Heading</p>
                         <ul>
+                            @if (Features.Reviewed)
+                            {
+                                <li data-testid="landing-example-reviewed">@ReviewLine</li>
+                            }
                             <li>@AutomaticLine</li>
                             <li>@FactLine</li>
+                            @if (Features.StyleEdit)
+                            {
+                                <li data-testid="landing-example-style">@StyleLine</li>
+                            }
                         </ul>
                         <p>@(ShowsFactCheck ? OrderCheckLines.ToReviewOpenPoints : OrderCheckLines.ToReviewFactsNotFullyChecked)</p>
                         <p class="proof-limits">@OrderCheckLines.Limits</p>
@@ -107,6 +115,12 @@
     [Parameter, EditorRequired] public HowItWorksFeatures Features { get; set; } = null!;
 
     bool ShowsFactCheck => Features.FactCheck != FactCheckOffer.NotShown;
+
+    /// <summary>The fact check counts as one of the checks only while the person sees it.</summary>
+    string ReviewLine => string.Format(System.Globalization.CultureInfo.InvariantCulture, OrderCheckLines.ReviewChecksFormat, ShowsFactCheck ? 4 : 3)
+        + OrderCheckLines.ReviewRevisedOnce + OrderCheckLines.AutomaticEnd;
+
+    string StyleLine => string.Format(System.Globalization.CultureInfo.InvariantCulture, OrderCheckLines.StyleAppliedFormat, 78, 71);
 
     string AutomaticLine => OrderCheckLines.AutomaticLead + OrderCheckLines.PassedNotEmpty + OrderCheckLines.AutomaticSeparator
         + OrderCheckLines.PassedStartsDirectly + OrderCheckLines.AutomaticEnd;

@@ -1334,6 +1334,30 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
 }
 .evolution strong { color: var(--hero); font-weight: 500; font-family: var(--font-mono); }
 
+/* --- Review rounds on the technical run page --- */
+.run-review { margin-bottom: 22px; }
+.iter-kind {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 11px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-right: 8px;
+  color: var(--ink-2);
+}
+.iter-kind--unused { border-color: var(--sv-major); color: var(--ink); }
+.iter-round {
+  border-top: 1px solid var(--hairline-soft);
+  padding: 12px 22px;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.iter-round p { margin: 6px 0; }
+.iter-round ul { margin: 0; padding-left: 20px; }
+.finding .finding-note { margin-top: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+
 /* --- Final manuscript --- */
 .manuscript-wrap {
   margin-top: 8px;
@@ -3037,6 +3061,77 @@ textarea.form-control {
   border-top: 1px solid var(--hairline-soft);
   font-size: 12px;
   color: var(--ink-3);
+}
+
+/* ---- Review rounds inside "What was checked": the plan, every round with its
+   checks, what stayed open and the final style edit, as one reading thread. */
+.review { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.review-part { border-top: 1px solid var(--hairline-soft); margin-top: 12px; padding-top: 4px; min-width: 0; }
+.order-block .review h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--ink);
+}
+.order-block .review h4 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.order-block .review .review-lead { margin: 10px 0 2px; font-weight: 500; color: var(--ink); }
+.order-block .review li { color: var(--ink-2); }
+.review-rounds { list-style: none; margin: 4px 0 0; padding: 0; }
+.order-block .review-rounds { padding-left: 0; gap: 10px; }
+.review-round {
+  border-left: 2px solid var(--hairline-strong);
+  padding: 2px 0 4px 14px;
+  min-width: 0;
+}
+.review-round--delivered { border-left-color: var(--st-completed); }
+.order-block .review-round h4 { margin-top: 0; }
+.order-block .review-checks { list-style: none; padding-left: 0; gap: 2px; }
+.review-checks li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; border-bottom: 1px dotted var(--hairline-soft); padding: 2px 0; }
+.review-check-state { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+.review-checks li[data-state="failed"] .review-check-state { color: var(--sv-major); font-weight: 600; }
+.order-block .review-outcome { color: var(--ink); }
+.order-block .review-delivered { color: var(--ink); font-weight: 600; }
+.review-fold { margin: 6px 0 2px; }
+.review-fold > summary { cursor: pointer; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+.review-fold > summary:focus-visible { outline: 2px solid var(--hero); outline-offset: 2px; }
+.order-block .review-fold-body { margin-top: 6px; }
+.review-facts { margin: 0; display: grid; gap: 2px; }
+.review-facts dt { font-size: 12px; color: var(--ink-3); }
+.review-facts dd { margin: 0 0 6px; color: var(--ink-2); }
+.order-block .review-criteria { list-style: none; padding-left: 0; gap: 8px; }
+.review-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.review-verdict, .review-tag, .review-source {
+  font-size: 11px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 1px 8px;
+  color: var(--ink-2);
+}
+li[data-verdict="violated"] .review-verdict { border-color: var(--sv-major); color: var(--ink); font-weight: 600; }
+.review-source { margin-right: 6px; }
+.review-why { display: block; font-size: 13px; color: var(--ink-3); }
+.review .order-quote { display: block; margin-top: 2px; }
+.review-badge {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  padding: 1px 10px;
+  color: var(--ink-2);
+}
+.review-badge--applied, .review-badge--applied_no_change { border-color: var(--st-completed); }
+.review-badge--partly_applied, .review-badge--not_used, .review-badge--not_done { border-color: var(--sv-major); color: var(--ink); }
+.review-hidden { font-size: 13px; color: var(--ink-3); }
+.review-catch-up { margin-top: 10px; display: grid; gap: 8px; justify-items: start; }
+.order-block .review-catch-up p { margin: 0; }
+.order-block .review-error { color: var(--sv-critical); }
+@media (max-width: 640px) {
+  .review-round { padding-left: 10px; }
 }
 
 .order-passages,

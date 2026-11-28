@@ -16,6 +16,8 @@
 @inject IJSRuntime JS
 @inject IOptions<IntakeOptions> IntakeSettings
 @inject IOptions<OrderOptions> OrderSettings
+@inject IOptions<ReviewOptions> ReviewSettings
+@inject IOptions<StylePassOptions> StylePassSettings
 
 <PageTitle>@TabTitle</PageTitle>
 
@@ -143,9 +145,10 @@
             @if (ShowChangeCard)
             {
                 <OrderChangeCard @key="_view.OrderId" OrderId="_view.OrderId" RequestingUsername="@_viewer" MaxChars="OrderSettings.Value.RevisionHintMaxChars"
+                                 StyleEditMayReword="ChangeEndsWithStyleEdit"
                                  StartOpen="OpenChange" Draft="_changeDraft" OnDraft="d => _changeDraft = d" OnStarted="ChangeStartedAsync" />
             }
-            <OrderChecksPanel Result="result" />
+            <OrderChecksPanel Result="result" Language="@OrderLanguage" StyleActions="CatchUpActions(result)" />
             <OrderOpenPoints Result="result" Language="@OrderLanguage" />
             <OrderAssumptions Result="result" Language="@OrderLanguage" />
             @if (_isOwner && (result.TellOnce is { Count: > 0 } || result.FromAboutMe is { Count: > 0 }))
@@ -297,6 +300,8 @@
 
     bool EarlierShownAfterChange => _view is { Display.IsFinished: true } && _view.Display.State is OrderDisplayState.Failed or OrderDisplayState.Stopped
         && _result is { Text: not null, Version: int shownVersion, LatestVersion: int latest } && shownVersion < latest;
+
+    bool ChangeEndsWithStyleEdit => ReviewSettings.Value.ModeFor(_viewer) == ReviewMode.On && StylePassSettings.Value.Mode == StylePassMode.On;
 
     bool ShowChangeCard => CanChange || _changeDraft is not null && _isOwner && ResultShown && OrderSettings.Value.ReviseModeFor(_viewer) == ReviseMode.On;
 
@@ -491,8 +496,17 @@
         }
     }
 
+    RenderFragment? CatchUpActions(OrderResult result) =>
+        result is { CanCatchUpStyleEdit: true, RunId: Guid runId } && _isOwner
+            ? @<FinalEditCatchUp @key="runId" RunId="runId" RequestingUsername="@_requestingUser" OnStarted="CatchUpStartedAsync" />
+            : null;
+
+    Task CatchUpStartedAsync(Guid runId) => LoadAsync();
+
     static string StepSummary(OrderStep step) => step switch
     {
+        { Status: OrderStepStatus.Done, StartedAt: { } s, EndedAt: { } e, Note: { } note } => $"done in {(e - s).ToClock()}, {note}",
+        { Note: { } note } => note,
         { Status: OrderStepStatus.Done, StartedAt: { } s, EndedAt: { } e } => $"done in {(e - s).ToClock()}",
         { Status: OrderStepStatus.Done } => "done",
         { Status: OrderStepStatus.Active } => "in progress",

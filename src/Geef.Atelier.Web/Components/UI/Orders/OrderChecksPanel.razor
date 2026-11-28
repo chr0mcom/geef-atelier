@@ -4,10 +4,15 @@
 {
     <section class="order-block order-checks@(NeedsReview(checks) ? " order-checks--review" : "")" aria-labelledby="order-checks-title" data-testid="order-checks">
         <h2 id="order-checks-title">@OrderCheckLines.Heading</h2>
-        @if (checks.Checked.Count > 0)
+        @if (Result.Review is not null)
+        {
+            @ToReviewLine(checks)
+        }
+        @{ var lines = Lines(checks); }
+        @if (lines.Count > 0)
         {
             <ul class="order-checks-list" data-testid="order-checks-checked">
-                @foreach (var line in checks.Checked)
+                @foreach (var line in lines)
                 {
                     <li data-testid="order-checks-line">@line</li>
                 }
@@ -23,15 +28,36 @@
                 }
             </ul>
         }
-        <p class="order-checks-review" data-testid="order-checks-review" data-open="@(NeedsReview(checks) ? "true" : "false")">@checks.ToReview</p>
+        @if (Result.Review is { } review)
+        {
+            <OrderReviewDetails Review="review" Language="@Language" StyleActions="StyleActions" />
+        }
+        else
+        {
+            @ToReviewLine(checks)
+        }
         <p class="order-checks-limits" data-testid="order-checks-limits">@checks.Limits</p>
     </section>
     <p class="order-checks-more" data-testid="order-checks-more"><a href="/how-it-works#checks">What these checks mean</a></p>
 }
 
 @code {
-    /// <summary>The delivered result; its <see cref="OrderResult.Checks"/> are shown under "What was checked", directly below the text. Nothing is shown without them, so the page never claims a check it does not know about.</summary>
+    /// <summary>The delivered result; its <see cref="OrderResult.Checks"/> are shown under "What was checked", directly below the text, and for a text with review rounds also <see cref="OrderResult.Review"/>. Nothing is shown without the checks, so the page never claims a check it does not know about.</summary>
     [Parameter, EditorRequired] public OrderResult Result { get; set; } = null!;
 
+    /// <summary>Language of the order; <c>null</c> when unknown.</summary>
+    [Parameter] public string? Language { get; set; }
+
+    /// <summary>Shown with the final style edit of a text with review rounds.</summary>
+    [Parameter] public RenderFragment? StyleActions { get; set; }
+
     static bool NeedsReview(OrderChecksView checks) => checks.ToReview != OrderCheckLines.ToReviewNothing;
+
+    /// <summary>The checked lines without the sentences about the final style edit, which stand in its own part when there is one.</summary>
+    IReadOnlyList<string> Lines(OrderChecksView checks) => Result.Review is { } review
+        ? checks.Checked.Where(l => !review.StyleEdit.Lines.Contains(l, StringComparer.Ordinal)).ToList()
+        : checks.Checked;
+
+    static RenderFragment ToReviewLine(OrderChecksView checks) =>
+        @<p class="order-checks-review" data-testid="order-checks-review" data-open="@(NeedsReview(checks) ? "true" : "false")">@checks.ToReview</p>;
 }

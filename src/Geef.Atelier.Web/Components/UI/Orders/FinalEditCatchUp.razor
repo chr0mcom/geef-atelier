@@ -1,0 +1,67 @@
+@using Geef.Atelier.Application.Orders
+@using Geef.Atelier.Application.Runs
+@inject IRunService Runs
+@inject CircuitDataGate DataGate
+@inject ILogger<FinalEditCatchUp> Logger
+
+<div class="review-catch-up" data-testid="final-edit-catch-up">
+    <p>@Explanation</p>
+    <button type="button" class="btn primary" data-testid="final-edit-catch-up-button" disabled="@_busy" @onclick="StartAsync">
+        @(_busy ? "Starting…" : ButtonLabel)
+    </button>
+    @if (_error is not null)
+    {
+        <p class="review-error" role="alert" data-testid="final-edit-catch-up-error">@_error</p>
+    }
+</div>
+
+@code {
+    /// <summary>The label of the button.</summary>
+    public const string ButtonLabel = "Do the final style edit";
+
+    /// <summary>What the button does.</summary>
+    public const string Explanation =
+        "The final style edit is the only thing missing. You can make it now: only the wording of this text is edited and then compared with it. "
+        + "The earlier checks are not made again. You get a new version, and this one is kept.";
+
+    /// <summary>Shown when starting it failed for a reason that has no sentence of its own.</summary>
+    public const string FailedSentence = "The final style edit could not be started. Please try again in a moment.";
+
+    /// <summary>The run whose final style edit is missing.</summary>
+    [Parameter, EditorRequired] public Guid RunId { get; set; }
+
+    /// <summary>The signed-in person for the ownership check, or <c>null</c> for an administrator.</summary>
+    [Parameter] public string? RequestingUsername { get; set; }
+
+    /// <summary>Raised with the id of the new run after it was started.</summary>
+    [Parameter] public EventCallback<Guid> OnStarted { get; set; }
+
+    bool _busy;
+    string? _error;
+
+    async Task StartAsync()
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var runId = await DataGate.RunAsync(() => Runs.ResumeRunAsync(new ResumeOptions(RunId, UseSeedDraft: true, MaxIterationsOverride: null), RequestingUsername));
+            await OnStarted.InvokeAsync(runId);
+        }
+        catch (RunNotResumableException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Starting the final style edit of run {RunId} failed", RunId);
+            _error = FailedSentence;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

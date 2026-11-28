@@ -8,6 +8,10 @@
         <div>
             <ul class="lp-plain-list">
                 <li>Your request, your answers, your About me details and your files go to the AI services this Atelier uses to write and check the text.</li>
+                @if (Features.StyleEdit)
+                {
+                    <li data-testid="landing-privacy-style">At the end, the finished text, with a few rules from your request, goes to one more outside service that edits the wording. The privacy notice says which.</li>
+                }
                 @if (Features.WebResearch)
                 {
                     <li data-testid="landing-privacy-research">To look things up, a web search service gets a few short search words, and only when you add no files. They are taken from your request. @OrderResearchLines.SearchPrivacy</li>
