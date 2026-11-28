@@ -220,7 +220,7 @@ internal static class DirectWriterPrompts
 
     /// <summary>The rules every revision and repair follows; the last sentence says where the text goes.</summary>
     public const string RevisionRules =
-        "Rules for this revision: Make the listed changes and nothing else. Passages the plan does not touch stay as they are, word for word. You may cut where the plan asks for it. Add no fact that the request and the files do not give. The request and the files outrank the plan: if a change would break an explicit instruction of the request or needs a fact you do not have, do not make it and say so under \"open_points\".";
+        "Rules for this revision: Make the listed changes and nothing else. Passages the plan does not touch stay as they are, word for word. You may cut where the plan asks for it. Add no fact that the request and the files do not give. When a change takes a statement out, do not fill the space with general or repetitive sentences: build on what the request and the files do give and say concretely what it means for this reader without claiming anything new; if they give nothing more, let the text be shorter unless a required length forbids it. Do not say the same thing twice, and do not play down the person's own skills or work with words such as \"only\" or \"merely\" unless the facts require it. The request and the files outrank the plan: if a change would break an explicit instruction of the request or needs a fact you do not have, do not make it and say so under \"open_points\".";
 
     /// <summary>Last sentence of <see cref="RevisionRules"/> in document mode.</summary>
     public const string RevisionOutputDocument = " Write the complete revised text back to draft.md.";
