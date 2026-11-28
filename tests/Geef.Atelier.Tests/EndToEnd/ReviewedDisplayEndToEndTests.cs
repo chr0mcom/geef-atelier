@@ -33,7 +33,7 @@ public sealed class ReviewedDisplayEndToEndTests(PostgresFixture postgres)
         Assert.All(progress.Steps, s => Assert.Equal((OrderStepStatus.Done, (string?)null), (s.Status, s.Note)));
         var result = await host.ResultAsync(orderId, User);
         var review = result.Review!;
-        Assert.Equal(["First version", "Version 2: revised", "Final style edit"], review.Rounds.Select(r => r.Title));
+        Assert.Equal(["First draft", "Draft 2: revised", "Final style edit"], review.Rounds.Select(r => r.Title));
         Assert.Equal(["Automatic checks", "Fact check", "Your rules and the purpose", "A critical first reader"], review.Rounds[0].Checks.Select(c => c.Name));
         Assert.Equal(["Checks of the final edit", "Comparison with the checked text"], review.Rounds[2].Checks.Select(c => c.Name));
         Assert.NotEmpty(review.Rounds[1].AskedOfWriter);

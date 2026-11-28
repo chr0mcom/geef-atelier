@@ -27,7 +27,7 @@ internal sealed class ReviewRoundsPolicy(
     public const string MaxVersionsMessage = "Some points were still open after the last revision.";
 
     /// <summary>Sentence of a run whose revisions stopped improving the text.</summary>
-    public const string NoProgressMessage = "Two revisions in a row did not improve the text, so the best version so far was kept.";
+    public const string NoProgressMessage = "Two revisions in a row did not improve the text, so the best draft so far was kept.";
 
     /// <summary>Sentence of a run that ran out of time or calls, or whose revision could not be written.</summary>
     public const string LimitMessage = "The time or work limit was reached before all open points were resolved.";

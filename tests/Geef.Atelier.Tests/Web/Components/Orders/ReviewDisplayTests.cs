@@ -142,7 +142,7 @@ public sealed class ReviewDisplayTests : TestContext
         var cut = RenderComponent<RunDetail>(p => p.Add(c => c.RunId, runId));
 
         Assert.StartsWith("With review rounds · 3 steps", cut.Find("[data-testid='run-rounds']").TextContent.Trim(), StringComparison.Ordinal);
-        Assert.Equal(["first version", "revised version, not re-checked", "style edit, not used"],
+        Assert.Equal(["first draft", "revised draft, not re-checked", "style edit, not used"],
             cut.FindAll("[data-testid='iter-kind']").Select(e => e.TextContent));
         Assert.Contains("Add the place.", cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Resolved in the next round", cut.Markup, StringComparison.Ordinal);
@@ -151,6 +151,32 @@ public sealed class ReviewDisplayTests : TestContext
         Assert.Contains("Advisors", cut.Find("[data-testid='advisor-cost']").TextContent, StringComparison.Ordinal);
         Assert.NotEmpty(cut.FindAll("[data-testid='run-review']"));
         Assert.Equal(offered ? 1 : 0, cut.FindAll("[data-testid='final-edit-catch-up']").Count);
+    }
+
+    [Theory]
+    [InlineData("user", true, 1)]
+    [InlineData("user", false, 0)]
+    [InlineData("an-administrator", true, 0)]
+    public void The_run_page_offers_the_missing_edit_only_to_the_person_who_ordered_and_only_while_it_can_run(string viewer, bool canRun,
+        int buttons)
+    {
+        var report = Report(ReviewViewData.Review(style: Style(StylePassState.NotApplied, StylePassReasons.Service, 1, 90, 90), delivered: 1)
+            with { Open = [] });
+        var runId = Guid.NewGuid();
+        var runs = new RecordingRunService(null, Details(runId, report));
+        Services.AddSingleton<IFinalEditAvailability>(new FixedAvailability(canRun));
+        Register(runs, viewer);
+        Services.Configure<StylePassOptions>(o => o.Mode = StylePassMode.On);
+
+        var cut = RenderComponent<RunDetail>(p => p.Add(c => c.RunId, runId));
+
+        Assert.NotEmpty(cut.FindAll("[data-testid='run-review']"));
+        Assert.Equal(buttons, cut.FindAll("[data-testid='final-edit-catch-up']").Count);
+    }
+
+    private sealed class FixedAvailability(bool canRun) : IFinalEditAvailability
+    {
+        public Task<bool> CanRunAsync(CancellationToken ct = default) => Task.FromResult(canRun);
     }
 
     private static RunDetails Details(Guid runId, RunReport report)
@@ -185,14 +211,16 @@ public sealed class ReviewDisplayTests : TestContext
             [Iteration(1, "Draft", "first", finding), Iteration(2, "Revision", "unconfirmed"), Iteration(3, "StylePass", "style_not_used")]);
     }
 
-    private void Register(RecordingRunService runs)
+    private void Register(RecordingRunService runs, string viewer = "user")
     {
         Services.AddSingleton<IRunService>(runs);
         Services.AddScoped<CircuitDataGate>();
         Services.AddSingleton<Geef.Atelier.Web.Notifications.IRunUpdateFeed>(sp => new Geef.Atelier.Web.Notifications.InProcessRunUpdateFeed(
             sp.GetRequiredService<IServiceScopeFactory>(), NullLogger<Geef.Atelier.Web.Notifications.InProcessRunUpdateFeed>.Instance));
         Services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        this.AddTestAuthorization().SetAuthorized("user");
+        var authorization = this.AddTestAuthorization().SetAuthorized(viewer);
+        if (viewer != "user")
+            authorization.SetRoles("admin");
     }
 
     private sealed class RecordingRunService(Exception? refusal, RunDetails? details = null) : IRunService

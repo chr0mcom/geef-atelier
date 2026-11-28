@@ -147,7 +147,7 @@ internal sealed class StagedEvaluationStrategy(
             ledger.CloseCheckRound(iteration, first
                 ? null
                 : new RecheckResult(RoundDecision.Rejected, new Dictionary<string, FindingStatus>(), [], [], [],
-                    ["The round could not be evaluated, so the version was not adopted."]));
+                    ["The checks of this draft could not be evaluated, so it was not used."]));
         }
         catch (Exception ex)
         {

@@ -50,7 +50,7 @@ Atelier may answer with state needs_input and at most three short questions, eac
 
 ## 4. Wait
 
-It runs in the background. Short texts take 2 to 10 minutes, long ones with files up to about an hour. Call
+It runs in the background. Short texts usually take 2 to 10 minutes, long ones with files up to about an hour. Call
 get_order_status with waitSeconds (up to the longest wait its description names) to wait for a change instead of sleeping
 or polling in a loop of your own. When done is true, call get_order_result. Check for up to 45 minutes; after the first
 check, say their text will be waiting in My work. The person can come back for it later.

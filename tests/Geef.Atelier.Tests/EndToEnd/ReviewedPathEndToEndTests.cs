@@ -88,7 +88,7 @@ public sealed class ReviewedPathEndToEndTests(PostgresFixture postgres)
         Assert.Equal(run.FinalText, result.Text);
         Assert.Contains("The text was checked by 4 independent checks; it was revised once and checked again.", result.Checks!.Checked);
         Assert.Contains("2 of 2 points were met by the checked text.", result.Checks.Checked);
-        Assert.Contains("Version 2 of 2 was delivered.", result.Checks.Checked);
+        Assert.Contains("Draft 2 of 2 was delivered.", result.Checks.Checked);
         Assert.Contains(string.Format(OrderCheckLines.StyleAppliedFormat, review.Style.WordsBefore, review.Style.WordsAfter), result.Checks.Checked);
 
         var warnings = await host.WarningCodesAsync(run.Id);
@@ -310,7 +310,7 @@ public sealed class ReviewedPathEndToEndTests(PostgresFixture postgres)
         Assert.Equal(["first", "rejected", "rejected", "style_applied"], iterations.Select(i => i.Decision));
         Assert.Contains("<last_revision>", host.Llm.CallsFor(LlmRole.IterationAdvisor)[1].UserPrompt);
         Assert.Equal((RunStatus.Failed, (RunOutcome?)RunOutcome.DeliveredWithOpenPoints), (run.Status, run.Outcome));
-        Assert.Equal("Two revisions in a row did not improve the text, so the best version so far was kept.", run.ErrorMessage);
+        Assert.Equal("Two revisions in a row did not improve the text, so the best draft so far was kept.", run.ErrorMessage);
         Assert.Equal(ScriptedReviewDefaults.Shorten(iterations[0].ArtifactText), run.FinalText);
         Assert.Equal(4, run.DeliveredIteration);
         Assert.Equal(ReviewStopReason.NoProgress, run.Report().Review!.Stop);

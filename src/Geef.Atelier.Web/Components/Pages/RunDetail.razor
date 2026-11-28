@@ -132,7 +132,7 @@
                 }
                 @if (CanCatchUpStyleEdit)
                 {
-                    <FinalEditCatchUp RunId="_details.Run.Id" RequestingUsername="@_requestingUser" OnStarted="OpenRun" />
+                    <FinalEditCatchUp RunId="_details.Run.Id" RequestingUsername="@_viewerName" OnStarted="OpenRun" />
                 }
                 @if (_details.Run.Status is RunStatus.Completed)
                 {
@@ -269,8 +269,14 @@
     /// <summary>True for a run that takes over the text of the run it was resumed from and makes only its final style edit.</summary>
     bool IsCatchUp => _report?.Review?.CheckedInVersion is not null;
 
-    /// <summary>True when the final style edit is switched on and it is the only thing the run is missing.</summary>
-    bool CanCatchUpStyleEdit => _details is not null && _details.Run.MissesOnlyTheStyleEdit() && _canResume
+    bool _finalEditAvailable;
+
+    /// <summary>
+    /// True when the final style edit is the only thing the run is missing, it can run on this server and the viewer ordered the text:
+    /// catching it up sends the text to the service of the edit and adds a version to the order, so nobody else may start it.
+    /// </summary>
+    bool CanCatchUpStyleEdit => _details is not null && _details.Run.MissesOnlyTheStyleEdit() && _canResume && _finalEditAvailable
+        && !string.IsNullOrWhiteSpace(_viewerName) && string.Equals(_details.Run.CreatedByUser, _viewerName, StringComparison.Ordinal)
         && ServiceProvider.GetService<Microsoft.Extensions.Options.IOptions<StylePassOptions>>()?.Value.Mode == StylePassMode.On;
 
     string ShownBriefing => _details is null ? string.Empty : BriefingSections.ForViewer(_details.Run.BriefingText, _details.Run.CreatedByUser, _viewerName);
@@ -315,6 +321,8 @@
         _details   = _viewModel?.Details;
         _snapshot  = _viewModel?.Snapshot;
         _canResume = CrewSnapshot.IsUsableForRun(_details?.Run.CrewSnapshot);
+        _finalEditAvailable = _details?.Run.MissesOnlyTheStyleEdit() == true
+            && (ServiceProvider.GetService<IFinalEditAvailability>() is not { } finalEdit || await finalEdit.CanRunAsync());
         _report = _details?.Run.ReportJson is { } json ? RunReportJson.TryParse(json) : null;
         _reviewView = _report is null || _details is null ? null : OrderCheckLines.Review(_report, HidesDetails(_details.Run));
 

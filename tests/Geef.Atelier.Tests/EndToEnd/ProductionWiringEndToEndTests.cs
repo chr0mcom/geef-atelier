@@ -82,6 +82,7 @@ public sealed class ProductionWiringEndToEndTests(PostgresFixture postgres)
         Assert.Equal([typeof(ReviewedPipelineAssembler), typeof(DirectPipelineAssembler)], Assemblers(host));
         Assert.Same(host.Services.GetRequiredService<IModelCallGate>(), host.Services.GetRequiredService<IModelCallGate>());
         Assert.Null(host.Services.GetRequiredService<IStylePassAvailability>().UnavailableReason);
+        Assert.True(await host.Services.GetRequiredService<Geef.Atelier.Application.Runs.IFinalEditAvailability>().CanRunAsync());
         Assert.Single(host.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<StylePassStartupCheck>());
 
         Assert.Single(host.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<SourceCleanupBackgroundService>());

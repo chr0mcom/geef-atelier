@@ -97,7 +97,7 @@ public sealed class ReviewedWordsTests : TestContext
         {
             Assert.DoesNotContain("the writer gets one more try", cut.Find("[data-testid='hiw-steps']").TextContent, StringComparison.Ordinal);
             Assert.DoesNotContain("It does not change the text.", cut.Find("[data-testid='hiw-step-factcheck']").TextContent, StringComparison.Ordinal);
-            Assert.Contains("at most 4 versions", cut.Find("[data-testid='hiw-step-improve']").TextContent, StringComparison.Ordinal);
+            Assert.Contains("at most 4 drafts in all", cut.Find("[data-testid='hiw-step-improve']").TextContent, StringComparison.Ordinal);
         }
     }
 

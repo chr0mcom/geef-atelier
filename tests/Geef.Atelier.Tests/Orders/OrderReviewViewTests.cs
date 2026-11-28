@@ -47,12 +47,12 @@ public sealed class OrderReviewViewTests
     {
         var rounds = OrderCheckLines.Review(Report())!.Rounds;
 
-        Assert.Equal(["First version", "Version 2: revised", "Final style edit"], rounds.Select(r => r.Title));
+        Assert.Equal(["First draft", "Draft 2: revised", "Final style edit"], rounds.Select(r => r.Title));
         Assert.Equal(["Automatic checks", "Fact check", "Your rules and the purpose", "A critical first reader"], rounds[0].Checks.Select(c => c.Name));
         Assert.Equal(["completed", "completed", "completed", "could not be completed"], rounds[0].Checks.Select(c => c.StateLabel));
         Assert.Equal("Found: 1 point had to be fixed and 2 suggestions.", rounds[0].FoundLine);
         Assert.Equal(OrderCheckLines.OutcomeAccepted, rounds[1].OutcomeLine);
-        Assert.Equal("Compared with the version before: 1 earlier point confirmed as fixed.", rounds[1].RecheckLine);
+        Assert.Equal("Compared with the best draft before it: 1 earlier point fixed or no longer in the text.", rounds[1].RecheckLine);
         Assert.Equal(["Add where the party is."], rounds[1].AskedOfWriter);
         Assert.Equal("The place is missing.", rounds[1].AdvisorNote);
         Assert.Equal([false, true, false], rounds.Select(r => r.IsDeliveredVersion));
@@ -80,7 +80,7 @@ public sealed class OrderReviewViewTests
 
         var view = OrderCheckLines.Review(Report(ReviewViewData.Review(rounds, delivered: 1)))!;
 
-        Assert.Equal(["First version", "No new version", "No new version"], view.Rounds.Select(r => r.Title));
+        Assert.Equal(["First draft", "No new draft", "No new draft"], view.Rounds.Select(r => r.Title));
         Assert.Equal(OrderCheckLines.OutcomeRevisionFailed, view.Rounds[1].OutcomeLine);
         Assert.Equal(OrderCheckLines.OutcomeNothingWritten, view.Rounds[2].OutcomeLine);
     }

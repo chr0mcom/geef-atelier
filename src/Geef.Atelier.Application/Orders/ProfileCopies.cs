@@ -51,6 +51,10 @@ public static class ProfileCopies
                 ? rubric with
                 {
                     TextType = string.Empty,
+                    LektoratTextsorte = null,
+                    Length = rubric.Length is { } length
+                        ? length with { Quote = Passage(length.Quote)!, Band = length.Band with { Quote = Passage(length.Band.Quote)! } }
+                        : null,
                     Reader = string.Empty,
                     Purpose = string.Empty,
                     Criteria = rubric.Criteria.Select(c => c with { Requirement = HiddenReviewPoint, Quote = Passage(c.Quote) }).ToList(),

@@ -19,7 +19,8 @@ internal sealed class RunService(
     ILogger<RunService>                   logger,
     IRunWarningRepository                 warningRepository,
     IOrderRepository                      orderRepository,
-    IOptions<OrderOptions>?               orderOptions = null) : IRunService
+    IOptions<OrderOptions>?               orderOptions = null,
+    IFinalEditAvailability?               finalEdit = null) : IRunService
 {
     private static readonly JsonSerializerOptions SnapshotJsonOpts =
         new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -77,6 +78,9 @@ internal sealed class RunService(
         if (!styleCatchUp && details.Run.Status is not (RunStatus.Aborted or RunStatus.Failed))
             throw new InvalidOperationException(
                 $"Run {options.ParentRunId} is in status {details.Run.Status} and cannot be resumed. Only Aborted and Failed runs are resumable, and a run that only misses its final style edit, from its text.");
+
+        if (styleCatchUp && finalEdit is not null && !await finalEdit.CanRunAsync(cancellationToken))
+            throw new RunNotResumableException(RevisionLines.FinalEditUnavailable);
 
         if (details.Run.ResumeRefusal() is { } refusal)
             throw new RunNotResumableException(refusal);

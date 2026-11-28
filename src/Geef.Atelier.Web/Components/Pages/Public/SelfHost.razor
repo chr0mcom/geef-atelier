@@ -56,7 +56,7 @@
                     <p>Texts are written and checked through the included gateway. It uses the command-line tools Claude Code and Codex, signed in with your own accounts. The standard setup uses both, so sign in to both.</p>
                     @if (HasFinalEdit)
                     {
-                        <p data-testid="self-host-openrouter">The final edit of the wording does not go through the gateway: it needs your own key for OpenRouter, set as <code>LLM_OPENROUTER_API_KEY</code> in <code>.env</code>.</p>
+                        <p data-testid="self-host-openrouter">The final edit of the wording does not go through the gateway: it needs your own key for OpenRouter, set as <code>LLM_OPENROUTER_API_KEY</code> in <code>.env</code>. Set "ZDR only" for this model in your OpenRouter account too: the flag Atelier sends with each request does not by itself exclude every kind of data retention.</p>
                     }
                 </div>
                 <div class="sh-item">

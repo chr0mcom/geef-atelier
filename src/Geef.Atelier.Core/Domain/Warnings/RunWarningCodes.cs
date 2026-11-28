@@ -68,7 +68,7 @@ public static class RunWarningCodes
     /// <summary>The service of the style edit has no credit (<see cref="ReviewWarningMessages.StyleNoCredit"/>).</summary>
     public const string StyleNoCredit = "style.no_credit";
 
-    /// <summary>The run stopped early and delivered the best version so far (<see cref="ReviewWarningMessages.StoppedEarly"/>).</summary>
+    /// <summary>The run stopped early and delivered the best draft so far (<see cref="ReviewWarningMessages.StoppedEarly"/>).</summary>
     public const string StoppedEarly = "run.stopped_early";
 }
 
@@ -82,10 +82,10 @@ public static class ReviewWarningMessages
     public const string EditFailed = "The editing step could not be completed, so only the clear problems were passed on to the writer.";
 
     /// <summary>Message of <see cref="RunWarningCodes.RevisionFailed"/>.</summary>
-    public const string RevisionFailed = "A revision could not be written, so the best version so far was kept.";
+    public const string RevisionFailed = "A revision could not be written, so the best draft so far was kept.";
 
     /// <summary>Message of <see cref="RunWarningCodes.NotRechecked"/>.</summary>
-    public const string NotRechecked = "A revision could not be checked again, so the last fully checked version was delivered.";
+    public const string NotRechecked = "A revision could not be checked again, so the last fully checked draft was delivered.";
 
     /// <summary>Message of <see cref="RunWarningCodes.NotFullyChecked"/>.</summary>
     public const string NotFullyChecked = "Not all checks could be carried out for this text.";
@@ -109,7 +109,7 @@ public static class ReviewWarningMessages
     public const string StyleNoCredit = "The final style edit could not be done because the service for it has no credit left on this server. You received the checked text without it.";
 
     /// <summary>Message of <see cref="RunWarningCodes.StoppedEarly"/>.</summary>
-    public const string StoppedEarly = "The task stopped early. You received the best version written so far; it did not get the final style edit.";
+    public const string StoppedEarly = "The task stopped early. You received the best draft written so far; it did not get the final style edit.";
 }
 
 /// <summary>Plain English messages of the warnings about the writer's notes.</summary>

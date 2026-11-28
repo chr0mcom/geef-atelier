@@ -185,7 +185,7 @@ public sealed class ReviewedOutageEndToEndTests(PostgresFixture postgres)
         Assert.Equal(Shortened(ScriptedReviewDefaults.ReviewedDraft), run.FinalText);
         var result = await host.ResultAsync(run.OrderId!.Value, User);
         Assert.Contains("The text was checked by 4 independent checks; it was revised once.", result.Checks!.Checked);
-        Assert.Contains("Version 1 of 2 was delivered.", result.Checks.Checked);
+        Assert.Contains("Draft 1 of 2 was delivered.", result.Checks.Checked);
     }
 
     [Fact]

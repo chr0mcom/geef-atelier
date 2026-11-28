@@ -1,3 +1,4 @@
+using Geef.Atelier.Application.Runs;
 using Geef.Atelier.Infrastructure.Pipeline.Review;
 using Geef.Atelier.Infrastructure.Pipeline.Review.Assembly;
 using Geef.Atelier.Infrastructure.Pipeline.Review.Style;
@@ -20,6 +21,7 @@ public static class PipelineAssemblyServiceExtensions
         services.TryAddSingleton<IPipelineAssemblerSelector, PipelineAssemblerSelector>();
         services.TryAddSingleton<IModelCallGate, ModelCallGate>();
         services.TryAddSingleton<IStylePassAvailability, StylePassAvailability>();
+        services.TryAddSingleton<IFinalEditAvailability>(sp => sp.GetRequiredService<IStylePassAvailability>());
         services.AddHostedService<StylePassStartupCheck>();
         return services;
     }

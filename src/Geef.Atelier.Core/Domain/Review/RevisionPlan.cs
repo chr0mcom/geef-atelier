@@ -1,4 +1,5 @@
 using System.Globalization;
+using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.FactCheck;
 using Geef.Atelier.Core.Domain.Writing;
 
@@ -8,9 +9,14 @@ namespace Geef.Atelier.Core.Domain.Review;
 /// One change of a revision plan; <see cref="Kind"/> is one of <see cref="PlanChangeKinds"/>. <see cref="Because"/> are the ids of
 /// the findings the change answers; the code lists them for the points it sets itself too. For <c>verify</c>, <see cref="Do"/> says
 /// what a reviewer reported and the writer checks first; for <c>fixed</c> and <c>checkpoint</c> it is a finished sentence for the
-/// writer.
+/// writer. <see cref="Shown"/> is the short line the person sees instead, set whenever <see cref="Do"/> is such an instruction to the
+/// writer; <c>null</c> when <see cref="Do"/> is the wording of a checking model, which is shown as it is.
 /// </summary>
-public sealed record PlanChange(string Do, string? Where, IReadOnlyList<string> Because, bool Must, string Kind);
+public sealed record PlanChange(string Do, string? Where, IReadOnlyList<string> Because, bool Must, string Kind, string? Shown = null)
+{
+    /// <summary>The change as the person sees it.</summary>
+    public string ForThePerson => Shown ?? Do;
+}
 
 /// <summary>A review point the plan drops; <see cref="ReasonKind"/> is one of <see cref="PlanDiscardReasons"/>.</summary>
 public sealed record PlanDiscard(string FindingId, string ReasonKind, string Reason);
@@ -62,6 +68,22 @@ public static class RevisionPlanRules
     public const string CheckPointNoPlaceholderFormat =
         "Check this passage against the request and the files: \"{0}\". If they say it, leave it word for word. Otherwise remove the claim, or phrase the passage so that it does not need the fact.";
 
+    /// <summary>What the person sees for a fact point the writer checks first; <c>{0}</c> is the quote.</summary>
+    public const string ShownCheckPointFormat = "Check against your request: “{0}”";
+
+    /// <summary>What the person sees for a passage the material does not back; <c>{0}</c> is the quote.</summary>
+    public const string ShownUnsupportedFormat = "Not backed by your request, so to be changed: “{0}”";
+
+    /// <summary>What the person sees for a passage against an instruction; <c>{0}</c> is the quote.</summary>
+    public const string ShownInstructionFormat = "Make this follow your instructions: “{0}”";
+
+    /// <summary>What the person sees for replaced information; <c>{0}</c> is the quote.</summary>
+    public const string ShownSupersededFormat = "Replaced or dropped in your files, so to be changed: “{0}”";
+
+    /// <summary>What the person sees for a wrong calculation; <c>{0}</c> is the quote.</summary>
+    public const string ShownCalculationFormat = "Check this calculation: “{0}”";
+
+    private const int MaxShownQuoteChars = 200;
     private const string NotMentioned = "The editor did not mention it.";
     private const string OverLimit = "Left out because a plan holds at most seven changes.";
 
@@ -153,10 +175,10 @@ public static class RevisionPlanRules
                 continue;
             IReadOnlyList<string> because = finding.Id.Length == 0 ? [] : [finding.Id];
             if (finding.Source == FindingSource.Checks)
-                changes.Add(new PlanChange(finding.Problem, finding.Excerpt, because, true, PlanChangeKinds.Fixed));
+                changes.Add(new PlanChange(finding.Problem, finding.Excerpt, because, true, PlanChangeKinds.Fixed, ShownCheck(finding)));
             else if (finding.Source == FindingSource.Facts)
                 changes.Add(new PlanChange(FactSentence(finding, forbidPlaceholders), finding.Excerpt, because, true,
-                    finding.CheckPoint ? PlanChangeKinds.Checkpoint : PlanChangeKinds.Fixed));
+                    finding.CheckPoint ? PlanChangeKinds.Checkpoint : PlanChangeKinds.Fixed, ShownFact(finding)));
             else if (finding.Disposition == FindingDisposition.Blocking || regressions.Regressions is not null)
                 changes.Add(new PlanChange(Statement(finding), finding.Excerpt, because, true, PlanChangeKinds.Change));
         }
@@ -184,11 +206,52 @@ public static class RevisionPlanRules
     {
         var all = findings.ToList();
         foreach (var finding in all.Where(f => f.Source == FindingSource.Checks && f.Disposition == FindingDisposition.Blocking))
-            yield return new PlanChange(finding.Problem, finding.Excerpt, [finding.Id], true, PlanChangeKinds.Fixed);
+            yield return new PlanChange(finding.Problem, finding.Excerpt, [finding.Id], true, PlanChangeKinds.Fixed, ShownCheck(finding));
         foreach (var finding in all.Where(f => f.Source == FindingSource.Facts && f.Disposition == FindingDisposition.Blocking))
-            yield return new PlanChange(FactSentence(finding, forbidPlaceholders), finding.Excerpt, [finding.Id], true, PlanChangeKinds.Fixed);
+        {
+            yield return new PlanChange(FactSentence(finding, forbidPlaceholders), finding.Excerpt, [finding.Id], true, PlanChangeKinds.Fixed,
+                ShownFact(finding));
+        }
         foreach (var finding in all.Where(f => f.Source == FindingSource.Facts && f.CheckPoint && !f.SentToWriter))
-            yield return new PlanChange(FactSentence(finding, forbidPlaceholders), finding.Excerpt, [finding.Id], true, PlanChangeKinds.Checkpoint);
+        {
+            yield return new PlanChange(FactSentence(finding, forbidPlaceholders), finding.Excerpt, [finding.Id], true,
+                PlanChangeKinds.Checkpoint, ShownFact(finding));
+        }
+    }
+
+    private static string ShownFact(ReviewFinding finding)
+    {
+        var format = finding.CheckPoint ? ShownCheckPointFormat
+            : finding.Code switch
+            {
+                FactFindingMetadata.InstructionCode => ShownInstructionFormat,
+                FactFindingMetadata.SupersededCode => ShownSupersededFormat,
+                _ => ShownUnsupportedFormat,
+            };
+        return string.Format(CultureInfo.InvariantCulture, format, ShownQuote(finding.Excerpt));
+    }
+
+    private static string ShownCheck(ReviewFinding finding) => finding.Code switch
+    {
+        DraftCheckCodes.Empty => "Write the text.",
+        DraftCheckCodes.Preamble => "Start with the text itself, without a remark before it.",
+        DraftCheckCodes.Length or DraftCheckCodes.DerivedLength => "Bring the text to the requested length.",
+        DraftCheckCodes.Language => "Write the text in the requested language.",
+        DraftCheckCodes.Placeholders => "Take out the placeholders.",
+        DraftCheckCodes.Lists => "Take out the lists.",
+        DraftCheckCodes.Headings => "Take out the headings.",
+        DraftCheckCodes.Emojis => "Take out the emojis.",
+        DraftCheckCodes.ForbiddenTerm => "Take out the words you ruled out.",
+        DraftCheckCodes.RequiredTerm => "Use the words you asked for.",
+        DraftCheckCodes.Arithmetic when !string.IsNullOrWhiteSpace(finding.Excerpt) =>
+            string.Format(CultureInfo.InvariantCulture, ShownCalculationFormat, ShownQuote(finding.Excerpt)),
+        _ => "Fix what an automatic check found.",
+    };
+
+    private static string ShownQuote(string? value)
+    {
+        var line = OneLine(value);
+        return line.Length <= MaxShownQuoteChars ? line : line[..(MaxShownQuoteChars - 1)].TrimEnd() + "…";
     }
 
     private static PlanChange Verify(ReviewFinding finding) =>

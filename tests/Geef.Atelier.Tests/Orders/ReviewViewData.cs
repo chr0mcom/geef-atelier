@@ -36,7 +36,7 @@ internal static class ReviewViewData
     [
         Round(1, 1, RoundKind.Draft, "first", blocking: 1, hints: 2),
         Round(2, 2, RoundKind.Revision, "accepted", changes: ["Add where the party is."], resolved: 1,
-            reasons: ["1 earlier point(s) were confirmed as fixed."], editorNote: "The place is missing."),
+            reasons: ["1 earlier point was fixed, or the passage it was about is gone."], editorNote: "The place is missing."),
         Round(3, 2, RoundKind.StylePass, "style_applied", reviewers:
         [new("Checks of the final edit", "answered", null), new("Comparison with the checked text", "answered", "m")]),
     ];

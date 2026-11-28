@@ -138,7 +138,7 @@ public sealed class McpSkillTests
         "Give the person the text from get_order_result as it is, together with what was checked (checks), the open points",
         "Do not say more was checked than checks says, and do not fill in placeholders or open points yourself.",
         "If no text was written, say so and do not write one yourself.",
-        "Short texts take 2 to 10 minutes, long ones with files up to about an hour.",
+        "Short texts usually take 2 to 10 minutes, long ones with files up to about an hour.",
         "Check for up to 45 minutes; after the first check, say their text will be waiting in My work.",
         "If review.styleEdit is not applied, say so.",
         "lookedUp shows what web pages say, not checked facts.",

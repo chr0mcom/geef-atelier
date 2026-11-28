@@ -284,6 +284,8 @@ public static class OrderProgressMapper
 
     private static void Annotate(List<StepDraft> steps, OrderDisplay display, OrderReviewProgress review)
     {
+        foreach (var triedAgain in steps.Where(s => s.Key == PolishKey).SkipLast(1).Where(s => s.Status == OrderStepStatus.Done))
+            triedAgain.Note = NoteNotUsed;
         if (!display.IsFinished)
             return;
         if (!steps.Any(s => s.Key == PolishKey && s.Status is OrderStepStatus.Done) && steps.FindIndex(s => s.Key == VerifyKey) is >= 0 and var verify)

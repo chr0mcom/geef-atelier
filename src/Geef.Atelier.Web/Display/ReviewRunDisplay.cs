@@ -18,7 +18,7 @@ public sealed record ReviewIterationDisplay(
 /// <summary>Builds <see cref="ReviewIterationDisplay"/> for the technical run page.</summary>
 public static class ReviewRunDisplay
 {
-    public const string DraftLabel = "first version";
+    public const string DraftLabel = "first draft";
     public const string TakenOverLabel = "earlier text, taken over";
     public const string StillOpen = "still open in the delivered text";
     public const string NotResolved = "raised, not resolved";
@@ -66,14 +66,14 @@ public static class ReviewRunDisplay
         if (kind == nameof(RoundKind.Draft))
             return catchUp ? TakenOverLabel : DraftLabel;
 
-        var version = kind == nameof(RoundKind.Repair) ? "repaired version" : "revised version";
+        var version = kind == nameof(RoundKind.Repair) ? "repaired draft" : "revised draft";
         return decision switch
         {
             IterationDecisionCodes.Accepted => version + ", used",
             IterationDecisionCodes.Rejected => version + ", not used",
             IterationDecisionCodes.Repair => version + ", not used as it was",
             IterationDecisionCodes.Unconfirmed => version + ", not re-checked",
-            IterationDecisionCodes.Unchanged => "no new version",
+            IterationDecisionCodes.Unchanged => "no new draft",
             _ => version + ", being checked",
         };
     }

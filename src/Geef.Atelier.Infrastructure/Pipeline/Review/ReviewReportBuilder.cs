@@ -174,7 +174,7 @@ internal sealed class ReviewReportBuilder(ReviewLedger ledger, CrewSnapshot snap
             findings.Count(f => f.Disposition == FindingDisposition.Unverified),
             round.DecisionCode,
             reasons,
-            [.. (round.Plan?.Changes ?? []).Select(c => c.Do).Take(MaxListEntries)],
+            [.. (round.Plan?.Changes ?? []).Select(c => c.ForThePerson).Take(MaxListEntries)],
             states.Count(s => s == FindingStatus.Resolved),
             states.Count(s => s == FindingStatus.StillThere),
             states.Count(s => s == FindingStatus.Unknown),

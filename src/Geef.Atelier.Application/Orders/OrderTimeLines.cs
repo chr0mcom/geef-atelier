@@ -30,7 +30,7 @@ public static class OrderTimeLines
 
     /// <summary>For AI assistants, in tool descriptions and answers.</summary>
     public const string AssistantUsual =
-        "Short texts take 2 to 10 minutes, long ones with files up to about an hour.";
+        "Short texts usually take 2 to 10 minutes, long ones with files up to about an hour.";
 
     /// <summary>For AI assistants: how long to keep checking and what to tell the person.</summary>
     public const string AssistantComeBack =

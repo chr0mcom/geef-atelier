@@ -38,7 +38,7 @@ namespace Geef.Atelier.Tests.Orchestrator;
 public sealed class RunOrchestratorReviewRoundsTests(PostgresFixture fixture)
 {
     private const string Delivered = "the delivered mix of two versions";
-    private const string StopSentence = "Two revisions in a row did not improve the text, so the best version so far was kept.";
+    private const string StopSentence = "Two revisions in a row did not improve the text, so the best draft so far was kept.";
 
     [Fact(Timeout = 60_000)]
     public async Task ConvergedRunStoresTheFinalizersTextAndIterationBeforeTheFinishingSteps()

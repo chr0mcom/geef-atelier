@@ -1,4 +1,5 @@
 using System.Globalization;
+using Geef.Atelier.Core.Domain.Checks;
 using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Reports;
 using Geef.Atelier.Core.Domain.Review;
@@ -21,16 +22,16 @@ public static partial class OrderCheckLines
     public const string AskedOfWriterLead = "What the writer was asked to change";
 
     /// <summary>Label of the folded part with what the revision advisor said.</summary>
-    public const string AdvisorNoteLabel = "What the revision advisor said about the version before";
+    public const string AdvisorNoteLabel = "What the revision advisor said about the draft before";
 
     /// <summary>Label of the folded part with the reasons of a decision.</summary>
     public const string ReasonsLabel = "Why";
 
-    /// <summary>Mark of the round whose version the delivered text comes from.</summary>
-    public const string DeliveredMark = "You received this version.";
+    /// <summary>Mark of the round whose draft the delivered text comes from.</summary>
+    public const string DeliveredMark = "You received this draft.";
 
     /// <summary>Like <see cref="DeliveredMark"/> when the final style edit changed the wording of it afterwards.</summary>
-    public const string DeliveredThenEditedMark = "You received this version, after the final style edit below.";
+    public const string DeliveredThenEditedMark = "You received this draft, after the final style edit below.";
 
     public const string StillOpenHeading = "These points are still open";
     public const string NotResolvedHeading = "Points raised but not resolved";
@@ -51,6 +52,20 @@ public static partial class OrderCheckLines
     public const string PlanPointsFormat = "The plan listed {0} points to check, {1} of them in your own words.";
     public const string PlanDroppedOne = "1 more proposed point was left out as a repeat or because the plan was full.";
     public const string PlanDroppedFormat = "{0} more proposed points were left out as repeats or because the plan was full.";
+
+    /// <summary>A word band worked out from minutes or pages; <c>{0}</c> says how.</summary>
+    public const string PlanLengthDerivedFormat =
+        "Length: {0}. This is an assumption, so it never blocks a text on its own. When the checked text is within this range, the final style edit has to keep it there.";
+
+    /// <summary>A length with limits the person stated; <c>{0}</c> are the limits.</summary>
+    public const string PlanLengthStatedFormat =
+        "Length: you asked for {0}. While the drafts are checked, 5 % more or less is accepted, and a miss never blocks a text on its own. When the checked text is within that, the final style edit must not take it outside your limits, or further outside them.";
+
+    /// <summary>A single figure the person named; <c>{0}</c> is the figure with its unit.</summary>
+    public const string PlanLengthFigureFormat =
+        "Length: you named {0}. 5 % more or less is accepted, also after the final style edit, and a miss never blocks a text on its own.";
+
+    /// <summary>For stored reports that hold only the sentence about the assumption.</summary>
     public const string PlanLengthFormat = "Length: {0}. This is an assumption, so it never blocks a text on its own.";
 
     public const string VerdictMet = "Met";
@@ -63,10 +78,10 @@ public static partial class OrderCheckLines
     public const string CheckFailed = "could not be completed";
     public const string CheckNotRun = "not carried out";
 
-    public const string RoundFirst = "First version";
-    public const string RoundRevisionFormat = "Version {0}: revised";
-    public const string RoundRepairFormat = "Version {0}: repaired";
-    public const string RoundNoNewVersion = "No new version";
+    public const string RoundFirst = "First draft";
+    public const string RoundRevisionFormat = "Draft {0}: revised";
+    public const string RoundRepairFormat = "Draft {0}: repaired";
+    public const string RoundNoNewVersion = "No new draft";
     public const string RoundStyle = "Final style edit";
     public const string RoundStyleAgain = "Final style edit, second try";
 
@@ -80,23 +95,23 @@ public static partial class OrderCheckLines
     public const string FoundUnverifiedOne = " 1 more note could not be matched to the text and was not counted.";
     public const string FoundUnverifiedFormat = " {0} more notes could not be matched to the text and were not counted.";
 
-    public const string RecheckLeadFormat = "Compared with the version before: {0}.";
-    public const string RecheckResolvedNone = "no earlier point confirmed as fixed";
-    public const string RecheckResolvedOne = "1 earlier point confirmed as fixed";
-    public const string RecheckResolvedFormat = "{0} earlier points confirmed as fixed";
+    public const string RecheckLeadFormat = "Compared with the best draft before it: {0}.";
+    public const string RecheckResolvedNone = "no earlier point fixed";
+    public const string RecheckResolvedOne = "1 earlier point fixed or no longer in the text";
+    public const string RecheckResolvedFormat = "{0} earlier points fixed or no longer in the text";
     public const string RecheckStillFormat = "{0} still there";
     public const string RecheckUnknownFormat = "{0} could not be checked again";
     public const string RecheckNewOne = "1 new point in the changed passages";
     public const string RecheckNewFormat = "{0} new points in the changed passages";
 
-    public const string OutcomeFirst = "This is the first checked version. A later one replaces it only when the checks judge it better.";
-    public const string OutcomeAccepted = "The checks judged this version better, so it replaced the one before.";
-    public const string OutcomeRejected = "This version was not used. The version before was kept.";
-    public const string OutcomeRepair = "Something got worse in this version, so it was not used as it was. A targeted repair was the next step.";
-    public const string OutcomeUnconfirmed = "This version could not be checked again, so it was not used. The last fully checked version was kept.";
+    public const string OutcomeFirst = "This is the first checked draft. A later one replaces it only when the checks judge it better.";
+    public const string OutcomeAccepted = "The checks judged this draft better, so it replaced the best draft before it.";
+    public const string OutcomeRejected = "This draft was not used. The best draft before it was kept.";
+    public const string OutcomeRepair = "Something got worse in this draft, so it was not used as it was. A targeted repair was the next step.";
+    public const string OutcomeUnconfirmed = "This draft could not be checked again, so it was not used. The last fully checked draft was kept.";
     public const string OutcomeSameText = "The revision left the text as it was.";
-    public const string OutcomeRevisionFailed = "The revision could not be written, so the version before was kept.";
-    public const string OutcomeNothingWritten = "No new version was written in this step.";
+    public const string OutcomeRevisionFailed = "The revision could not be written, so the best draft before it was kept.";
+    public const string OutcomeNothingWritten = "No new draft was written in this step.";
     public const string OutcomeStyleApplied = "The edited wording was used.";
     public const string OutcomeStylePartly = "The edited wording was used for part of the text only.";
     public const string OutcomeStyleNoChange = "The edit returned the text unchanged.";
@@ -194,9 +209,7 @@ public static partial class OrderCheckLines
     {
         if (review.Rubric is not { } rubric)
             return null;
-        var lengthNote = string.IsNullOrWhiteSpace(rubric.LengthAssumption)
-            ? null
-            : string.Format(CultureInfo.InvariantCulture, PlanLengthFormat, rubric.LengthAssumption);
+        var lengthNote = LengthNote(rubric);
         var dropped = rubric.Dropped switch
         {
             <= 0 => null,
@@ -210,6 +223,30 @@ public static partial class OrderCheckLines
                 [.. rubric.Risks.Where(r => !string.IsNullOrWhiteSpace(r))],
                 [.. rubric.Advice.Where(a => !string.IsNullOrWhiteSpace(a))],
                 lengthNote, dropped);
+    }
+
+    private static string? LengthNote(ReportRubric rubric)
+    {
+        if (rubric.Length is not { Band: { } band } length)
+        {
+            return string.IsNullOrWhiteSpace(rubric.LengthAssumption)
+                ? null
+                : string.Format(CultureInfo.InvariantCulture, PlanLengthFormat, rubric.LengthAssumption);
+        }
+
+        if (band.Kind == LengthKind.FixedBand)
+            return string.Format(CultureInfo.InvariantCulture, PlanLengthDerivedFormat, length.Describe());
+
+        var unit = band.Unit == LengthUnit.Words ? "words" : "characters";
+        string Number(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
+        return (band.Min, band.Max) switch
+        {
+            ({ } min, { } max) when min == max => string.Format(CultureInfo.InvariantCulture, PlanLengthFigureFormat, $"{Number(min)} {unit}"),
+            ({ } min, { } max) => string.Format(CultureInfo.InvariantCulture, PlanLengthStatedFormat, $"{Number(min)}–{Number(max)} {unit}"),
+            ({ } min, null) => string.Format(CultureInfo.InvariantCulture, PlanLengthStatedFormat, $"at least {Number(min)} {unit}"),
+            (null, { } max) => string.Format(CultureInfo.InvariantCulture, PlanLengthStatedFormat, $"at most {Number(max)} {unit}"),
+            _ => null,
+        };
     }
 
     private static string VerdictLabel(string verdict) => verdict switch
@@ -391,8 +428,8 @@ public static partial class OrderCheckLines
             !used || style.HeadingsRemoved <= 0 ? null
                 : style.HeadingsRemoved == 1 ? HeadingsRemovedOne
                 : string.Format(CultureInfo.InvariantCulture, HeadingsRemovedFormat, style.HeadingsRemoved),
-            used ? style.Removed : [],
-            used ? style.FactsRemovedByEdit : [],
+            used && !hideDetails ? style.Removed : [],
+            used && !hideDetails ? style.FactsRemovedByEdit : [],
             used && !hideDetails ? style.NotesAboutRemovedText : []);
     }
 

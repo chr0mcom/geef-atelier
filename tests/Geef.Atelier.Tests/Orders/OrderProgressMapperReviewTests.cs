@@ -128,6 +128,7 @@ public sealed class OrderProgressMapperReviewTests
         Assert.Equal(["plan", "write", "check", "improve", "recheck", "improve", "recheck", "polish", "verify", "polish", "verify", "done"], Keys(progress));
         Assert.Equal("Improving the text (time 2)", progress.Steps[5].Label);
         Assert.Equal("Final style edit, second try", progress.Steps[9].Label);
+        Assert.Equal(("not used", (string?)null), (progress.Steps[7].Note, progress.Steps[9].Note));
     }
 
     [Fact]

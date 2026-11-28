@@ -79,7 +79,7 @@
                     <span class="hiw-step-mark" aria-hidden="true">@StepNumber("plan")</span>
                     <div class="hiw-step-body">
                         <h3>It plans</h3>
-                        <p>Before anything is written, another AI works out what your text has to meet: what you asked for in your own words, what this kind of text needs, and what could go wrong. You can read this plan with your text. If the planning cannot be done, the result says so.</p>
+                        <p>Before anything is written, a separate planning step by an AI works out what your text has to meet: what you asked for in your own words, what this kind of text needs, and what could go wrong. You can read this plan with your text. If the planning cannot be done, the result says so.</p>
                     </div>
                 </li>
             }
@@ -115,7 +115,7 @@
                     <span class="hiw-step-mark" aria-hidden="true">@StepNumber("improve")</span>
                     <div class="hiw-step-body">
                         <h3>It improves and checks again</h3>
-                        <p data-testid="hiw-step-improve">When the checks find something worth changing, another AI decides what the writer should change and what should stay. The new version is checked again and replaces the earlier one only when the checks judge it better. This can happen more than once, with at most @_f.MaxReviewVersions versions in all. It stops when nothing is left to change, when changes no longer help or when a limit is reached. Points that stay open are shown to you.</p>
+                        <p data-testid="hiw-step-improve">When the checks find something worth changing, a separate step by an AI decides what the writer should change and what should stay. The new draft is checked again and replaces the best draft before it only when the checks judge it better. This can happen more than once, with at most @_f.MaxReviewVersions drafts in all. It stops when nothing is left to change, when changes no longer help or when a limit is reached. Points that stay open are shown to you.</p>
                     </div>
                 </li>
             }
@@ -241,7 +241,7 @@
                     <li><strong>It says what was checked, and what was not.</strong> It never claims that the text is right.</li>
                     @if (_f.Reviewed)
                     {
-                        <li data-testid="hiw-why-checks"><strong>It shows its checks.</strong> With your text you see the plan, each check by name and whether it could be done, what the writer was asked to change, what was not followed or stayed open, and which version you got.</li>
+                        <li data-testid="hiw-why-checks"><strong>It shows its checks.</strong> With your text you see the plan, each check by name and whether it could be done, what the writer was asked to change, what was not followed or stayed open, and which draft you got.</li>
                     }
                     <li><strong>It knows who you are.</strong> What you write once under About me goes along with every request.</li>
                     <li><strong>Your texts stay in one place.</strong> Every request, every version and the downloads are under My work.</li>
@@ -311,7 +311,7 @@
                 <dt>The plan</dt>
                 <dd data-testid="hiw-checks-plan">What the planning step found your text has to meet. “In your own words” marks what you asked for yourself. The other points are what this kind of text usually needs; they alone never block a text.</dd>
                 <dt>Each check, step by step</dt>
-                <dd data-testid="hiw-checks-rounds">Every check is listed by name with its state: completed, could not be completed, or not carried out. A change counts as fixed only when a check confirmed it on the new version. A check by an AI can be wrong in both directions.</dd>
+                <dd data-testid="hiw-checks-rounds">Every check is listed by name with its state: completed, could not be completed, or not carried out. A point counts as fixed only when the check that raised it confirms that on the new draft; for the fact check, when the passage it flagged is no longer in the text, which does not show that the new wording is right. A check by an AI can be wrong in both directions.</dd>
             }
             @if (_f.StyleEdit)
             {

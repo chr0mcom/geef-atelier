@@ -37,15 +37,18 @@ namespace Geef.Atelier.Tests.Mcp;
 /// description gained <see cref="Geef.Atelier.Mcp.Tools.GetOrderResultTool.ReviewRule"/>, <c>revise_order</c> says that the final
 /// style step can also reword other passages, and <c>submit_order</c>, <c>get_order_status</c> and step 4 of the instructions give the
 /// measured times and how long to keep checking; step 5 asks to say when the final style edit was not applied.
+/// All four were taken again once more after the review of D-093: <c>get_order_result</c> says that <c>versionsWritten</c> and
+/// <c>deliveredVersion</c> count drafts and asks to say any state of the final edit but <c>applied</c>, <c>revise_order</c> promises the
+/// reworded passages only where a final edit runs, and the times say "usually".
 /// </summary>
 public sealed class McpTicketsOffBaselineTests
 {
-    private const string ToolsHash = "59ebaa2a16992f0ff6c13462d025f1fa60fb35fa0a1c8d657aac50dcfe0a2691";
+    private const string ToolsHash = "66f645cf0b2a0752973460827116b4c95557221ffa7964407be6c582de4a280a";
     private const string InstructionsHash = InstructionsWithoutLegacyHash;
-    private const string ToolsBeforeAboutMeHash = "d8ab6a2378300d90cd35834d22e4f9b7f45ac288b5b5e3de73431e725aba8f3e";
+    private const string ToolsBeforeAboutMeHash = "29ca778ada0835dd7a1e7761212d84de78cc66907358518dccaca0a6b7962686";
     private const string InstructionsBeforeAboutMeHash = InstructionsWithoutLegacyBeforeAboutMeHash;
-    private const string InstructionsWithoutLegacyHash = "1a7b050b5857a41e81b5121f87364e879edf0576c49479f9249a35c9e84719ad";
-    private const string InstructionsWithoutLegacyBeforeAboutMeHash = "5a5573c4cf301af4575e8d62131bedde378d83d550af143aef50dde893763261";
+    private const string InstructionsWithoutLegacyHash = "4c75829e0edc8284b5a1c39be5234cc9e28daf6234b493b09a73897003cdfc51";
+    private const string InstructionsWithoutLegacyBeforeAboutMeHash = "84c364b20a7a018e232e23ff0aaaefe3093010caf65177a73fa785405164cc5a";
 
     [Fact]
     public void Without_tickets_the_tool_list_is_unchanged()

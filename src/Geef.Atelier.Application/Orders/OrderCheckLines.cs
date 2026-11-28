@@ -168,11 +168,18 @@ public static partial class OrderCheckLines
     public const string PointsMetFormat = "{0} of {1} points were met by the checked text.";
     public const string PointsNotJudgedFormat = " {0} could not be judged.";
 
-    /// <summary>The delivered version; <c>{0}</c> of <c>{1}</c> written versions.</summary>
-    public const string VersionDeliveredFormat = "Version {0} of {1} was delivered.";
+    /// <summary>The delivered draft; <c>{0}</c> of <c>{1}</c> drafts written during the checks.</summary>
+    public const string VersionDeliveredFormat = "Draft {0} of {1} was delivered.";
 
     /// <summary>For a version that only caught up the style edit; <c>{0}</c> is the version that was checked.</summary>
     public const string CheckedInVersionFormat = "These checks were made for version {0} of your text, which this version starts from.";
+
+    /// <summary>
+    /// Like <see cref="StyleAppliedFormat"/> when the comparison let a few left-out statements pass, which the report then lists;
+    /// <c>{0}</c> and <c>{1}</c> as there.
+    /// </summary>
+    public const string StyleAppliedLeftOutFormat =
+        "Last, the wording was edited to remove stock phrases ({0} → {1} words). The edit was compared with the checked text; the comparison found no changed fact, but it noticed that something the checked text says was left out.";
 
     /// <summary>The style edit was used; <c>{0}</c> and <c>{1}</c> are the words before and after it.</summary>
     public const string StyleAppliedFormat =
@@ -312,7 +319,9 @@ public static partial class OrderCheckLines
         yield return style.State switch
         {
             StylePassState.Applied => string.Format(CultureInfo.InvariantCulture,
-                style.UnverifiedDifferences > 0 ? StyleAppliedUnverifiedFormat : StyleAppliedFormat, style.WordsBefore, style.WordsAfter),
+                style.UnverifiedDifferences > 0 ? StyleAppliedUnverifiedFormat
+                    : style.Removed.Count > 0 ? StyleAppliedLeftOutFormat
+                    : StyleAppliedFormat, style.WordsBefore, style.WordsAfter),
             StylePassState.PartlyApplied => string.Format(CultureInfo.InvariantCulture, StylePartlyAppliedFormat, style.WordsBefore, style.WordsAfter),
             StylePassState.AppliedNoChange => StyleUnchanged,
             _ => string.Format(CultureInfo.InvariantCulture, StyleNotUsedFormat, StyleReason(style.Reason)),

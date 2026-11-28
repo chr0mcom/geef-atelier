@@ -15,7 +15,7 @@ public static class ReviseOrderTool
 {
     /// <summary>The final style edit is not limited to the change; the report names how many other passages it reworded.</summary>
     public const string FinalStyleStepRule =
-        "The final style step can also reword other passages, and the report names the number (checks, and review.rewordedOutsideChange).";
+        "Where a final style edit runs, it can also reword other passages, and the report then names the number (checks, and review.rewordedOutsideChange).";
 
     public const string ToolDescription =
         "Changes the text of a finished order of the person and writes it as a new version. Atelier asks the writer to make only this change; " +

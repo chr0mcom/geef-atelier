@@ -26,14 +26,18 @@ internal sealed class StylePassAvailability(
     /// <inheritdoc/>
     public string? UnavailableReason =>
         options.Value.Mode == StylePassMode.Off ? StylePassReasons.SwitchedOff
-        : HasKey() ? null
+        : HasKeyAsync(CancellationToken.None).GetAwaiter().GetResult() ? null
         : StylePassReasons.NotConfigured;
 
-    private bool HasKey()
+    /// <inheritdoc/>
+    public async Task<bool> CanRunAsync(CancellationToken ct = default) =>
+        options.Value.Mode != StylePassMode.Off && await HasKeyAsync(ct);
+
+    private async Task<bool> HasKeyAsync(CancellationToken ct)
     {
         using var scope = scopes.CreateScope();
-        var provider = scope.ServiceProvider.GetRequiredService<IProviderService>()
-            .GetByNameAsync(ModelMatrix.OpenRouter, CancellationToken.None).GetAwaiter().GetResult();
+        var provider = await scope.ServiceProvider.GetRequiredService<IProviderService>()
+            .GetByNameAsync(ModelMatrix.OpenRouter, ct).ConfigureAwait(false);
 
         if (provider is { Type: ProviderType.Http })
         {

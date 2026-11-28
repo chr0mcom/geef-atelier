@@ -45,7 +45,8 @@ internal sealed class OrderService(
     IOptions<IntakeOptions> intakeOptions,
     IOptions<ReviewOptions> reviewOptions,
     IOrderIntakeSignal? intakeSignal = null,
-    IOptions<StylePassOptions>? styleOptions = null) : IOrderService
+    IOptions<StylePassOptions>? styleOptions = null,
+    IFinalEditAvailability? finalEdit = null) : IOrderService
 {
     internal const string EmptyRequestMessage = "Please describe what you need.";
     internal const string MissingSourceMessage = "One of the files was not found. Please add it again.";
@@ -190,7 +191,7 @@ internal sealed class OrderService(
             GivenAnswers: givenAnswers);
         if (showProfile && hasText)
             result = await WithAboutMeAsync(result, order, run, ct);
-        if (showProfile && hasText && CanCatchUpStyleEdit(orderRuns, run, current))
+        if (showProfile && hasText && await CanCatchUpStyleEditAsync(orderRuns, run, current, ct))
             result = result with { CanCatchUpStyleEdit = true };
         if (report is null || !hasText)
             return result;
@@ -199,16 +200,19 @@ internal sealed class OrderService(
     }
 
     /// <summary>
-    /// True when only the final style edit of the shown version is missing and it can be made now: the edit is switched on, the shown
-    /// version is the current one, nothing is being written, the setup it ran with can run again and the order may get one more version.
+    /// True when only the final style edit of the shown version is missing and it can be made now: the edit is switched on and its
+    /// service set up, the shown version is the current one, nothing is being written, the setup it ran with can run again and the
+    /// order may get one more version.
     /// </summary>
-    private bool CanCatchUpStyleEdit(IReadOnlyList<RunEntity> orderRuns, RunEntity shown, RunEntity current) =>
+    private async Task<bool> CanCatchUpStyleEditAsync(IReadOnlyList<RunEntity> orderRuns, RunEntity shown, RunEntity current,
+        CancellationToken ct) =>
         shown.Id == current.Id
         && (styleOptions?.Value.Mode ?? StylePassMode.Off) == StylePassMode.On
         && shown.MissesOnlyTheStyleEdit()
         && !orderRuns.Any(r => ActiveStatuses.Contains(r.Status))
         && CrewSnapshot.IsUsableForRun(shown.CrewSnapshot)
-        && orderRuns.Max(r => r.OrderVersion ?? 0) < orderOptions.Value.MaxVersionsPerOrder;
+        && orderRuns.Max(r => r.OrderVersion ?? 0) < orderOptions.Value.MaxVersionsPerOrder
+        && (finalEdit is null || await finalEdit.CanRunAsync(ct));
 
     /// <summary>For a version that changed an earlier one, the words of the first version with a text; otherwise <c>null</c>.</summary>
     private static int? FirstDeliveredWords(IReadOnlyList<RunEntity> orderRuns, RunEntity shown) =>

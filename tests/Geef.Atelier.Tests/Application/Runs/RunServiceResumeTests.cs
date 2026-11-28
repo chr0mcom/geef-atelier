@@ -248,6 +248,41 @@ public sealed class RunServiceResumeTests
             () => svc.ResumeRunAsync(new ResumeOptions(Guid.NewGuid(), UseSeedDraft: false, MaxIterationsOverride: null), null));
     }
 
+    private sealed class FixedAvailability(bool canRun) : IFinalEditAvailability
+    {
+        public Task<bool> CanRunAsync(CancellationToken ct = default) => Task.FromResult(canRun);
+    }
+
+    private static RunEntity MissingOnlyTheStyleEdit(Guid id)
+    {
+        var review = Geef.Atelier.Tests.Orders.ReviewViewData.Review(style: Geef.Atelier.Tests.Orders.ReviewViewData.Style(
+            Geef.Atelier.Core.Domain.Review.StylePassState.NotApplied,
+            Geef.Atelier.Core.Domain.Review.Style.StylePassReasons.Service));
+        var report = Geef.Atelier.Tests.Orders.ReviewViewData.Report(review with { Open = [] });
+        return new RunEntity
+        {
+            Id = id, CreatedAt = DateTimeOffset.UtcNow, Status = RunStatus.Completed, Outcome = RunOutcome.Converged,
+            BriefingText = "briefing", CreatedByUser = "alice", FinalText = "The checked text.", OrderId = Guid.NewGuid(), OrderVersion = 1,
+            CrewTemplateName = Geef.Atelier.Core.Domain.Crew.SystemCrew.ReviewedTemplateName, CrewSnapshot = TestCrewSnapshots.RunnableJson,
+            ReportJson = Geef.Atelier.Core.Domain.Reports.RunReportJson.Serialize(report),
+        };
+    }
+
+    [Fact]
+    public async Task ResumeRunAsync_refuses_to_catch_up_the_style_edit_while_it_cannot_run()
+    {
+        var parent = MissingOnlyTheStyleEdit(Guid.NewGuid());
+        Assert.True(parent.MissesOnlyTheStyleEdit());
+        var orders = new CapturingOrders();
+        var service = new RunService(new SingleDetailsRepository(parent, []), NullLogger<RunService>.Instance, new InMemoryRunWarnings(),
+            orders.Repository, finalEdit: new FixedAvailability(false));
+
+        var refusal = await Assert.ThrowsAsync<RunNotResumableException>(
+            () => service.ResumeRunAsync(new ResumeOptions(parent.Id, UseSeedDraft: true, MaxIterationsOverride: null), "alice"));
+
+        Assert.Equal(Geef.Atelier.Application.Orders.RevisionLines.FinalEditUnavailable, refusal.Message);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────
 
     private static RunService MakeService(CapturingOrders orders, IRunRepository repo) =>

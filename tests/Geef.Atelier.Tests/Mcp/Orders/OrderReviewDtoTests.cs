@@ -110,7 +110,7 @@ public sealed class OrderReviewDtoTests
     [Fact]
     public void Revising_says_that_the_final_style_step_can_reword_other_passages()
     {
-        Assert.Contains("The final style step can also reword other passages, and the report names the number",
+        Assert.Contains("Where a final style edit runs, it can also reword other passages, and the report then names the number",
             ReviseOrderTool.ToolDescription, StringComparison.Ordinal);
         Assert.Contains(GetOrderResultTool.ReviewRule, GetOrderResultTool.ToolDescription, StringComparison.Ordinal);
     }

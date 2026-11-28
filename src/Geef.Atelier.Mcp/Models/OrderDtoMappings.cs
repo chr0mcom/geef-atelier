@@ -200,7 +200,7 @@ internal static class OrderDtoMappings
 
     /// <summary>Part of <c>note</c> when the final style edit of a text with review rounds was not applied in full or changed nothing.</summary>
     public const string StyleEditNotAppliedNote =
-        "review.styleEdit is not applied: tell the person, and give review.styleEditReason when it is set.";
+        "The final style edit was not applied in full, or changed nothing: tell the person what review.styleEdit says, and give review.styleEditReason when it is set.";
 
     /// <summary>Part of <c>note</c> when a text with review rounds has points in <c>review</c>.</summary>
     public const string ReviewPointsNote =

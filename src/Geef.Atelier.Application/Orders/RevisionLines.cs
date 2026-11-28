@@ -57,6 +57,9 @@ public static class RevisionLines
     /// </summary>
     public const string StyleCatchUpLaterVersion = "A later version of this order already has a text, so the final style edit of this version is not made again. To change the text, use “Change something” on the order page.";
 
+    /// <summary>Refusal of catching up the final style edit while it cannot run: switched off or not set up.</summary>
+    public const string FinalEditUnavailable = "The final style edit is not available on this server right now, so it was not started.";
+
     /// <summary>Shown with the earlier version while the new one is written: <c>{0}</c> is the shown version.</summary>
     public const string StillWritingFormat = "A new version is being written. Version {0} stays here until it is ready.";
 
