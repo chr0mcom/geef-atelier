@@ -2,6 +2,8 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Geef.Atelier.Application.Runs;
+using Geef.Atelier.Application.Security;
+using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain;
 using Geef.Atelier.Infrastructure.Llm;
 using Geef.Atelier.Infrastructure.Persistence;
@@ -24,17 +26,20 @@ namespace Geef.Atelier.Tests.EndToEnd;
 /// End-to-end host over the real <c>Program</c> wiring (DI, pipeline factory, grounding step, orchestrator,
 /// repositories, event sink, MCP endpoint) against an isolated database on the shared Testcontainers Postgres.
 /// Only the outer boundary is replaced: the primary handlers of the named HTTP clients for the LLM endpoint,
-/// the cli-proxy model listing and Tavily. Every other named client is blocked and logged.
+/// the style edit (<c>llm-style</c>), the cli-proxy model listing and Tavily. Every other named client is blocked and logged.
+/// The key of OpenRouter is an invented one; the environment variable of the machine is never read.
 /// </summary>
 internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
 {
     public const string McpToken = "e2e-mcp-token";
     public const string McpTokenUser = "e2e-mcp-user";
     public const string BlockedClientLabel = "blocked";
+    private const string OpenRouterKeyVariable = "LLM_OPENROUTER_API_KEY";
 
     private static readonly HashSet<string> FakedClients = new(StringComparer.Ordinal)
     {
         HttpClientNames.Llm,
+        HttpClientNames.LlmStyle,
         HttpClientNames.CliProxyModels,
         FakeTavilyEndpoint.ClientName,
     };
@@ -89,7 +94,8 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
     /// migrations) and verifies that no migration is pending. The orchestrator stays held until
     /// <see cref="ReleaseOrchestrator"/>. The intake is off (<c>Orders:IntakeMode=Off</c>) so that
     /// orders run exactly as in stage 1 and no clarifier call lands in <see cref="Llm"/>; intake tests switch it on in
-    /// <paramref name="configureServices"/>, which runs last and may replace registrations for a single test. The switches of stage 3
+    /// <paramref name="configureServices"/>, which runs last and may replace registrations for a single test. The path with review
+    /// rounds is off (<c>Review:Mode=Off</c>); its tests switch it on for their user with <see cref="ReviewedFor"/>. The switches of stage 3
     /// are off as well (<c>Direct:FactCheckMode=Off</c>, <c>Direct:WriterNotes=false</c>, <c>Intake:ContentAssumptions=Defaults</c>),
     /// so the direct path runs as in stage 2 unless a test configures <c>DirectOptions</c> or
     /// <c>IntakeOptions</c> there. The research of stage 4 is off too (<c>Research:Mode=Off</c>); research tests switch it on there.
@@ -118,7 +124,7 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
             web.UseSetting("AtelierMcp:StaticTokenUser", McpTokenUser);
             web.UseSetting("Tavily:ApiKey", "e2e-tavily-key");
             web.UseSetting("Tavily:Endpoint", "https://tavily.e2e.invalid");
-            web.UseSetting("Llm:Providers:openrouter:ApiKey", "e2e-openrouter-key");
+            web.UseSetting("Llm:Providers:openrouter:ApiKey", ScriptedLlmEndpoint.OpenRouterKey);
             web.UseSetting("CliProxy:BaseUrl", "http://cli-proxy.e2e.invalid:8090");
             web.UseSetting("ModelCatalog:WarmUpEnabled", "false");
             web.UseSetting("Orchestrator:PollingInterval", "00:00:00.150");
@@ -131,6 +137,7 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
             web.UseSetting("Direct:WriterNotes", "false");
             web.UseSetting("Intake:ContentAssumptions", "Defaults");
             web.UseSetting("Research:Mode", "Off");
+            web.UseSetting("Review:Mode", "Off");
 
             web.ConfigureTestServices(services =>
             {
@@ -145,10 +152,15 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
 
                 services.AddHttpClient(HttpClientNames.Llm)
                     .ConfigurePrimaryHttpMessageHandler(() => new StubHttpMessageHandler(script.HandleAsync));
+                services.AddHttpClient(HttpClientNames.LlmStyle)
+                    .ConfigurePrimaryHttpMessageHandler(() => new StubHttpMessageHandler(script.HandleStyleAsync));
                 services.AddHttpClient(HttpClientNames.CliProxyModels)
                     .ConfigurePrimaryHttpMessageHandler(() => new StubHttpMessageHandler(models.HandleAsync));
                 services.AddHttpClient(FakeTavilyEndpoint.ClientName)
                     .ConfigurePrimaryHttpMessageHandler(() => new StubHttpMessageHandler(tavily.HandleAsync));
+
+                services.AddSingleton<IEnvReferencePolicy>(sp =>
+                    new E2eEnvReferencePolicy(ActivatorUtilities.CreateInstance<EnvReferencePolicy>(sp)));
 
                 services.ConfigureAll<HttpClientFactoryOptions>(options =>
                     options.HttpMessageHandlerBuilderActions.Add(builder =>
@@ -176,6 +188,17 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
         await host.EnsureMigratedAsync();
         return host;
     }
+
+    /// <summary>
+    /// A <c>configureServices</c> step that sends the orders of <paramref name="users"/> down the path with review rounds
+    /// (<c>Review:ModeOverrides</c>), as the first stage of its rollout does.
+    /// </summary>
+    public static Action<IServiceCollection> ReviewedFor(params string[] users) => services =>
+        services.PostConfigure<ReviewOptions>(options =>
+        {
+            foreach (var user in users)
+                options.ModeOverrides[user] = ReviewMode.On;
+        });
 
     /// <summary>Lets the held orchestrator start polling for pending runs.</summary>
     public void ReleaseOrchestrator() => _gate.Release();
@@ -270,6 +293,16 @@ internal sealed partial class AtelierEndToEndHost : IAsyncDisposable
         catch (IOException)
         {
         }
+    }
+
+    private sealed class E2eEnvReferencePolicy(IEnvReferencePolicy inner) : IEnvReferencePolicy
+    {
+        public bool IsAllowed(string? name) => inner.IsAllowed(name);
+
+        public void EnsureAllowed(string? name, string field) => inner.EnsureAllowed(name, field);
+
+        public string? Read(string? name, string usage) =>
+            name == OpenRouterKeyVariable ? ScriptedLlmEndpoint.OpenRouterKey : inner.Read(name, usage);
     }
 
     private static string ExtractJsonRpcPayload(string raw)
