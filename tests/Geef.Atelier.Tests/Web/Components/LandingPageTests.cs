@@ -148,10 +148,25 @@ public sealed class LandingPageTests : TestContext
     {
         var cut = RenderComponent<LandingFilm>();
         var video = cut.Find(".lp-film-video");
-        Assert.Equal("media/geef-film-en-poster.jpg", video.GetAttribute("poster"));
+        Assert.Equal("media/atelier-film-en-poster.jpg", video.GetAttribute("poster"));
         var source = cut.Find(".lp-film-video source");
-        Assert.Equal("media/geef-film-en.mp4", source.GetAttribute("src"));
+        Assert.Equal("media/atelier-film-en.mp4", source.GetAttribute("src"));
         Assert.Equal("video/mp4", source.GetAttribute("type"));
+        Assert.Equal("none", video.GetAttribute("preload"));
+        Assert.False(video.HasAttribute("autoplay"));
+        Assert.False(video.HasAttribute("muted"));
+    }
+
+    [Fact]
+    public void LandingFilm_HasCaptionsThatAreOffUntilAskedFor()
+    {
+        var cut = RenderComponent<LandingFilm>();
+        var track = Assert.Single(cut.FindAll(".lp-film-video track"));
+        Assert.Equal("captions", track.GetAttribute("kind"));
+        Assert.Equal("media/atelier-film-en.vtt", track.GetAttribute("src"));
+        Assert.Equal("en", track.GetAttribute("srclang"));
+        Assert.Equal("English", track.GetAttribute("label"));
+        Assert.False(track.HasAttribute("default"));
     }
 
     [Fact]
@@ -172,15 +187,17 @@ public sealed class LandingPageTests : TestContext
         Assert.DoesNotContain("is-active", de.GetAttribute("class"));
     }
 
-    [Fact]
-    public void LandingFilm_VideoCarriesBothLanguageSources()
+    [Theory]
+    [InlineData("en", "English")]
+    [InlineData("de", "Deutsch")]
+    public void LandingFilm_VideoCarriesFilmPosterAndCaptionsOfEachLanguage(string language, string label)
     {
         var cut = RenderComponent<LandingFilm>();
         var video = cut.Find(".lp-film-video");
-        Assert.Equal("media/geef-film-en.mp4", video.GetAttribute("data-src-en"));
-        Assert.Equal("media/geef-film-de.mp4", video.GetAttribute("data-src-de"));
-        Assert.Equal("media/geef-film-en-poster.jpg", video.GetAttribute("data-poster-en"));
-        Assert.Equal("media/geef-film-de-poster.jpg", video.GetAttribute("data-poster-de"));
+        Assert.Equal($"media/atelier-film-{language}.mp4", video.GetAttribute($"data-src-{language}"));
+        Assert.Equal($"media/atelier-film-{language}-poster.jpg", video.GetAttribute($"data-poster-{language}"));
+        Assert.Equal($"media/atelier-film-{language}.vtt", video.GetAttribute($"data-track-{language}"));
+        Assert.Equal(label, video.GetAttribute($"data-track-label-{language}"));
     }
 
     [Fact]
@@ -192,6 +209,37 @@ public sealed class LandingPageTests : TestContext
         var frame = cut.Find(".lp-film-frame");
         Assert.NotNull(frame.QuerySelector(".lp-film-langs .lp-film-lang"));
         Assert.NotNull(frame.QuerySelector(".lp-film-stage .lp-film-video"));
+    }
+
+    [Fact]
+    public void LandingFilm_SaysWhatTheFilmShowsAndNothingAboutAnEarlierVersion()
+    {
+        var cut = RenderComponent<LandingFilm>();
+        Assert.Equal("One request, from the first sentence to the finished email. The example is made up.",
+            cut.Find(".lp-film-head .lp-lede").TextContent.Trim());
+        Assert.DoesNotContain("earlier version", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("geef-film", cut.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("one-minute", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void LandingFilm_EveryLengthOnTheSectionComesFromTheOneConstant()
+    {
+        var cut = RenderComponent<LandingFilm>();
+        var seconds = LandingFilm.LengthSeconds;
+        Assert.Equal($"The film · {seconds} seconds", cut.Find(".lp-film-head .lp-eyebrow").TextContent.Trim());
+        Assert.Equal($"Reel · {seconds / 60:00}:{seconds % 60:00}", cut.Find(".lp-film-colophon-r").TextContent.Trim());
+        Assert.Equal($"Watch the film · {seconds}s", cut.Find(".lp-film-play-label").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Landing_TheFilmStandsDirectlyBelowTheHeroAndBeforeTheExample()
+    {
+        SetupAnonymous();
+        var sections = RenderComponent<Landing>().FindAll("main > section");
+        Assert.Equal("landing-hero", sections[0].GetAttribute("data-testid"));
+        Assert.Equal("film", sections[1].Id);
+        Assert.Equal("landing-example", sections[2].GetAttribute("data-testid"));
     }
 
     // ── Closing ──────────────────────────────────────────────────────────

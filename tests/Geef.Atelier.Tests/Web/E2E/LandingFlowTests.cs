@@ -234,7 +234,7 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
         if (Environment.GetEnvironmentVariable("ATELIER_SCREENSHOT_DIR") is { Length: > 0 } dir)
         {
             await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(dir, $"landing-{name}.png"), FullPage = true });
-            foreach (var part in new[] { "example", "steps", "rely", "for-whom", "teams" })
+            foreach (var part in new[] { "film", "example", "steps", "rely", "for-whom" })
             {
                 await page.Locator($"#{part}").ScrollIntoViewIfNeededAsync();
                 await page.ScreenshotAsync(new PageScreenshotOptions { Path = Path.Combine(dir, $"landing-{name}-{part}.png") });
