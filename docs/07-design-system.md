@@ -2,7 +2,7 @@
 
 *[Deutsch](07-design-system_de.md) · **English***
 
-*Last updated: 2026-11-28 (D-093: components of the review rounds; before that 2026-11-27: D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
+*Last updated: 2026-11-29 (D-094: the new film below the hero, its project and its files; before that 2026-11-28: D-093: components of the review rounds; before that 2026-11-27: D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
 
 The Atelier design system was ported from an HTML mockup into the Blazor Server app (PS-3); the mockup is no longer part of the repository. This guide describes tokens, themes, typography, the component inventory and the mock stubs for future development.
 
@@ -151,24 +151,39 @@ settings as "How it works" through `HowItWorksFeatures` (`FeaturesFor(viewer)`) 
 changing, web research, the fact check, the review rounds and the final style edit are only described when they are on for the
 viewer, and every number comes from the settings.
 
-**Sections (in order):** `LandingNav` (signed in: My work / Write something), `LandingHero`, `LandingExample` (made-up example as an
-annotated proof sheet, built from the fixed sentences of `OrderCheckLines` and the leads of `HowItWorks`), `LandingSteps` (four
-to six steps of the standard way; the arc over the checks says "improved, then checked again" with review rounds and "one more
-try, at most" without them), `LandingCapabilities` (six points and "What
-Atelier does not do"), `LandingAudiences` (#for-whom), `LandingPrivacy`, `LandingFilm` (video unchanged until a new one exists; the
-text next to it says that it shows an earlier version), `LandingClosing`, `LandingFooter`. Inline SVGs in
-`LandingIllustrations.razor` via `Name`.
+**Sections (in order):** `LandingNav` (signed in: My work / Write something), `LandingHero`, `LandingFilm` (the film, see below),
+`LandingExample` (made-up example as an annotated proof sheet, built from the fixed sentences of `OrderCheckLines` and the leads of
+`HowItWorks`), `LandingSteps` (four to six steps of the standard way; the arc over the checks says "improved, then checked again"
+with review rounds and "one more try, at most" without them), `LandingCapabilities` (six points and "What Atelier does not do"),
+`LandingAudiences` (#for-whom), `LandingPrivacy`, `LandingClosing`, `LandingFooter`. Inline SVGs in `LandingIllustrations.razor`
+via `Name`.
+
+**The film (D-094).** Directly below the hero: `LandingFilm` shows in about 50 seconds what happens to one sentence, with the made-up
+example of the page. It starts on a click, with sound, never on its own; EN/DE switches film, still picture and captions
+(`<track kind="captions">`, off until the viewer turns them on, because every scene carries its own line at the bottom left). The
+lengths the section names come from `LandingFilm.LengthSeconds`. Unlike the other sections the film does not follow the feature
+switches: it shows questions, review rounds, the fact check and the final style edit.
+
+- **Source:** `tools/film/` (Remotion), its own Node project; nothing of it goes into the web image. How to render it:
+  [`tools/film/README.md`](../tools/film/README.md).
+- **Shipped files:** `wwwroot/media/atelier-film-{en,de}.mp4`, `-poster.jpg` and `.vtt`, checked in.
+- **Design:** the Vellum palette and the three font families, taken from `atelier.css` before each rendering (no checked-in copy).
+  Newsreader for the email, Geist for the interface, JetBrains Mono for the counter. Frame 1920 × 1080; because it plays about
+  720 px wide, nothing is set below 26 px and the email not below 36 px. Calm motion: only what changes in content moves.
+- **Words:** every text of the film is data (`tools/film/content/`). The interface lines stay English in both versions (D-062).
 
 **CSS:** `wwwroot/atelier-landing.css`, tokens of the three palettes only. Prefixes: `lp-*`, `ex-*`/`proof-*` (example),
 `lp-flow*` (steps), `cap`, `aud`. Only one orchestrated motion (the steps) besides the press and the film.
 
 **JS:** `wwwroot/js/landing.js` — plain IIFE. Steps: one pass over `.lp-flow-step` (`is-active`/`has-passed`), the arc
 `.lp-flow-retry` shows while the check step is active. `prefers-reduced-motion` marks every step at once. Scroll reveal only for
-the film.
+the film. Film: the click starts it with sound; the language buttons replace source, still picture and the caption track.
 
 **Tests:** `Web/HowItWorks/LandingWordsTests` (words, names, promises), `LandingSwitchesTests` (switch states, numbers, heading
 order), `LandingLinksTests` (every link resolves), `Web/E2E/LandingFlowTests` (light/dark × desktop/phone: no sideways scrolling,
-no layout shift, contrast of every text, keyboard, steps).
+no layout shift, contrast of every text, keyboard, steps), `Web/E2E/LandingFilmFlowTests` (the film below the hero, language
+switch, files and their content types), `Web/Film/FilmConsistencyTests` (the film's fixed sentences, check names and length
+against the application; the shipped files against what they were rendered from).
 
 **Further public pages:** `Components/Pages/Public/` — `[AllowAnonymous]` Static SSR pages using `LandingLayout`: `/pricing`, `/docs`,
 `/self-host`, `/status`, `/changelog`, `/contact`, `/imprint`, `/privacy`, `/terms`.

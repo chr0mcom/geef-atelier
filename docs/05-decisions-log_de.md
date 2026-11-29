@@ -2,7 +2,7 @@
 
 *[English](05-decisions-log.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-28 (D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
+*Letzte Aktualisierung: 2026-11-29 (D-094: ein neuer Film für die Startseite, aus Code erzeugt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
 
 Chronologisches Protokoll aller Entscheidungen aus dem Brainstorming.
 
@@ -4294,3 +4294,53 @@ verbinden; Satzenden erkennt eine Regel, deshalb kann nach einer längeren Abkü
 zusammengesetzter Beleg gelten. Das betrifft nur Punkte, die der Prüfer selbst als erfüllt gemeldet hat. Das Lektorat braucht OpenRouter; ohne Guthaben
 oder Schlüssel wird jeder Text ohne es geliefert, und das steht dabei. Sehr lange Texte, die in Stücken lektoriert werden, sind
 weniger getestet als kurze.
+
+---
+
+## D-094 — Ein neuer Film für die Startseite, aus Code erzeugt (2026-11-29)
+
+**Status:** gebaut, getestet und mit diesem Eintrag ausgeliefert.
+
+**Warum.** Der Film auf der Startseite erklärte die Crews von Version 1 und sagte das selbst („für eine frühere Version gemacht“).
+Jetzt zeigt er in rund 52 Sekunden am erfundenen Beispiel der Seite, was Version 2.1 mit einem Satz macht: Ein Chatbot schreibt
+sofort und füllt auf, was ihm nie gesagt wurde; Atelier fragt erst, lässt Lücken sichtbar, prüft viermal, überarbeitet,
+lektoriert und sagt, was offen bleibt.
+
+**Entscheidung.**
+
+1. **Aus Code erzeugt** mit Remotion (Version festgeschrieben) in einem eigenen Node-Projekt, `tools/film/`. Remotion ist für
+   Einzelpersonen und Firmen bis drei Personen kostenlos; wer das Projekt in einer größeren Organisation nutzt, prüft vorher die
+   Lizenz. Node, Remotion und der Renderbrowser kommen nie ins Web-Image; die Startseite liefert nur fertige Dateien aus.
+2. **Gestaltung aus der Anwendung:** Farben der Vellum-Palette, die drei Schriftfamilien und die Schriftdateien werden vor jedem
+   Rendern aus `atelier.css` und `wwwroot/fonts/` gelesen; eine eingecheckte Kopie gibt es nicht. Eine in Vellum fehlende Farbe,
+   eine Schrift, die nicht lädt, Text, der seinen Kasten verlässt, und sich überdeckende Randnotizen brechen das Rendern ab.
+3. **Texte, Abläufe und Zeiten sind Daten.** Jeder Text liegt in `content/`, die Zeilen der Oberfläche einmal für beide Sprachen.
+   Eine Szene ist so lang wie das Größere aus ihrer Mindestlänge und der längeren Sprachaufnahme plus 0,8 s (ganze Bilder);
+   höchstens 60 s, sonst nennt der Bau die zu langen Szenen. Die Stimme wird nie beschleunigt. Der Wortzähler zählt die gezeigte
+   E-Mail.
+4. **Ton** aus gelieferten Aufnahmen (synthetische Stimme, erzeugte Musik); das Projekt erzeugt keine Sprache und ruft keinen
+   Dienst auf. Das Bild wird stumm gerendert; ffmpeg mischt Stimme, Musik rund 26 dB darunter und zwei erzeugte Akzenttöne und
+   bringt den Film mit linearer Normalisierung auf -16 LUFS. Alle Zusatzangaben der Quelldateien werden entfernt.
+5. **Schnitt der Sprachaufnahmen.** Die Regel lautet: schneiden an den fünf längsten Pausen, jede mindestens 0,9 s, die
+   sechstlängste mindestens 0,3 s kürzer, sonst abbrechen. Die gelieferten Aufnahmen erfüllten sie nicht (ihre Pausen zwischen den
+   Szenen sind etwa 0,4 bis 0,6 s lang). Deshalb wurden die Schnittpunkte vorgeschlagen, vom Auftraggeber angehört und bestätigt.
+   Das ist eine **Abweichung von der Regel** und gilt nur für genau diese beiden Dateien: `content/cuts.json` hält die bestätigten
+   Pausen zusammen mit der Prüfsumme jeder Aufnahme; jede andere Aufnahme muss die Regel erfüllen oder als sechs Einzelaufnahmen
+   je Sprache kommen. Die Prüfung des Sprechtempos nach jedem Schnitt ist nur ein grober Schutz: Sie findet einen deutlich
+   falschen Schnitt, nicht jeden.
+6. **Schutz gegen Auseinanderlaufen:** Ein Test vergleicht den Kasten und die vier Prüfnamen des Films mit `OrderCheckLines` und
+   `SystemCrew`, ein weiterer die Länge, die die Seite nennt, mit `timeline.json`. `rendered.json` hält die Prüfsummen alles
+   dessen fest, woraus die ausgelieferten Dateien entstanden (Texte, Code, Ton, Zeitplan, Lockfile, Schriftdateien, Bildmarke), und
+   die der Dateien selbst; eine Änderung ohne neues Rendern färbt einen Test rot. Ausnahme sind die Farben: Nach einer Änderung der
+   Palette von Hand neu rendern. Diese Wächter fangen Versehen; gegen absichtliches Verfälschen sind sie nicht gebaut.
+7. **Startseite:** Der Film steht direkt unter dem Seitenkopf, startet nur per Klick und wechselt mit der Sprache Film, Standbild
+   und Untertitel.
+
+**Bekannte Grenzen.** Der Film zeigt Schritte; er behauptet keine gemessene Qualität und nennt keinen Vergleich in Zahlen (die
+Abnahmemessung aus D-093 steht aus). Er folgt den Funktionsschaltern nicht: Er setzt Rückfragen, Prüfrunden, Faktenprüfung und
+Abschluss-Lektorat als eingeschaltet voraus. Das Beispiel direkt darunter zeigt dieselbe E-Mail in einem anderen Stand: Dort
+steht der hinzugefügte Satz noch markiert im Text, während der Film einen Lauf zeigt, in dem eine Überarbeitung ihn gestrichen
+hat; das Beispiel wurde bewusst nicht geändert. Nach dem gestrichenen Einstiegssatz geht die deutsche E-Mail nach dem Komma der
+Anrede groß mit „Die“ weiter, wie es die Vorlage vorsieht. Die zweite Frage in Szene 2 ist als Balken gezeichnet, weil die
+Vorlage keinen Wortlaut dafür gibt. Für die Tondateien und die gerenderten Filme gilt die Lizenz dieses Repositorys nicht (siehe
+`tools/film/README.md`).

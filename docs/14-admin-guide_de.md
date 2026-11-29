@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](14-admin-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-28 (Prüfrunden und Abschluss-Lektorat samt Schaltern, OpenRouter als Voraussetzung, D-093; davor 2026-11-27: „Extra careful“ samt Schalter entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, Werkstatt-Editoren, ältere Prüfschleife und ältere MCP-Werkzeuge samt Schaltern entfernt; davor `Orders:TellOnce = On`, Zusatz zu D-083; `Research:Mode = On`, Zusatz zu D-074)*
+*Letzte Aktualisierung: 2026-11-29 (der Film auf der Startseite und die Schalter, die er voraussetzt, D-094; davor 2026-11-28: Prüfrunden und Abschluss-Lektorat samt Schaltern, OpenRouter als Voraussetzung, D-093; davor 2026-11-27: „Extra careful“ samt Schalter entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, Werkstatt-Editoren, ältere Prüfschleife und ältere MCP-Werkzeuge samt Schaltern entfernt; davor `Orders:TellOnce = On`, Zusatz zu D-083; `Research:Mode = On`, Zusatz zu D-074)*
 
 Dieser Leitfaden ist für die Administration: Menschen, die Konten anlegen, entscheiden, welche Funktionen an sind, und sich um die
 Anbieter kümmern. Installation und Betrieb beschreiben der [Leitfaden für Entwicklung und Betrieb](15-developer-guide_de.md)
@@ -46,6 +46,10 @@ geändert werden.
 | Skill „wie man Atelier benutzt“ für KI-Assistenten | `Mcp:Skills` (`Off`, `On`) | `Off` | `On` (D-088, am echten Client mit Claude Code geprüft) | – |
 | Rückfragen als Formular im KI-Assistenten | `Mcp:Elicitation` (`Off`, `On`) | `Off` | `On` (D-088, am echten Client mit Claude Code geprüft) | – |
 | Angebot, fehlende Angaben unter About me zu speichern („Tell Atelier once“) | `Orders:TellOnce` (`Off`, `On`, `WithoutPromise`) | `WithoutPromise` | `On` (Zusatz zu D-083, Abnahme bestanden) | – |
+
+**Der Film auf der Startseite folgt diesen Schaltern nicht** (D-094). Er zeigt Rückfragen vor dem Start, die vier Prüfungen mit
+einer Überarbeitung, die Faktenprüfung und das Abschluss-Lektorat. Wer eines davon für alle ausschaltet, dessen Film verspricht
+mehr, als die Installation leistet.
 
 Was die Werte bedeuten:
 
