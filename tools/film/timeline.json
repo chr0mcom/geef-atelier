@@ -1,0 +1,80 @@
+{
+  "fps": 30,
+  "totalFrames": 1576,
+  "totalSeconds": 52.533,
+  "voiceOffsetSeconds": 0.3,
+  "scenes": [
+    {
+      "id": "chatbot",
+      "startFrame": 0,
+      "frames": 240,
+      "seconds": 8,
+      "minSeconds": 8,
+      "voiceSeconds": {
+        "de": 5.073,
+        "en": 4.62
+      },
+      "drivenBy": "minimum"
+    },
+    {
+      "id": "ask",
+      "startFrame": 240,
+      "frames": 226,
+      "seconds": 7.533,
+      "minSeconds": 7,
+      "voiceSeconds": {
+        "de": 6.72,
+        "en": 5.004
+      },
+      "drivenBy": "de"
+    },
+    {
+      "id": "draft",
+      "startFrame": 466,
+      "frames": 240,
+      "seconds": 8,
+      "minSeconds": 8,
+      "voiceSeconds": {
+        "de": 4.929,
+        "en": 4.303
+      },
+      "drivenBy": "minimum"
+    },
+    {
+      "id": "review",
+      "startFrame": 706,
+      "frames": 420,
+      "seconds": 14,
+      "minSeconds": 14,
+      "voiceSeconds": {
+        "de": 12.395,
+        "en": 10.056
+      },
+      "drivenBy": "minimum"
+    },
+    {
+      "id": "edit",
+      "startFrame": 1126,
+      "frames": 210,
+      "seconds": 7,
+      "minSeconds": 7,
+      "voiceSeconds": {
+        "de": 5.019,
+        "en": 4.215
+      },
+      "drivenBy": "minimum"
+    },
+    {
+      "id": "result",
+      "startFrame": 1336,
+      "frames": 240,
+      "seconds": 8,
+      "minSeconds": 8,
+      "voiceSeconds": {
+        "de": 5.92,
+        "en": 5.202
+      },
+      "drivenBy": "minimum"
+    }
+  ]
+}
