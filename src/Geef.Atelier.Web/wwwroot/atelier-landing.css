@@ -392,7 +392,7 @@ body[data-static="1"] .press-anim * { animation: none !important; }
 .press-anim .stamp-glow { animation: stamp-glow 5.5s ease-in-out infinite; }
 
 /* ============================================================
-   FILM — framed 60-second demo player
+   FILM — framed player of the film below the hero
    ============================================================ */
 .lp-film .lp-film-head { text-align: center; max-width: 64ch; margin: 0 auto 44px; }
 .lp-film .lp-film-head .lp-h2 { max-width: none; margin: 16px auto 0; }
