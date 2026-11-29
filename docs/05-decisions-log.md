@@ -2,7 +2,7 @@
 
 *[Deutsch](05-decisions-log_de.md) · **English***
 
-*Last updated: 2026-11-29 (D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
+*Last updated: 2026-11-29 (D-095: recordings and films are not part of the repository; before that on the same day: D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
 
 Chronological log of all decisions from the brainstorming.
 
@@ -4177,3 +4177,26 @@ text and flagged, while the film shows a run in which a revision took it out; th
 the opening phrase is struck, the German email goes on with a capital "Die" after the comma of the greeting, as the script has it.
 The second question in scene 2 is drawn as bars, because the script gives no wording for it. The audio files and the rendered films
 are not covered by the license of this repository (see `tools/film/README.md`).
+
+---
+
+## D-095 — Recordings and films are not part of the repository (2026-11-29)
+
+**Status:** done.
+
+**Why.** A public repository passes on everything in it. The narration, the music and with them the mixed films must not be passed
+on. Checking them in, as was done with D-094, was wrong.
+
+**Decision.**
+
+1. The narration pieces, the music and the two films are not part of the repository. They stay as ignored files in the folder the
+   application is built from. Checked in remain the film project, still pictures, captions and the two accent tones that the
+   project makes itself as sine tones.
+2. `.gitignore` excludes audio and video files except these two tones. A test turns red as soon as another one is tracked.
+3. The start page shows the film section only when both films are served.
+4. Tests that need the missing files are reported as **skipped** without them, never as passed. With only some of them there, a
+   test is red.
+
+**Consequences.** A build from a fresh checkout has no film. Whoever wants one needs recordings of their own that they have the
+rights for (`tools/film/README.md`). Where the files are, they need a backup of their own, and `git clean -x` deletes them. D-094
+otherwise stands.

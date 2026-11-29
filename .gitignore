@@ -52,6 +52,21 @@ geef_test_runner.sh
 .worktrees/
 .claude/worktrees/
 
+# Audio and video are never part of the repository: the narration, the music and the rendered films are not passed on.
+# The only exceptions are the two tones that tools/film makes itself.
+*.mp3
+*.mp4
+*.m4a
+*.wav
+*.aac
+*.ogg
+*.opus
+*.flac
+*.mov
+*.webm
+!tools/film/public/audio/accent-check.mp3
+!tools/film/public/audio/accent-mark.mp3
+
 # Film project (tools/film): dependencies, work files and what is generated from the application before rendering
 tools/film/node_modules/
 tools/film/out/

@@ -2,7 +2,7 @@
 
 *[English](07-design-system.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-29 (D-094: der neue Film unter dem Seitenkopf, sein Projekt und seine Dateien; davor 2026-11-28: D-093: Bausteine der Prüfrunden; davor 2026-11-27: D-091: mit dem Rückbau entfallene Teile gestrichen, Namen entfernter Aufstellungen; davor 2026-05-17, Mock-Stub-Status auf damaligen Stand gebracht; Tokens/Themes/Typografie unverändert seit PS-3-Design-Translation)*
+*Letzte Aktualisierung: 2026-11-29 (D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: der neue Film unter dem Seitenkopf, sein Projekt und seine Dateien; davor 2026-11-28: D-093: Bausteine der Prüfrunden; davor 2026-11-27: D-091: mit dem Rückbau entfallene Teile gestrichen, Namen entfernter Aufstellungen; davor 2026-05-17, Mock-Stub-Status auf damaligen Stand gebracht; Tokens/Themes/Typografie unverändert seit PS-3-Design-Translation)*
 
 Das Atelier-Design-System ist aus einem HTML-Mockup in die Blazor-Server-App übertragen worden (PS-3); das Mockup gehört nicht mehr zum Repository. Dieser Leitfaden beschreibt Tokens, Themes, Typografie, Komponenten-Inventar und Mock-Stubs für zukünftige Entwicklung.
 
@@ -166,7 +166,9 @@ nicht: Er zeigt Rückfragen, Prüfrunden, Faktenprüfung und Abschluss-Lektorat.
 
 - **Quelle:** `tools/film/` (Remotion), ein eigenes Node-Projekt; nichts davon kommt ins Web-Image. Wie man ihn rendert:
   [`tools/film/README.md`](../tools/film/README.md).
-- **Ausgelieferte Dateien:** `wwwroot/media/atelier-film-{en,de}.mp4`, `-poster.jpg` und `.vtt`, eingecheckt.
+- **Ausgelieferte Dateien:** `wwwroot/media/atelier-film-{en,de}.mp4`, `-poster.jpg` und `.vtt`. Standbilder und Untertitel sind
+  eingecheckt; die beiden Filme, die Sprachaufnahmen und die Musik gehören nicht zum Repository (D-095). Ohne die Filme fehlt der
+  Abschnitt.
 - **Gestaltung:** Vellum-Palette und die drei Schriftfamilien, vor jedem Rendern aus `atelier.css` gelesen (keine eingecheckte
   Kopie). Newsreader für die E-Mail, Geist für die Oberfläche, JetBrains Mono für den Zähler. Bild 1920 × 1080; weil der Film etwa
   720 px breit läuft, ist nichts kleiner als 26 px und die E-Mail nie kleiner als 36 px. Ruhige Bewegung: bewegt wird nur, was sich

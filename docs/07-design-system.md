@@ -2,7 +2,7 @@
 
 *[Deutsch](07-design-system_de.md) · **English***
 
-*Last updated: 2026-11-29 (D-094: the new film below the hero, its project and its files; before that 2026-11-28: D-093: components of the review rounds; before that 2026-11-27: D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
+*Last updated: 2026-11-29 (D-095: recordings and films are not part of the repository; before that on the same day: D-094: the new film below the hero, its project and its files; before that 2026-11-28: D-093: components of the review rounds; before that 2026-11-27: D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
 
 The Atelier design system was ported from an HTML mockup into the Blazor Server app (PS-3); the mockup is no longer part of the repository. This guide describes tokens, themes, typography, the component inventory and the mock stubs for future development.
 
@@ -166,7 +166,8 @@ switches: it shows questions, review rounds, the fact check and the final style 
 
 - **Source:** `tools/film/` (Remotion), its own Node project; nothing of it goes into the web image. How to render it:
   [`tools/film/README.md`](../tools/film/README.md).
-- **Shipped files:** `wwwroot/media/atelier-film-{en,de}.mp4`, `-poster.jpg` and `.vtt`, checked in.
+- **Shipped files:** `wwwroot/media/atelier-film-{en,de}.mp4`, `-poster.jpg` and `.vtt`. Still pictures and captions are checked
+  in; the two films, the narration and the music are not part of the repository (D-095). Without the films the section is left out.
 - **Design:** the Vellum palette and the three font families, taken from `atelier.css` before each rendering (no checked-in copy).
   Newsreader for the email, Geist for the interface, JetBrains Mono for the counter. Frame 1920 × 1080; because it plays about
   720 px wide, nothing is set below 26 px and the email not below 36 px. Calm motion: only what changes in content moves.

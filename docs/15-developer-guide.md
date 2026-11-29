@@ -2,7 +2,7 @@
 
 *[Deutsch](15-developer-guide_de.md) · **English***
 
-*Last updated: 2026-11-29 (D-094: the film project of the start page; before that 2026-11-28: D-093: review rounds with advisors and the final style edit as the shipped way, direct path as the way back; before that 2026-11-27: D-092: one baseline migration and the start guard; second addendum to D-087: one setup, "Extra careful" removed; D-091: stage 8d, one pipeline assembler, ten MCP tools and five stubs, old data and later database cleanup; before that research on for everyone and its guards, addendum to D-074; About me on the result, D-083)*
+*Last updated: 2026-11-29 (D-095: recordings and films are not part of the repository; before that on the same day: D-094: the film project of the start page; before that 2026-11-28: D-093: review rounds with advisors and the final style edit as the shipped way, direct path as the way back; before that 2026-11-27: D-092: one baseline migration and the start guard; second addendum to D-087: one setup, "Extra careful" removed; D-091: stage 8d, one pipeline assembler, ten MCP tools and five stubs, old data and later database cleanup; before that research on for everyone and its guards, addendum to D-074; About me on the result, D-083)*
 
 This guide is for developers and for people who host Atelier. It gives the map of the current system and points to the detailed
 documents. Setup commands are in the [README](../README.md); the reasons behind every rule are in the
@@ -133,7 +133,8 @@ When you add a switch that changes what a person can do, add it to `HowItWorksFe
   `OperationScriptQueryTests` runs their database queries against the migrated schema.
 - **Film of the start page:** `tools/film` (Node, Remotion; [README](../tools/film/README.md)). The web app only serves the
   rendered files. `Web/Film/FilmConsistencyTests` turns red when a sentence or check name the film shows changes, until the film is
-  rendered again. Its own tests: `npm test` in `tools/film`.
+  rendered again. Its own tests: `npm test` in `tools/film`. The films, the narration and the music are not in the repository
+  (D-095): in a checkout without them the start page has no film section, and the tests that need them are reported as skipped.
 - **Measuring tools:** `tools/Eval` (blind pairwise comparison), `tools/IntakeEval` (clarifier), `tools/FactCheckEval` (fact check),
   `tools/ResearchEval` (research). Changing the prompt or schema of the clarifier, the fact check or the passage picker makes the
   stored measurement invalid; for the clarifier and the fact check, tests with input hashes turn red until it is measured again.

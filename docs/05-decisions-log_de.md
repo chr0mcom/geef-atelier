@@ -2,7 +2,7 @@
 
 *[English](05-decisions-log.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-29 (D-094: ein neuer Film für die Startseite, aus Code erzeugt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
+*Letzte Aktualisierung: 2026-11-29 (D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: ein neuer Film für die Startseite, aus Code erzeugt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
 
 Chronologisches Protokoll aller Entscheidungen aus dem Brainstorming.
 
@@ -4344,3 +4344,26 @@ hat; das Beispiel wurde bewusst nicht geändert. Nach dem gestrichenen Einstiegs
 Anrede groß mit „Die“ weiter, wie es die Vorlage vorsieht. Die zweite Frage in Szene 2 ist als Balken gezeichnet, weil die
 Vorlage keinen Wortlaut dafür gibt. Für die Tondateien und die gerenderten Filme gilt die Lizenz dieses Repositorys nicht (siehe
 `tools/film/README.md`).
+
+---
+
+## D-095 — Tonaufnahmen und Filme gehören nicht ins Repository (2026-11-29)
+
+**Status:** umgesetzt.
+
+**Warum.** Ein öffentliches Repository gibt alles weiter, was darin liegt. Die Sprachaufnahmen, die Musik und damit auch die
+gemischten Filme dürfen nicht weitergegeben werden. Sie einzuchecken, wie es mit D-094 geschah, war falsch.
+
+**Entscheidung.**
+
+1. Die Sprachstücke, die Musik und die beiden Filme sind nicht Teil des Repositorys. Sie bleiben als ignorierte Dateien in dem
+   Verzeichnis, aus dem die Anwendung gebaut wird. Eingecheckt bleiben das Filmprojekt, Standbilder, Untertitel und die zwei
+   Akzenttöne, die das Projekt selbst als Sinustöne erzeugt.
+2. `.gitignore` schließt Ton- und Videodateien aus, außer diesen zwei Tönen. Ein Test wird rot, sobald eine andere verfolgt wird.
+3. Die Startseite zeigt den Film-Abschnitt nur, wenn beide Filme ausgeliefert werden.
+4. Tests, die die fehlenden Dateien brauchen, werden ohne sie als **übersprungen** gemeldet, nie als bestanden. Sind nur einige
+   da, ist ein Test rot.
+
+**Folgen.** Ein Bau aus einer frischen Kopie hat keinen Film. Wer einen will, braucht eigene Aufnahmen, an denen die nötigen
+Rechte bestehen (`tools/film/README.md`). Wo die Dateien liegen, braucht es eine eigene Sicherung, und ein `git clean -x`
+löscht sie. D-094 gilt im Übrigen unverändert.

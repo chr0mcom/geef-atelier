@@ -2,7 +2,17 @@
 
 A [Remotion](https://www.remotion.dev) project that renders the film below the hero, in English and German. The web application
 serves only the finished files in `src/Geef.Atelier.Web/wwwroot/media/`; nothing of this folder goes into the web image.
-Decision: D-094 in `docs/05-decisions-log.md`.
+Decisions: D-094 and D-095 in `docs/05-decisions-log.md`.
+
+## What is not in the repository
+
+The narration pieces, the music and the two rendered films are **not** part of the repository; git ignores them. Checked in are
+the project, the two accent tones it makes itself, the still pictures and the captions.
+
+- **A plain checkout** builds and runs. Its start page leaves the film section out, and the tests that need the missing files are
+  reported as skipped. To have a film, supply your own recordings and run the three commands below.
+- **A folder that has the files** keeps them as ignored files. `git clean -x` deletes them, and a web image contains the film only
+  when it is built from such a folder. Keep a copy elsewhere.
 
 ## Requirements
 
@@ -68,7 +78,7 @@ tests turn red until the film is rendered again after any change of texts, code,
 | `lib/` | pure rules without file access: cut, speaking rate, timeline, email, captions, sound mix, theme |
 | `scripts/` | the three commands and everything that touches files, `ffmpeg` or Remotion |
 | `src/` | the picture; it holds no texts, colour values or scene lengths |
-| `public/audio/` | the scene pieces, the music and the accents (checked in, so the film renders without new recordings) |
+| `public/audio/` | the scene pieces and the music (ignored by git, made by `npm run audio`) and the two accent tones (checked in) |
 
 Colours come from the Vellum palette in `wwwroot/atelier.css`, fonts from `wwwroot/fonts/`; both are copied into `generated/`
 folders before each rendering and never checked in. A missing colour, a font that does not load, a text that leaves its box or two
@@ -78,6 +88,6 @@ margin notes covering each other stop the rendering.
 
 - **Remotion** has its own license. It is free for individuals and for companies of up to three people, also commercially; larger
   organisations need a company license. Check <https://www.remotion.dev/license> before you use this project.
-- **Audio and films:** the recordings in `public/audio/` (a synthetic voice and generated music) and the rendered films in
-  `wwwroot/media/` are **not** covered by the license of this repository.
+- **Recordings and films:** the narration, the music and the rendered films are not part of this repository, and its license gives
+  no right to them. Use only recordings you have the rights for.
 - The fonts are under the SIL Open Font License (see `wwwroot/fonts/`).

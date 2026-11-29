@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -15,9 +16,10 @@ using Geef.Atelier.Web.Components.UI.Landing;
 namespace Geef.Atelier.Tests.Web.Film;
 
 /// <summary>
-/// The film on the start page is rendered by <c>tools/film</c> and checked in. These tests keep it from drifting away from the
+/// The film on the start page is rendered ahead of time by <c>tools/film</c>. These tests keep it from drifting away from the
 /// application: its fixed sentences, the length the page names, and the files it was made from. They need neither Node nor a
-/// browser. When one is red after an intended change, render the film again (<c>tools/film/README.md</c>).
+/// browser. When one is red after an intended change, render the film again (<c>tools/film/README.md</c>). The recordings and
+/// the films themselves are not part of the repository (see <see cref="FilmMedia"/>).
 /// </summary>
 public sealed class FilmConsistencyTests
 {
@@ -114,22 +116,30 @@ public sealed class FilmConsistencyTests
     }
 
     [Fact]
-    public void The_films_were_rendered_from_the_files_that_are_checked_in()
+    public void The_films_were_rendered_from_the_project_as_it_is_now()
     {
         var rendered = Json("rendered.json");
         var expected = new[] { "content", "lib", "scripts", "src", Path.Combine("public", "audio") }
             .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Film, folder), "*", SearchOption.AllDirectories))
             .Select(path => Path.GetRelativePath(Film, path).Replace(Path.DirectorySeparatorChar, '/'))
             .Where(name => !name.Split('/').Contains("generated"))
+            .Union(FilmMedia.Recordings)
             .Concat(["timeline.json", "package-lock.json"])
             .Order(StringComparer.Ordinal)
             .ToArray();
 
         var inputs = rendered.GetProperty("inputs").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString());
         Assert.Equal(expected, inputs.Keys.Order(StringComparer.Ordinal));
-        Assert.All(inputs, input => Assert.True(Hash(Path.Combine(Film, input.Key)) == input.Value,
-            $"{input.Key} changed after the film was rendered: run \"npm run render\" in tools/film."));
+        Assert.All(inputs.Where(input => !FilmMedia.Recordings.Contains(input.Key)), input => AssertUnchanged(input.Key, input.Value));
         Assert.True(rendered.GetProperty("music").GetBoolean(), "The shipped film has music.");
+    }
+
+    [FilmMediaFact]
+    public void The_films_were_rendered_with_these_recordings()
+    {
+        var inputs = Json("rendered.json").GetProperty("inputs");
+
+        Assert.All(FilmMedia.Recordings, name => AssertUnchanged(name, inputs.GetProperty(name).GetString()));
     }
 
     [Fact]
@@ -150,16 +160,54 @@ public sealed class FilmConsistencyTests
     }
 
     [Fact]
-    public void The_six_files_of_the_start_page_are_those_of_that_rendering()
+    public void The_still_pictures_and_captions_are_those_of_that_rendering()
     {
         var outputs = Json("rendered.json").GetProperty("outputs").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString());
 
         Assert.Equal(Outputs, outputs.Keys.Order(StringComparer.Ordinal));
-        Assert.All(outputs, output => Assert.Equal(output.Value, Hash(Path.Combine(Media, output.Key))));
-        Assert.All(Outputs.Where(name => name.EndsWith(".mp4", StringComparison.Ordinal)),
-            name => Assert.InRange(new FileInfo(Path.Combine(Media, name)).Length, 1, 5_000_000));
+        Assert.All(outputs.Where(output => !FilmMedia.Films.Contains(output.Key)),
+            output => Assert.Equal(output.Value, Hash(Path.Combine(Media, output.Key))));
         Assert.All(Outputs.Where(name => name.EndsWith(".vtt", StringComparison.Ordinal)),
             name => Assert.StartsWith("WEBVTT", File.ReadAllText(Path.Combine(Media, name)), StringComparison.Ordinal));
+    }
+
+    [FilmMediaFact]
+    public void The_two_films_are_those_of_that_rendering()
+    {
+        var outputs = Json("rendered.json").GetProperty("outputs");
+
+        Assert.All(FilmMedia.Films, name =>
+        {
+            Assert.Equal(outputs.GetProperty(name).GetString(), Hash(Path.Combine(Media, name)));
+            Assert.InRange(new FileInfo(Path.Combine(Media, name)).Length, 1, 5_000_000);
+        });
+    }
+
+    [Fact]
+    public void The_recordings_and_films_are_all_there_or_none_is()
+    {
+        var missing = FilmMedia.Paths().Where(path => !File.Exists(path)).ToList();
+
+        Assert.True(missing.Count == 0 || missing.Count == FilmMedia.Paths().Count,
+            "Part of the recordings and films is missing: " + string.Join(", ", missing.Select(path => Path.GetRelativePath(Repo, path))));
+    }
+
+    [Fact]
+    public void The_repository_holds_no_audio_or_video_but_the_two_tones_of_the_film_project()
+    {
+        // An unpacked download has no git folder and nothing that could be committed.
+        var git = Path.Combine(Repo, ".git");
+        if (!Directory.Exists(git) && !File.Exists(git)) return;
+        using var process = Process.Start(new ProcessStartInfo("git", ["-C", Repo, "ls-files", "-z"]) { RedirectStandardOutput = true })!;
+        var tracked = process.StandardOutput.ReadToEnd().Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        process.WaitForExit();
+
+        Assert.Equal(0, process.ExitCode);
+        Assert.NotEmpty(tracked);
+        Assert.Equal(
+            ["tools/film/public/audio/accent-check.mp3", "tools/film/public/audio/accent-mark.mp3"],
+            tracked.Where(name => Regex.IsMatch(name, @"\.(mp3|mp4|m4a|wav|aac|ogg|opus|flac|mov|webm)$", RegexOptions.IgnoreCase))
+                .Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -167,6 +215,9 @@ public sealed class FilmConsistencyTests
     {
         Assert.Empty(Directory.EnumerateFiles(Media, "geef-film*"));
     }
+
+    private static void AssertUnchanged(string name, string? checksum) => Assert.True(Hash(Path.Combine(Film, name)) == checksum,
+        $"{name} changed after the film was rendered: run \"npm run render\" in tools/film.");
 
     private static JsonElement Json(params string[] parts) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine([Film, .. parts]))).RootElement.Clone();

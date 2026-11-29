@@ -1,4 +1,5 @@
 using Geef.Atelier.Tests.Persistence;
+using Geef.Atelier.Tests.Web.Film;
 using Microsoft.Playwright;
 
 namespace Geef.Atelier.Tests.Web.E2E;
@@ -15,7 +16,7 @@ public sealed class LandingFilmFlowTests(PlaywrightFixture pw, PostgresFixture p
     private const string TrackState =
         "() => [...document.querySelectorAll('.lp-film-video track')].map(t => t.getAttribute('src') + '|' + t.srclang + '|' + t.track.mode).join(';')";
 
-    [Theory]
+    [FilmMediaTheory]
     [InlineData(1280, 900)]
     [InlineData(360, 740)]
     public async Task The_film_stands_below_the_hero_and_changes_with_the_language(int width, int height)
@@ -85,7 +86,7 @@ public sealed class LandingFilmFlowTests(PlaywrightFixture pw, PostgresFixture p
         }
     }
 
-    [Theory]
+    [FilmMediaTheory]
     [InlineData("media/atelier-film-en.mp4", "video/mp4")]
     [InlineData("media/atelier-film-de.mp4", "video/mp4")]
     [InlineData("media/atelier-film-en-poster.jpg", "image/jpeg")]

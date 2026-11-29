@@ -4,11 +4,45 @@ using Geef.Atelier.Web.Components.Pages;
 using Geef.Atelier.Web.Components.UI.Landing;
 using Geef.Atelier.Web.Display;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 
 namespace Geef.Atelier.Tests.Web.Components;
 
 public sealed class LandingPageTests : TestContext
 {
+    [Fact]
+    public void LandingFilm_WithoutTheFilms_LeavesTheSectionOut()
+    {
+        Services.AddSingleton(new LandingFilmFiles(Present: false));
+
+        var cut = RenderComponent<LandingFilm>();
+
+        Assert.Empty(cut.FindAll("#film, video, source"));
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void LandingFilmFiles_NeedBothFilms(bool english, bool german, bool present)
+    {
+        var root = Directory.CreateTempSubdirectory("film-files-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "media"));
+            if (english) File.WriteAllText(Path.Combine(root, "media", "atelier-film-en.mp4"), "film");
+            if (german) File.WriteAllText(Path.Combine(root, "media", "atelier-film-de.mp4"), "film");
+            using var files = new PhysicalFileProvider(root);
+
+            Assert.Equal(present, LandingFilmFiles.In(files).Present);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private void SetupAnonymous()
     {
         this.AddTestAuthorization().SetNotAuthorized();
