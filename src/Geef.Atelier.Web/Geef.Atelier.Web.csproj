@@ -17,6 +17,11 @@
     <InternalsVisibleTo Include="Geef.Atelier.Tests" />
   </ItemGroup>
 
+  <!-- The captions of the film: without this mapping MapStaticAssets serves a .vtt file as an unknown binary file. -->
+  <ItemGroup>
+    <StaticWebAssetContentTypeMapping Include="text/vtt" Pattern="*.vtt" Priority="1" Cache="$(StaticWebAssetEndpointDefaultMediaCacheControlHeader)" />
+  </ItemGroup>
+
   <!-- Embed allowlisted docs (README, 01-04, 06-09, the guides 12-15 and the version notes 16-17). 05-decisions-log is intentionally excluded. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\docs\*.md"

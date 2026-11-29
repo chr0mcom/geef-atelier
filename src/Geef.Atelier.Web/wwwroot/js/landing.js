@@ -18,7 +18,23 @@
     if (reduced) { el.classList.add('in'); } else { revealObs.observe(el); }
   });
 
-  // Film — click the poster overlay to start the demo with sound
+  // Captions of the other language. The track element is replaced: changing only its src is not reliably
+  // loaded again. Captions that were switched on stay on.
+  function swapCaptions(video, lang) {
+    var src = video.getAttribute('data-track-' + lang);
+    var old = video.querySelector('track');
+    if (!src || !old) return;
+    var wasShowing = !!(old.track && old.track.mode === 'showing');
+    var next = document.createElement('track');
+    next.kind = 'captions';
+    next.srclang = lang;
+    next.label = video.getAttribute('data-track-label-' + lang) || lang;
+    next.src = src;
+    video.replaceChild(next, old);
+    next.track.mode = wasShowing ? 'showing' : 'disabled';
+  }
+
+  // Film — click the poster overlay to start the film with sound
   var filmStage = document.querySelector('.lp-film-stage');
   if (filmStage) {
     var filmVideo = filmStage.querySelector('.lp-film-video');
@@ -34,7 +50,7 @@
         filmVideo.controls = true;
       });
 
-      // Language toggle — swap source + poster, reset to the poster state.
+      // Language toggle — swap source, poster and captions, reset to the poster state.
       // The buttons live in .lp-film-frame, a sibling wrapper above the stage.
       var filmScope = filmStage.closest('.lp-film-frame') || document;
       var langBtns = filmScope.querySelectorAll('.lp-film-lang');
@@ -50,6 +66,7 @@
           filmVideo.pause();
           if (filmSource) filmSource.setAttribute('src', src);
           if (poster) filmVideo.setAttribute('poster', poster);
+          swapCaptions(filmVideo, lang);
           filmVideo.load();
 
           langBtns.forEach(function (b) {
