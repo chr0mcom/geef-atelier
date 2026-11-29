@@ -1,0 +1,49 @@
+{
+  "lang": "en",
+  "narration": [
+    ["A chatbot starts writing at once.", "What it doesn't know, it fills in itself."],
+    ["Atelier asks first.", "Three quick questions at most, and you can skip every one."],
+    ["Then it writes.", "What only you know stays as a visible gap."],
+    ["Four separate checks read the draft.", "What nothing backs is cut or flagged.", "Then it is revised and checked again.", "You get the best draft, not the last one."],
+    ["Last, an edit removes the stock phrases that give AI text away."],
+    ["You get the text, and the list of what you still need to check.", "Start with one sentence."]
+  ],
+  "captions": {
+    "chatbot": "You never said that.",
+    "ask": "Three questions at most. Skip any.",
+    "draft": "What only you know stays open.",
+    "review": "The best draft wins, not the last.",
+    "edit": "Fewer stock phrases. Same content.",
+    "result": "A finished text, and what you still need to check.",
+    "closing": "Start with one sentence."
+  },
+  "request": "Write an email to my landlord. The heating in my flat has not worked since Monday. I want it repaired this week.",
+  "question": {
+    "text": "Is this the first time the heating has failed?",
+    "answers": ["Yes, the first time", "No, it happened before"],
+    "chosen": 1
+  },
+  "draftLabels": ["Draft 1", "Draft 2"],
+  "gaps": {
+    "landlord": { "label": "[landlord's name]" },
+    "address": { "label": "[address]" },
+    "times": { "label": "[times you are at home]", "chatbot": "on weekdays after 5 pm" },
+    "name": { "label": "[Your name]" }
+  },
+  "email": {
+    "units": [
+      { "id": "subject", "role": "subject", "parts": ["Heating not working since Monday: please repair it this week"] },
+      { "id": "salutation", "role": "salutation", "parts": ["Dear ", { "gap": "landlord" }, ","] },
+      { "id": "hope", "role": "body", "parts": ["I hope this email finds you well."], "removedBy": "styleEdit" },
+      { "id": "heating", "role": "body", "parts": ["The heating in my flat at ", { "gap": "address" }, " has not worked since Monday."] },
+      { "id": "again", "role": "body", "parts": ["This is not the first time it has failed."], "note": "fromAnswer" },
+      { "id": "tuesday", "role": "body", "parts": ["I already reported it by phone on Tuesday."], "removedBy": "review" },
+      { "id": "repair", "role": "body", "parts": ["Please arrange a repair this week."] },
+      { "id": "times", "role": "body", "parts": ["I am at home ", { "gap": "times" }, "."] },
+      { "id": "contact", "role": "body", "parts": ["Please do not hesitate to contact me if you have any questions."], "removedBy": "styleEdit" },
+      { "id": "regards", "role": "closing", "parts": ["Kind regards,"] },
+      { "id": "name", "role": "closing", "parts": [{ "gap": "name" }] }
+    ],
+    "paragraphs": [["salutation"], ["hope", "heating", "again", "tuesday", "repair", "times", "contact"], ["regards", "name"]]
+  }
+}
