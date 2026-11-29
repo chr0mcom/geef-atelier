@@ -4365,5 +4365,5 @@ gemischten Filme dürfen nicht weitergegeben werden. Sie einzuchecken, wie es mi
    da, ist ein Test rot.
 
 **Folgen.** Ein Bau aus einer frischen Kopie hat keinen Film. Wer einen will, braucht eigene Aufnahmen, an denen die nötigen
-Rechte bestehen (`tools/film/README.md`). Wo die Dateien liegen, braucht es eine eigene Sicherung, und ein `git clean -x`
+Rechte bestehen (`tools/film/README.md`). Wo die Dateien liegen, braucht es eine eigene Sicherung, und ein `git clean -fdx`
 löscht sie. D-094 gilt im Übrigen unverändert.

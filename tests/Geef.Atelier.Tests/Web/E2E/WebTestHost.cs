@@ -21,6 +21,7 @@ using Geef.Atelier.Tests.Web.Uploads;
 using Geef.Atelier.Core.Persistence.Sources;
 using Geef.Atelier.Web.Auth;
 using Geef.Atelier.Web.Components;
+using Geef.Atelier.Web.Display;
 using Geef.Atelier.Web.Endpoints;
 using Geef.Atelier.Web.Notifications;
 using Geef.Atelier.Web.Services;
@@ -183,6 +184,9 @@ internal sealed class WebTestHost : IAsyncDisposable
 
         // HttpContextAccessor required by App.razor (theme cookie)
         builder.Services.AddHttpContextAccessor();
+
+        // The start page shows the film section only where the films are served, as the application does.
+        builder.Services.AddLandingFilmFiles();
 
         // Blazor Server
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();

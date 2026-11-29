@@ -89,11 +89,16 @@ public sealed class LandingFilmFlowTests(PlaywrightFixture pw, PostgresFixture p
     [FilmMediaTheory]
     [InlineData("media/atelier-film-en.mp4", "video/mp4")]
     [InlineData("media/atelier-film-de.mp4", "video/mp4")]
+    public Task Each_film_is_served_as_a_film(string path, string contentType) => AssertServedAsync(path, contentType);
+
+    [Theory]
     [InlineData("media/atelier-film-en-poster.jpg", "image/jpeg")]
     [InlineData("media/atelier-film-de-poster.jpg", "image/jpeg")]
     [InlineData("media/atelier-film-en.vtt", "text/vtt")]
     [InlineData("media/atelier-film-de.vtt", "text/vtt")]
-    public async Task Every_file_of_the_film_is_served_as_what_it_is(string path, string contentType)
+    public Task Still_pictures_and_captions_are_served_as_what_they_are(string path, string contentType) => AssertServedAsync(path, contentType);
+
+    private async Task AssertServedAsync(string path, string contentType)
     {
         await using var host = await WebTestHost.StartAsync(pg, authenticated: false);
         using var client = new HttpClient { BaseAddress = new Uri(host.BaseUrl + "/") };

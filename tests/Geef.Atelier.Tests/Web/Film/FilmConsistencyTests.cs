@@ -206,7 +206,7 @@ public sealed class FilmConsistencyTests
         Assert.NotEmpty(tracked);
         Assert.Equal(
             ["tools/film/public/audio/accent-check.mp3", "tools/film/public/audio/accent-mark.mp3"],
-            tracked.Where(name => Regex.IsMatch(name, @"\.(mp3|mp4|m4a|wav|aac|ogg|opus|flac|mov|webm)$", RegexOptions.IgnoreCase))
+            tracked.Where(name => Regex.IsMatch(name, @"\.(mp3|mp4|m4a|wav|aac|ogg|opus|flac|mov|webm|m4v|mkv|avi|wmv|wma|aif|aiff|mpg|mpeg)$", RegexOptions.IgnoreCase))
                 .Order(StringComparer.Ordinal));
     }
 

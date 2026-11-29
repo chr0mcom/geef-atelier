@@ -4198,5 +4198,5 @@ on. Checking them in, as was done with D-094, was wrong.
    test is red.
 
 **Consequences.** A build from a fresh checkout has no film. Whoever wants one needs recordings of their own that they have the
-rights for (`tools/film/README.md`). Where the files are, they need a backup of their own, and `git clean -x` deletes them. D-094
+rights for (`tools/film/README.md`). Where the files are, they need a backup of their own, and `git clean -fdx` deletes them. D-094
 otherwise stands.

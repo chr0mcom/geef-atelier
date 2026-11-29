@@ -72,8 +72,7 @@ builder.Services.Configure<PricingOptions>(builder.Configuration.GetSection("Pri
 builder.Services.Configure<CostTrackingOptions>(builder.Configuration.GetSection("CostTracking"));
 builder.Services.AddSingleton<IPricingCatalog, PricingCatalog>();
 builder.Services.AddSingleton<DocsService>();
-builder.Services.AddSingleton(services =>
-    Geef.Atelier.Web.Display.LandingFilmFiles.In(services.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider));
+Geef.Atelier.Web.Display.LandingFilmFilesRegistration.AddLandingFilmFiles(builder.Services);
 
 builder.Services.Configure<OrchestratorOptions>(builder.Configuration.GetSection("Orchestrator"));
 builder.Services.Configure<ConvergenceOptions>(builder.Configuration.GetSection("Convergence"));

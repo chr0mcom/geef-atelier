@@ -11,8 +11,9 @@ the project, the two accent tones it makes itself, the still pictures and the ca
 
 - **A plain checkout** builds and runs. Its start page leaves the film section out, and the tests that need the missing files are
   reported as skipped. To have a film, supply your own recordings and run the three commands below.
-- **A folder that has the files** keeps them as ignored files. `git clean -x` deletes them, and a web image contains the film only
-  when it is built from such a folder. Keep a copy elsewhere.
+- **A folder that has the files** keeps them as ignored files. `git clean -fdx` deletes them, and a web image contains the film
+  only when it is built from such a folder. Keep a copy elsewhere. The tests of the application expect all of them, the music
+  included; with only some of them there, a test is red.
 
 ## Requirements
 

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
 
 namespace Geef.Atelier.Web.Display;
@@ -13,4 +14,17 @@ public sealed record LandingFilmFiles(bool Present)
     /// <param name="webRoot">The files the application serves.</param>
     public static LandingFilmFiles In(IFileProvider webRoot) =>
         new(webRoot.GetFileInfo("media/atelier-film-en.mp4").Exists && webRoot.GetFileInfo("media/atelier-film-de.mp4").Exists);
+}
+
+/// <summary>Registers <see cref="LandingFilmFiles"/>.</summary>
+public static class LandingFilmFilesRegistration
+{
+    /// <summary>Looks once for the films among the files this application serves.</summary>
+    /// <param name="services">The services of the application.</param>
+    public static IServiceCollection AddLandingFilmFiles(this IServiceCollection services)
+    {
+        services.TryAddSingleton(provider =>
+            LandingFilmFiles.In(provider.GetRequiredService<IWebHostEnvironment>().WebRootFileProvider));
+        return services;
+    }
 }

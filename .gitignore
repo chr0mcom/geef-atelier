@@ -64,6 +64,15 @@ geef_test_runner.sh
 *.flac
 *.mov
 *.webm
+*.m4v
+*.mkv
+*.avi
+*.wmv
+*.wma
+*.aif
+*.aiff
+*.mpg
+*.mpeg
 !tools/film/public/audio/accent-check.mp3
 !tools/film/public/audio/accent-mark.mp3
 
