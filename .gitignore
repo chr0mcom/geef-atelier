@@ -51,3 +51,9 @@ geef_test_runner.sh
 # Git worktrees
 .worktrees/
 .claude/worktrees/
+
+# Film project (tools/film): dependencies, work files and what is generated from the application before rendering
+tools/film/node_modules/
+tools/film/out/
+tools/film/src/generated/
+tools/film/public/generated/

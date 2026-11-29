@@ -31,3 +31,6 @@ docker-compose*.yml*
 **/docker-compose.override.yml
 **/*.bak
 **/*.bak-*
+# The film is rendered ahead of time; nothing of its project belongs into an image
+tools/film
+docs/prompts

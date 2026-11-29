@@ -1,0 +1,3 @@
+# rendered.json holds checksums of these files, so their bytes must be the same in every checkout
+* text=auto eol=lf
+*.mp3 binary

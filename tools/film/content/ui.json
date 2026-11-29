@@ -1,0 +1,18 @@
+{
+  "madeUp": "Made-up example",
+  "card": { "title": "Atelier asks first", "skip": "Skip", "skipHint": "You can skip every question." },
+  "notes": { "fillIn": "Fill in", "fromAnswer": "From your answer", "mayNotBeBacked": "May not be backed: you did not say this" },
+  "checks": {
+    "automatic": "Automatic checks",
+    "fact": "Fact check",
+    "requirements": "Your rules and the purpose",
+    "reader": "A critical first reader"
+  },
+  "report": {
+    "heading": "What was checked",
+    "review": "The text was checked by 4 independent checks; it was revised once and checked again.",
+    "facts": "Facts in the text were compared with your request and your answers. Nothing was found that they do not back."
+  },
+  "result": { "openPoints": "Open points", "exports": ["Word", "PDF", "Markdown"] },
+  "endCard": { "wordmark": { "name": "geef", "dot": ".", "product": "atelier" }, "address": "geef.stefan-bechtel.de" }
+}

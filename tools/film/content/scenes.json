@@ -1,0 +1,69 @@
+{
+  "fps": 30,
+  "maxSeconds": 60,
+  "voiceOffsetSeconds": 0.3,
+  "voicePaddingSeconds": 0.8,
+  "minVoiceTailSeconds": 0.4,
+  "scenes": [
+    {
+      "id": "chatbot",
+      "minSeconds": 8,
+      "cues": {
+        "typeStart": { "at": 0.03 }, "typeEnd": { "at": 0.32 }, "bubble": { "at": 0.37 },
+        "markRed": { "at": 0.45 }, "caption": { "at": 0.45 }
+      },
+      "sounds": [{ "cue": "markRed", "sound": "mark" }]
+    },
+    {
+      "id": "ask",
+      "minSeconds": 7,
+      "cues": {
+        "caption": { "at": 0.05 }, "bubbleOut": { "at": 0.0 }, "card": { "at": 0.07 }, "pointer": { "at": 0.34 },
+        "answer": { "at": 0.52 }, "secondQuestion": { "at": 0.62 }, "skip": { "at": 0.80 }
+      },
+      "sounds": []
+    },
+    {
+      "id": "draft",
+      "minSeconds": 8,
+      "cues": {
+        "caption": { "at": 0.05 }, "sheet": { "at": 0.0 }, "rowsStart": { "at": 0.08 }, "rowsEnd": { "at": 0.62 }
+      },
+      "sounds": []
+    },
+    {
+      "id": "review",
+      "minSeconds": 14,
+      "cues": {
+        "caption": { "at": 0.04 }, "shift": { "at": 0.0 },
+        "mark1": { "at": 0.07 }, "mark2": { "at": 0.12 }, "mark3": { "at": 0.17 }, "mark4": { "at": 0.22 },
+        "flag": { "at": 0.28 }, "nextDraft": { "at": 0.45 }, "strike": { "at": 0.50 },
+        "again1": { "at": 0.55 }, "again2": { "at": 0.58 }, "again3": { "at": 0.61 }, "again4": { "at": 0.64 },
+        "tick1": { "at": 0.69 }, "tick2": { "at": 0.72 }, "tick3": { "at": 0.75 }, "tick4": { "at": 0.78 }
+      },
+      "sounds": [
+        { "cue": "flag", "sound": "mark" },
+        { "cue": "tick1", "sound": "check" }, { "cue": "tick2", "sound": "check" },
+        { "cue": "tick3", "sound": "check" }, { "cue": "tick4", "sound": "check" }
+      ]
+    },
+    {
+      "id": "edit",
+      "minSeconds": 7,
+      "cues": {
+        "caption": { "at": 0.04 }, "closeUp": { "at": 0.0 }, "strike": { "at": 0.30 }, "fade": { "at": 0.52 },
+        "collapse": { "at": 0.60 }, "counterStart": { "at": 0.60 }, "counterEnd": { "at": 0.78 }
+      },
+      "sounds": []
+    },
+    {
+      "id": "result",
+      "minSeconds": 8,
+      "cues": {
+        "caption": { "at": 0.04 }, "layout": { "at": 0.0 }, "report": { "at": 0.08 }, "facts": { "at": 0.15 },
+        "openPoints": { "at": 0.25 }, "exports": { "at": 0.36 }, "poster": { "at": 0.52 }, "endCard": { "fromEnd": 3 }
+      },
+      "sounds": []
+    }
+  ]
+}

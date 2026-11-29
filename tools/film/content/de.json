@@ -1,0 +1,49 @@
+{
+  "lang": "de",
+  "narration": [
+    ["Ein Chatbot schreibt sofort los.", "Was er nicht weiß, füllt er selbst auf."],
+    ["Atelier fragt erst nach.", "Höchstens drei Fragen, jede zum Anklicken, jede überspringbar."],
+    ["Dann schreibt es.", "Was nur du weißt, bleibt als sichtbare Lücke stehen."],
+    ["Vier getrennte Prüfungen lesen den Entwurf.", "Was nichts belegt, wird gestrichen oder markiert.", "Dann wird überarbeitet und erneut geprüft.", "Du bekommst den besten Entwurf, nicht den letzten."],
+    ["Zum Schluss streicht ein Lektorat die Floskeln, an denen man KI-Texte erkennt."],
+    ["Du bekommst den Text und die Liste dessen, was du noch prüfen musst.", "Fang mit einem Satz an."]
+  ],
+  "captions": {
+    "chatbot": "Das hast du nie gesagt.",
+    "ask": "Höchstens drei Fragen. Jede überspringbar.",
+    "draft": "Was nur du weißt, bleibt offen.",
+    "review": "Der beste Entwurf gewinnt, nicht der letzte.",
+    "edit": "Weniger Floskeln. Gleicher Inhalt.",
+    "result": "Ein fertiger Text, und was du noch prüfen musst.",
+    "closing": "Fang mit einem Satz an."
+  },
+  "request": "Schreib meinem Vermieter eine E-Mail. Die Heizung in meiner Wohnung geht seit Montag nicht. Ich will, dass sie diese Woche repariert wird.",
+  "question": {
+    "text": "Ist die Heizung zum ersten Mal ausgefallen?",
+    "answers": ["Ja, zum ersten Mal", "Nein, das gab es schon"],
+    "chosen": 1
+  },
+  "draftLabels": ["Entwurf 1", "Entwurf 2"],
+  "gaps": {
+    "landlord": { "label": "[Name des Vermieters]" },
+    "address": { "label": "[Adresse]" },
+    "times": { "label": "[Zeiten, zu denen du zu Hause bist]", "chatbot": "werktags ab 17 Uhr" },
+    "name": { "label": "[Dein Name]" }
+  },
+  "email": {
+    "units": [
+      { "id": "subject", "role": "subject", "parts": ["Heizung seit Montag ausgefallen: bitte diese Woche reparieren"] },
+      { "id": "salutation", "role": "salutation", "parts": ["Guten Tag ", { "gap": "landlord" }, ","] },
+      { "id": "hope", "role": "body", "parts": ["ich hoffe, es geht Ihnen gut."], "removedBy": "styleEdit" },
+      { "id": "heating", "role": "body", "parts": ["Die Heizung in meiner Wohnung in ", { "gap": "address" }, " geht seit Montag nicht."] },
+      { "id": "again", "role": "body", "parts": ["Es ist nicht der erste Ausfall."], "note": "fromAnswer" },
+      { "id": "tuesday", "role": "body", "parts": ["Am Dienstag habe ich es schon telefonisch gemeldet."], "removedBy": "review" },
+      { "id": "repair", "role": "body", "parts": ["Bitte veranlassen Sie die Reparatur noch diese Woche."] },
+      { "id": "times", "role": "body", "parts": ["Ich bin ", { "gap": "times" }, " zu Hause."] },
+      { "id": "contact", "role": "body", "parts": ["Für Rückfragen stehe ich Ihnen jederzeit gerne zur Verfügung."], "removedBy": "styleEdit" },
+      { "id": "regards", "role": "closing", "parts": ["Mit freundlichen Grüßen"] },
+      { "id": "name", "role": "closing", "parts": [{ "gap": "name" }] }
+    ],
+    "paragraphs": [["salutation"], ["hope", "heating", "again", "tuesday", "repair", "times", "contact"], ["regards", "name"]]
+  }
+}
