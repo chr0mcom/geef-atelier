@@ -1,12 +1,9 @@
 <section class="lp-section lp-film lp-reveal" id="film">
     <div class="lp-container">
         <div class="lp-film-head">
-            <p class="lp-eyebrow centered">The film · 60 seconds</p>
+            <p class="lp-eyebrow centered">The film · @LengthSeconds seconds</p>
             <h2 class="lp-h2">Atelier <em>in motion</em>.</h2>
-            <p class="lp-lede">
-                A one-minute film about Atelier. It was made for an earlier version,
-                so some steps work differently today.
-            </p>
+            <p class="lp-lede">One request, from the first sentence to the finished email. The example is made up.</p>
         </div>
 
         <div class="lp-film-frame">
@@ -14,7 +11,7 @@
                 <span>Folio II</span>
                 <span><b>The film</b></span>
             </div>
-            <div class="lp-film-colophon-r">Reel · 00:60</div>
+            <div class="lp-film-colophon-r">Reel · @TimeSpan.FromSeconds(LengthSeconds).ToString(@"mm\:ss")</div>
 
             <div class="lp-film-langs" role="group" aria-label="Film language" data-testid="film-langs">
                 <button type="button" class="lp-film-lang is-active" data-lang="en"
@@ -25,10 +22,13 @@
 
             <div class="lp-film-stage" data-testid="film-stage">
                 <video class="lp-film-video" playsinline preload="none"
-                       poster="media/geef-film-en-poster.jpg" data-testid="film-video"
-                       data-src-en="media/geef-film-en.mp4" data-poster-en="media/geef-film-en-poster.jpg"
-                       data-src-de="media/geef-film-de.mp4" data-poster-de="media/geef-film-de-poster.jpg">
-                    <source src="media/geef-film-en.mp4" type="video/mp4" />
+                       poster="media/atelier-film-en-poster.jpg" data-testid="film-video"
+                       data-src-en="media/atelier-film-en.mp4" data-poster-en="media/atelier-film-en-poster.jpg"
+                       data-track-en="media/atelier-film-en.vtt" data-track-label-en="English"
+                       data-src-de="media/atelier-film-de.mp4" data-poster-de="media/atelier-film-de-poster.jpg"
+                       data-track-de="media/atelier-film-de.vtt" data-track-label-de="Deutsch">
+                    <source src="media/atelier-film-en.mp4" type="video/mp4" />
+                    <track kind="captions" src="media/atelier-film-en.vtt" srclang="en" label="English" />
                     Your browser does not support embedded video.
                 </video>
                 <button type="button" class="lp-film-play" data-testid="film-play"
@@ -38,9 +38,17 @@
                             <path d="M8 5v14l11-7z" fill="currentColor" />
                         </svg>
                     </span>
-                    <span class="lp-film-play-label">Watch the film · 60s</span>
+                    <span class="lp-film-play-label">Watch the film · @(LengthSeconds)s</span>
                 </button>
             </div>
         </div>
     </div>
 </section>
+
+@code {
+    /// <summary>
+    /// The length of the film in whole seconds, as every line of this section names it. A test compares it with
+    /// <c>tools/film/timeline.json</c>.
+    /// </summary>
+    public const int LengthSeconds = 53;
+}
