@@ -2,7 +2,7 @@
 
 *[Deutsch](05-decisions-log_de.md) · **English***
 
-*Last updated: 2026-11-28 (D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
+*Last updated: 2026-11-29 (D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
 
 Chronological log of all decisions from the brainstorming.
 
@@ -4130,3 +4130,50 @@ assumes that the writer leaves untouched passages word for word. The proof a rev
 different places; sentence ends are recognised by rule, so after a longer abbreviation before a name a wrongly joined proof can
 still be taken. This only affects points the reviewer itself reported as met. The style edit needs OpenRouter; without credit or a key, every
 text is delivered without it and says so. Very long texts that are edited in pieces have been tested less than short ones.
+
+---
+
+## D-094 — A new film for the start page, made from code (2026-11-29)
+
+**Status:** built, tested and released with this entry.
+
+**Why.** The film on the start page explained the teams of version 1 and said so itself ("made for an earlier version"). It now shows
+in about 52 seconds what version 2.1 does with one sentence, using the made-up example of the page: a chatbot writes at once and
+fills in what it was never told; Atelier asks first, leaves visible gaps, runs the four checks, revises, edits the style and says
+what is still open.
+
+**Decision.**
+
+1. **Made from code** with Remotion (version pinned) in its own Node project, `tools/film/`. Remotion is free for individuals and
+   companies of up to three people; check its license before using the project in a larger organisation. Node, Remotion and the
+   browser that renders never go into the web image; the start page serves finished files only.
+2. **Design from the application:** colours of the Vellum palette, the three font families and the font files are read from
+   `atelier.css` and `wwwroot/fonts/` before each rendering; there is no checked-in copy. A colour missing in Vellum, a font that does
+   not load, text that leaves its box and margin notes that cover each other stop the rendering.
+3. **Words, cues and times are data.** Every text lies in `content/`, the interface lines once for both languages. A scene is as long
+   as the larger of its minimum and the longer voice take plus 0.8 s (whole frames); at most 60 s, otherwise the build names the
+   scenes that are too long. The voice is never sped up. The word counter counts the shown email.
+4. **Sound** from supplied recordings (a synthetic voice and generated music); the project creates no speech and calls no service. The
+   picture is rendered silent; ffmpeg mixes voice, music about 26 dB below it and two generated accents, and brings the film to
+   -16 LUFS with linear normalisation. All tags of the sources are removed.
+5. **Cutting the voice takes.** The rule is: cut at the five longest pauses, each at least 0.9 s, the sixth at least 0.3 s shorter,
+   otherwise stop. The supplied takes did not meet it (their pauses between scenes are about 0.4 to 0.6 s), so the cut points were
+   proposed, listened to by the person who ordered the film, and confirmed. This **departs from the rule** and is limited to exactly
+   these two files: `content/cuts.json` holds the confirmed pauses together with the checksum of each take; any other recording must
+   meet the rule or come as six single takes per language. The check of the speaking rate that follows every cut is only a rough
+   guard: it catches a badly wrong cut, not every wrong one.
+6. **Drift guards:** a test compares the film's box and the four check names with `OrderCheckLines` and `SystemCrew`, another the
+   length the page names with `timeline.json`. `rendered.json` records the checksums of everything the shipped files were made from
+   (texts, code, audio, timeline, lock file, font files, brand mark) and of the files themselves; a change without a new rendering
+   turns a test red. Colours are the exception: after changing the palette, render again by hand. These guards catch mistakes; they
+   are not built against someone who tampers with the files on purpose.
+7. **Start page:** the film stands directly below the hero, starts only on a click, and switches film, still picture and captions
+   with the language.
+
+**Known limits.** The film shows steps; it claims no measured quality and gives no comparison in numbers (the acceptance measurement
+of D-093 is still open). It does not follow the feature switches: it assumes questions, review rounds, the fact check and the final
+style edit are on. The example directly below it shows the same email in another state: there the added sentence is still in the
+text and flagged, while the film shows a run in which a revision took it out; the example was deliberately left unchanged. After
+the opening phrase is struck, the German email goes on with a capital "Die" after the comma of the greeting, as the script has it.
+The second question in scene 2 is drawn as bars, because the script gives no wording for it. The audio files and the rendered films
+are not covered by the license of this repository (see `tools/film/README.md`).

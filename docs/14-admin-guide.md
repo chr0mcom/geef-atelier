@@ -2,7 +2,7 @@
 
 *[Deutsch](14-admin-guide_de.md) · **English***
 
-*Last updated: 2026-11-28 (review rounds and the final style edit with their switches, the OpenRouter requirement, D-093; before that 2026-11-27: "Extra careful" removed with its switch, second addendum to D-087; D-091: stage 8d, workshop editors, older review loop and older MCP tools removed with their switches; before that `Orders:TellOnce = On`, addendum to D-083; `Research:Mode = On`, addendum to D-074)*
+*Last updated: 2026-11-29 (the film on the start page and the switches it assumes, D-094; before that 2026-11-28: review rounds and the final style edit with their switches, the OpenRouter requirement, D-093; before that 2026-11-27: "Extra careful" removed with its switch, second addendum to D-087; D-091: stage 8d, workshop editors, older review loop and older MCP tools removed with their switches; before that `Orders:TellOnce = On`, addendum to D-083; `Research:Mode = On`, addendum to D-074)*
 
 This guide is for administrators: people who add accounts, decide which features are on and look after the providers. How
 to install and host Atelier is in the [developer and host guide](15-developer-guide.md) and the [README](../README.md); every
@@ -45,6 +45,10 @@ switch one on.
 | Skill "how to use Atelier" for AI assistants | `Mcp:Skills` (`Off`, `On`) | `Off` | `On` (D-088, checked on the real client with Claude Code) | – |
 | Questions as a form in the AI assistant | `Mcp:Elicitation` (`Off`, `On`) | `Off` | `On` (D-088, checked on the real client with Claude Code) | – |
 | Offer to save missing details under About me (“Tell Atelier once”) | `Orders:TellOnce` (`Off`, `On`, `WithoutPromise`) | `WithoutPromise` | `On` (addendum to D-083, acceptance passed) | – |
+
+**The film on the start page does not follow these switches** (D-094). It shows questions before the start, the four checks with a
+revision, the fact check and the final style edit. If you switch one of them off for everyone, the film promises more than your
+installation does.
 
 What the values mean:
 
