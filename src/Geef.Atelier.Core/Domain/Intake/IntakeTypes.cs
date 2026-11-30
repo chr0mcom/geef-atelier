@@ -1,10 +1,7 @@
 namespace Geef.Atelier.Core.Domain.Intake;
 
 /// <summary>Whether orders are clarified before their first run (<c>Orders:IntakeMode</c>).</summary>
-public enum IntakeMode { Off = 0, Shadow = 1, On = 2 }
-
-/// <summary>How the briefing of a clarified order is built (<c>Intake:BriefMode</c>).</summary>
-public enum BriefMode { AppendAnswers = 0, PreparedBrief = 1 }
+public enum IntakeMode { Off = 0, On = 1 }
 
 /// <summary>Topic of a gap in the request; at most one question per topic. Values are only ever appended.</summary>
 public enum GapTopic { Length = 0, Audience = 1, Purpose = 2, Tone = 3, Formality = 4, Language = 5, Sender = 6, Signature = 7, Facts = 8, Format = 9, Date = 10, Scope = 11, Other = 12 }
@@ -120,7 +117,7 @@ public enum GateDecision
 public sealed record GateTrace(int GapIndex, GapTopic Topic, GateDecision Decision);
 
 /// <summary>
-/// Everything the intake step decided; stored as <c>Orders.ClarifyJson</c> and <c>OrderIntakeShadows.RecordJson</c>.
+/// Everything the intake step decided; stored as <c>Orders.ClarifyJson</c>.
 /// <see cref="HeldBack"/> are the questions about a possible decision of the person that the gate did not ask
 /// (<see cref="QuestionGateResult.HeldBack"/>); <c>null</c> when there are none and for records written before they existed.
 /// <see cref="ResearchWithheld"/> counts the research topics left out of <see cref="ResearchTopics"/> because they hold a word of the
@@ -143,7 +140,6 @@ public sealed record IntakeRecord(
     IReadOnlyList<MemoryAnswer> FromMemory,
     IReadOnlyList<string> ResearchTopics,
     Guid? RevisionSourceId,
-    BriefMode BriefMode,
     IReadOnlyList<string>? HeldBack = null,
     int? ResearchWithheld = null,
     bool? ResearchAllowed = null)
@@ -155,7 +151,7 @@ public sealed record IntakeRecord(
     public const string NotCheckedAssumption = "The request was not checked for missing details; the writer works from it as written.";
 
     /// <summary>Record of a failed or skipped intake: no questions, one assumption "not checked".</summary>
-    public static IntakeRecord Fallback(IntakeRecordStatus status, string? errorCode, int durationMs, string? model, BriefMode briefMode) =>
+    public static IntakeRecord Fallback(IntakeRecordStatus status, string? errorCode, int durationMs, string? model) =>
         new(
             CurrentSchemaVersion,
             status,
@@ -168,6 +164,5 @@ public sealed record IntakeRecord(
             [new IntakeAssumption("a1", GapTopic.Other, NotCheckedAssumption, AssumptionConfidence.Unsure)],
             [],
             [],
-            null,
-            briefMode);
+            null);
 }

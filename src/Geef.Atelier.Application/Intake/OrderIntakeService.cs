@@ -6,7 +6,6 @@ using Geef.Atelier.Core.Domain.Profiles;
 using Geef.Atelier.Core.Domain.Research;
 using Geef.Atelier.Core.Domain.Warnings;
 using Geef.Atelier.Core.Notifications;
-using Geef.Atelier.Core.Persistence.Intake;
 using Geef.Atelier.Core.Persistence.Orders;
 using Geef.Atelier.Core.Persistence.Sources;
 using Microsoft.Extensions.Logging;
@@ -23,7 +22,6 @@ namespace Geef.Atelier.Application.Intake;
 internal sealed class OrderIntakeService(
     IOrderRepository orders,
     ISourceRepository sources,
-    IIntakeShadowRepository shadows,
     IMemoryResolution memory,
     IClarifier clarifier,
     IOrderRunStarter starter,
@@ -78,33 +76,6 @@ internal sealed class OrderIntakeService(
         return Lost(orderId, saved, IntakeProcessResult.AskedQuestions);
     }
 
-    public async Task<IntakeProcessResult> ProcessShadowAsync(Guid orderId, CancellationToken ct)
-    {
-        var settings = options.Value;
-        var now = time.GetUtcNow();
-        var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
-        if (await shadows.CountCompletedSinceAsync(dayStart, ct) >= settings.ShadowDailyCap)
-        {
-            await shadows.CompleteAsync(orderId, IntakeShadowStatuses.SkippedCap, null, null, null, now, ct);
-            return IntakeProcessResult.ShadowSkipped;
-        }
-
-        var order = await orders.GetAsync(orderId, ct);
-        if (order is null)
-            return IntakeProcessResult.NotFound;
-
-        var analysis = await AnalyseAsync(order, ct);
-        var status = analysis.Record.Status switch
-        {
-            IntakeRecordStatus.Ok => IntakeShadowStatuses.Done,
-            IntakeRecordStatus.TimedOut => IntakeShadowStatuses.TimedOut,
-            _ => IntakeShadowStatuses.Failed,
-        };
-        await shadows.CompleteAsync(orderId, status, analysis.Record.DurationMs, analysis.Ok ? analysis.QuestionCount : null,
-            IntakeRecordJson.Serialize(analysis.Record), time.GetUtcNow(), ct);
-        return IntakeProcessResult.ShadowRecorded;
-    }
-
     public async Task<int> StartStuckAsync(DateTimeOffset now, CancellationToken ct)
     {
         var settings = options.Value;
@@ -116,7 +87,7 @@ internal sealed class OrderIntakeService(
             if (order is not { State: OrderState.Analyzing })
                 return false;
             var code = order.IntakeAttempts >= settings.MaxAttempts ? AttemptsExhaustedCode : QueueTimeoutCode;
-            var record = IntakeRecord.Fallback(IntakeRecordStatus.QueueTimeout, code, 0, null, settings.BriefMode);
+            var record = IntakeRecord.Fallback(IntakeRecordStatus.QueueTimeout, code, 0, null);
             if (await starter.TryStartAsync(new RunStartRequest(order, OrderState.Analyzing, record, [], IntakeOutcome.Failed, true), ct) is null)
                 return false;
             logger.LogWarning("Intake of order {OrderId} did not finish ({Code}); it started with the request as written.", id, code);
@@ -179,14 +150,14 @@ internal sealed class OrderIntakeService(
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             logger.LogError("Intake of order {OrderId}: files or profile could not be loaded: {Error}", order.Id, ex.ToRedactedLogText());
-            return new Analysis(IntakeRecord.Fallback(IntakeRecordStatus.Failed, PrepareFailedCode, 0, null, settings.BriefMode), 0, false);
+            return new Analysis(IntakeRecord.Fallback(IntakeRecordStatus.Failed, PrepareFailedCode, 0, null), 0, false);
         }
 
         var call = await CallAsync(request, settings, ct);
         if (call.Status != IntakeRecordStatus.Ok || call.Output is not { } output)
         {
             var status = call.Status == IntakeRecordStatus.Ok ? IntakeRecordStatus.Invalid : call.Status;
-            return new Analysis(IntakeRecord.Fallback(status, call.ErrorCode, call.DurationMs, call.Model, settings.BriefMode), 0, false);
+            return new Analysis(IntakeRecord.Fallback(status, call.ErrorCode, call.DurationMs, call.Model), 0, false);
         }
 
         var analysis = IntakeAnalysis.Analyse(order.RequestText, request.Candidates(), output, memory.Resolve(facts, output.TextType), settings.MaxQuestions);
@@ -206,7 +177,6 @@ internal sealed class OrderIntakeService(
             gate.FromMemory,
             topics.Topics,
             revision?.SourceId,
-            settings.BriefMode,
             gate.HeldBack,
             topics.Withheld > 0 ? topics.Withheld : null,
             ResearchAllowed(order) ? true : null);

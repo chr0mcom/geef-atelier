@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](13-ai-assistant-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-28 (Prüfrunden und Abschluss-Lektorat: `review` im Ergebnis, Wartezeiten, D-093; davor 2026-11-27: `extraCareful` entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Werkzeuge entfernt, fünf Stummel für eine Version; davor Websuche für alle eingeschaltet, Zusatz zu D-074; `profile` speichert vier About-me-Angaben, D-083)*
+*Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28: Prüfrunden und Abschluss-Lektorat: `review` im Ergebnis, Wartezeiten, D-093; davor 2026-11-27: `extraCareful` entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Werkzeuge entfernt, fünf Stummel für eine Version; davor Websuche für alle eingeschaltet, Zusatz zu D-074; `profile` speichert vier About-me-Angaben, D-083)*
 
 Dieser Leitfaden ist für alle, die Atelier aus einem KI-Assistenten wie Claude Code nutzen wollen. Assistenten verbinden sich über **MCP** (Model Context Protocol), einen verbreiteten Weg, auf dem Assistenten
 fremde Werkzeuge benutzen. Den technischen Vertrag jedes Werkzeugs beschreiben [04-mcp-integration_de.md](04-mcp-integration_de.md)

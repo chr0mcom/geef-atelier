@@ -2,7 +2,7 @@
 
 *[Deutsch](13-ai-assistant-guide_de.md) · **English***
 
-*Last updated: 2026-11-28 (review rounds and the final style edit: `review` in the result, waiting times, D-093; before that 2026-11-27: `extraCareful` removed, second addendum to D-087; D-091: stage 8d, older tools removed, five stubs for one version; before that web search switched on for everyone, addendum to D-074; `profile` saves four About me details, D-083)*
+*Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-28: review rounds and the final style edit: `review` in the result, waiting times, D-093; before that 2026-11-27: `extraCareful` removed, second addendum to D-087; D-091: stage 8d, older tools removed, five stubs for one version; before that web search switched on for everyone, addendum to D-074; `profile` saves four About me details, D-083)*
 
 This guide is for people who want to use Atelier from an AI assistant such as Claude Code.
 Assistants connect through **MCP** (Model Context Protocol), a common way for assistants to use outside tools. The technical

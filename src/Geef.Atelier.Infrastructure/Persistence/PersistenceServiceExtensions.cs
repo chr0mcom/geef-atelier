@@ -1,7 +1,6 @@
 using Geef.Atelier.Application.SiteSettings;
 using Geef.Atelier.Core.Persistence;
 using Geef.Atelier.Core.Persistence.OAuth;
-using Geef.Atelier.Core.Persistence.Intake;
 using Geef.Atelier.Core.Persistence.Orders;
 using Geef.Atelier.Core.Persistence.Profiles;
 using Geef.Atelier.Core.Persistence.Sources;
@@ -9,7 +8,6 @@ using Geef.Atelier.Core.Persistence.Providers;
 using Geef.Atelier.Core.Domain.Warnings;
 using Geef.Atelier.Infrastructure.SiteSettings;
 using Geef.Atelier.Infrastructure.Persistence.OAuth;
-using Geef.Atelier.Infrastructure.Persistence.Intake;
 using Geef.Atelier.Infrastructure.Persistence.Orders;
 using Geef.Atelier.Infrastructure.Persistence.Profiles;
 using Geef.Atelier.Infrastructure.Persistence.Sources;
@@ -41,7 +39,6 @@ public static class PersistenceServiceExtensions
         services.AddSingleton<IRunWarningSink, RunWarningSink>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
-        services.AddScoped<IIntakeShadowRepository, IntakeShadowRepository>();
         services.AddScoped<SourceRepository>();
         services.AddScoped<ISourceRepository>(sp => sp.GetRequiredService<SourceRepository>());
         services.AddScoped<ISourceRetentionStore>(sp => sp.GetRequiredService<SourceRepository>());

@@ -2,7 +2,7 @@
 
 *[Deutsch](08-crew-system_de.md) · **English***
 
-Last updated: 2026-11-28 (D-093: the setup `reviewed` with advisors, review rounds and the final style edit; two setups; before that 2026-11-27: second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, rewritten to what exists now: the setup in code, crew snapshot, model matrix, reviewers of the direct path, the removed parts are listed at the end; before that 2026-11-26 note on where the crew system fits, D-076: files through the upload ticket; 2026-11-25, D-075 part B: change run, D-074: research in the grounding step; 2026-11-24, D-067: strict snapshot reading; older notes are in the git history)
+Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-28: D-093: the setup `reviewed` with advisors, review rounds and the final style edit; two setups; before that 2026-11-27: second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, rewritten to what exists now: the setup in code, crew snapshot, model matrix, reviewers of the direct path, the removed parts are listed at the end; before that 2026-11-26 note on where the crew system fits, D-076: files through the upload ticket; 2026-11-25, D-075 part B: change run, D-074: research in the grounding step; 2026-11-24, D-067: strict snapshot reading; older notes are in the git history)
 
 ## Overview
 

@@ -2,7 +2,7 @@
 
 *[Deutsch](16-version-2_de.md) · **English***
 
-*Last updated: 2026-11-28*
+*Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-28)*
 
 **Version 2.0.0 is a major update.** The configurable crews are gone. Instead of putting together who writes and who reviews,
 you say what you need, answer at most three questions and get a text with a report. Almost every page, most MCP tools and the

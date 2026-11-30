@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](14-admin-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-29 (der Film auf der Startseite und die Schalter, die er voraussetzt, D-094; davor 2026-11-28: Prüfrunden und Abschluss-Lektorat samt Schaltern, OpenRouter als Voraussetzung, D-093; davor 2026-11-27: „Extra careful“ samt Schalter entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, Werkstatt-Editoren, ältere Prüfschleife und ältere MCP-Werkzeuge samt Schaltern entfernt; davor `Orders:TellOnce = On`, Zusatz zu D-083; `Research:Mode = On`, Zusatz zu D-074)*
+*Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-29: der Film auf der Startseite und die Schalter, die er voraussetzt, D-094; davor 2026-11-28: Prüfrunden und Abschluss-Lektorat samt Schaltern, OpenRouter als Voraussetzung, D-093; davor 2026-11-27: „Extra careful“ samt Schalter entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, Werkstatt-Editoren, ältere Prüfschleife und ältere MCP-Werkzeuge samt Schaltern entfernt; davor `Orders:TellOnce = On`, Zusatz zu D-083; `Research:Mode = On`, Zusatz zu D-074)*
 
 Dieser Leitfaden ist für die Administration: Menschen, die Konten anlegen, entscheiden, welche Funktionen an sind, und sich um die
 Anbieter kümmern. Installation und Betrieb beschreiben der [Leitfaden für Entwicklung und Betrieb](15-developer-guide_de.md)
@@ -37,7 +37,7 @@ geändert werden.
 |---|---|---|---|---|
 | Mehrere Prüfungen, Überarbeiten und erneutes Prüfen, mit Beratern (D-093) | `Review:Mode` (`Off`, `On`) | `On` | `On` (D-093) | `Review:ModeOverrides:<user>` |
 | Abschluss-Lektorat jedes Textes mit Prüfrunden (D-093) | `StylePass:Mode` (`Off`, `On`) | `On` | `On` (D-093) | – |
-| Fragen vor dem Start | `Orders:IntakeMode` (`Off`, `Shadow`, `On`) | `Shadow` | `On` (D-072) | – |
+| Fragen vor dem Start | `Orders:IntakeMode` (`Off`, `On`) | `On` | `On` (D-072, D-096) | – |
 | Fertigen Text ändern | `Orders:Revise` (`Off`, `On`) | `Off` | `On` (D-078) | `Orders:ReviseOverrides:<user>` |
 | Im Web nachschlagen | `Research:Mode` (`Off`, `On`) | `Off` | `On` (Zusatz zu D-074) | `Research:ModeOverrides:<user>` |
 | Faktenprüfung | `Direct:FactCheckMode` (`Off`, `Shadow`, `Report`, `On`) | `Report` | `Report` (D-073) | `Direct:FactCheckModeOverrides:<user>` |

@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](15-developer-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-29 (D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: das Filmprojekt der Startseite; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg, Direktweg als Rückweg; davor 2026-11-27: D-092: eine Baseline-Migration und der Startschutz; zweiter Zusatz zu D-087: eine Aufstellung, „Extra careful“ entfernt; D-091: Stufe 8d, ein Pipeline-Assembler, zehn MCP-Werkzeuge und fünf Stummel, Altdaten und spätere Datenbankbereinigung; davor Recherche für alle eingeschaltet und ihre Sperren, Zusatz zu D-074; About me am Ergebnis, D-083)*
+*Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-29: D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: das Filmprojekt der Startseite; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg, Direktweg als Rückweg; davor 2026-11-27: D-092: eine Baseline-Migration und der Startschutz; zweiter Zusatz zu D-087: eine Aufstellung, „Extra careful“ entfernt; D-091: Stufe 8d, ein Pipeline-Assembler, zehn MCP-Werkzeuge und fünf Stummel, Altdaten und spätere Datenbankbereinigung; davor Recherche für alle eingeschaltet und ihre Sperren, Zusatz zu D-074; About me am Ergebnis, D-083)*
 
 Dieser Leitfaden ist für Entwicklerinnen und Entwickler und für alle, die Atelier selbst betreiben. Er gibt die Karte des heutigen
 Systems und verweist auf die ausführlichen Dokumente. Die Einrichtungsbefehle stehen im [README](../README_de.md); die Gründe

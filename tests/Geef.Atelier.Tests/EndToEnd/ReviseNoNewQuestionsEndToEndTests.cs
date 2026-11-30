@@ -109,7 +109,6 @@ public sealed class ReviseNoNewQuestionsEndToEndTests(PostgresFixture postgres)
         Assert.Equal((RunStatus.Completed, SecondText), (second.Status, second.FinalText));
         Assert.Equal((1, 1, 1), (ClarifierCalls(host), Searches(host), PassageCalls(host)));
         Assert.Equal(stored, await ResearchJsonAsync(host, orderId));
-        Assert.Empty(await host.QueryAsync(db => db.OrderIntakeShadows.AsNoTracking().ToListAsync()));
         var writer = Assert.Single(host.Llm.CallsFor(LlmRole.Executor).Skip(writersBefore));
         WriterGotTheDeliveredTextAndTheChange(writer);
         Assert.Contains("[W1.1] " + Passage, (writer.ContextDocument ?? string.Empty) + UserPrompt(writer), StringComparison.Ordinal);

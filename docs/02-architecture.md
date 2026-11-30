@@ -2,7 +2,7 @@
 
 *[Deutsch](02-architecture_de.md) · **English***
 
-*Last updated: 2026-11-28 (D-093: review rounds with advisors and the final style edit, the shipped way, next to the direct path; additive migration `AddReviewRounds`; before that 2026-11-27: D-092: one baseline migration, tables and columns of removed parts dropped; second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, document brought to the current state: only the direct path runs, the removed parts are gone from the description; before that 2026-11-26: pointer to the switches of the order features and the page `/how-it-works`; 2026-11-24, D-067: run warnings, `Runs.Outcome`, fail-loud start and snapshot handling, preparation timeout, in-process live updates, end-to-end tests; 2026-11-22, D-066: model matrix; 2026-08-04, D-064: model catalog for CLI providers)*
+*Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-28: D-093: review rounds with advisors and the final style edit, the shipped way, next to the direct path; additive migration `AddReviewRounds`; before that 2026-11-27: D-092: one baseline migration, tables and columns of removed parts dropped; second addendum to D-087: "Extra careful" removed, one setup; D-091: stage 8d, document brought to the current state: only the direct path runs, the removed parts are gone from the description; before that 2026-11-26: pointer to the switches of the order features and the page `/how-it-works`; 2026-11-24, D-067: run warnings, `Runs.Outcome`, fail-loud start and snapshot handling, preparation timeout, in-process live updates, end-to-end tests; 2026-11-22, D-066: model matrix; 2026-08-04, D-064: model catalog for CLI providers)*
 
 Atelier turns a person's request and files into a finished text. The unit the person sees is the **order**; **runs** are the
 technical record underneath (one run per version of an order). Since D-093 the shipped way of working is the **path with review
@@ -203,7 +203,7 @@ starts. The EF Core model maps these tables, and the database holds no others:
 |---|---|
 | Orders and files | `Orders`, `Sources`, `OrderSources`, `RunSourceUsages`, `UploadTickets`, `SourceRefusals` |
 | Runs | `Runs`, `Iterations`, `Findings`, `Events`, `RunWarnings`, `IterationActorCosts` |
-| Intake and profile | `OrderIntakeShadows`, `UserProfiles` |
+| Intake and profile | `UserProfiles`; `OrderIntakeShadows` is still in the model but no code writes or reads it any more (D-096), a later migration drops it |
 | Accounts and settings | `Users`, `Providers`, `SiteSettings` |
 | OAuth 2.1 | `OAuthClients`, `OAuthAuthorizationCodes`, `OAuthAccessTokens`, `OAuthRefreshTokens`, `OAuthAuditLog` |
 

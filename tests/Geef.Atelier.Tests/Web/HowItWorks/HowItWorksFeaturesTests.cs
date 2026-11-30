@@ -16,12 +16,12 @@ namespace Geef.Atelier.Tests.Web.HowItWorks;
 public sealed class HowItWorksFeaturesTests
 {
     [Fact]
-    public void With_the_code_defaults_nothing_switched_off_is_called_available()
+    public void With_the_code_defaults_only_the_questions_are_called_available()
     {
         var features = Settings().FeaturesFor(null);
 
         Assert.False(features.ForSignedInPerson);
-        Assert.False(features.Questions);
+        Assert.True(features.Questions);
         Assert.False(features.ChangeText);
         Assert.False(features.WebResearch);
         Assert.Equal(FactCheckOffer.ReportsOnly, features.FactCheck);
@@ -73,7 +73,6 @@ public sealed class HowItWorksFeaturesTests
 
     [Theory]
     [InlineData(IntakeMode.Off)]
-    [InlineData(IntakeMode.Shadow)]
     public void Research_is_never_called_available_without_questions_because_its_topics_come_from_reading_the_request(IntakeMode intake)
     {
         var settings = Settings(orders: new OrderOptions { IntakeMode = intake }, research: new ResearchOptions { Mode = ResearchMode.On });

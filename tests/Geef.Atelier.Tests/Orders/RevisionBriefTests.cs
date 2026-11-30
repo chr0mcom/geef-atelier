@@ -26,24 +26,23 @@ public sealed class RevisionBriefTests
         Username = "user-a", DisplayName = "Anna Beispiel", FreeText = Marker, CreatedAt = T0, UpdatedAt = T0,
     };
 
-    public static TheoryData<BriefMode, bool, bool, bool, ContentAssumptionMode> Combinations()
+    public static TheoryData<bool, bool, bool, ContentAssumptionMode> Combinations()
     {
-        var data = new TheoryData<BriefMode, bool, bool, bool, ContentAssumptionMode>();
-        foreach (var mode in Enum.GetValues<BriefMode>())
-            foreach (var record in new[] { false, true })
-                foreach (var answers in new[] { false, true })
-                    foreach (var profile in new[] { false, true })
-                        foreach (var content in Enum.GetValues<ContentAssumptionMode>())
-                            data.Add(mode, record, answers, profile, content);
+        var data = new TheoryData<bool, bool, bool, ContentAssumptionMode>();
+        foreach (var record in new[] { false, true })
+            foreach (var answers in new[] { false, true })
+                foreach (var profile in new[] { false, true })
+                    foreach (var content in Enum.GetValues<ContentAssumptionMode>())
+                        data.Add(record, answers, profile, content);
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Combinations))]
     public void In_every_composed_briefing_the_changes_come_before_the_profile_and_the_rest_stays(
-        BriefMode mode, bool withRecord, bool withAnswers, bool withProfile, ContentAssumptionMode content)
+        bool withRecord, bool withAnswers, bool withProfile, ContentAssumptionMode content)
     {
-        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { BriefMode = mode, ContentAssumptions = content }));
+        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { ContentAssumptions = content }));
         IReadOnlyList<OrderAnswer> answers = withAnswers
             ? [new("length", "short", null, false, AnswerOrigin.User), new("a1", null, "Eher förmlich", false, AnswerOrigin.Client)]
             : [];
@@ -175,7 +174,7 @@ public sealed class RevisionBriefTests
     [Fact]
     public void The_heading_says_that_the_changes_take_precedence_over_the_assumptions_and_the_facts_not_given()
     {
-        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { BriefMode = BriefMode.AppendAnswers, ContentAssumptions = ContentAssumptionMode.OpenPoints }));
+        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { ContentAssumptions = ContentAssumptionMode.OpenPoints }));
         var original = composer.Compose(new OrderBriefInput(Order("user-a", Request), IntakeBriefComposerTests.Record(), [], Profile, true)).Text;
 
         var brief = RevisionBrief.Compose(original, Change2, 2);

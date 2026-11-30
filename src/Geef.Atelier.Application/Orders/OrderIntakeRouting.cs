@@ -8,9 +8,6 @@ internal enum OrderIntakeRoute
     /// <summary>Run v1 at once, as in stage 1.</summary>
     StartNow = 0,
 
-    /// <summary>Run v1 at once, plus a shadow intake that changes nothing.</summary>
-    StartNowWithShadow = 1,
-
     /// <summary>No run yet; the order waits in <c>Analyzing</c> for the intake.</summary>
     Clarify = 2,
 }
@@ -20,16 +17,8 @@ internal static class OrderIntakeRouting
 {
     /// <summary>
     /// <see cref="OrderIntakeRoute.Clarify"/> when the mode is On and nothing bypasses the intake (questions not allowed, request longer
-    /// than <paramref name="skipAboveChars"/>); in Shadow mode the same orders get a shadow intake.
+    /// than <paramref name="skipAboveChars"/>).
     /// </summary>
-    public static OrderIntakeRoute Decide(IntakeMode mode, bool allowQuestions, int requestChars, int skipAboveChars)
-    {
-        var eligible = allowQuestions && requestChars <= skipAboveChars;
-        return mode switch
-        {
-            IntakeMode.On when eligible => OrderIntakeRoute.Clarify,
-            IntakeMode.Shadow when eligible => OrderIntakeRoute.StartNowWithShadow,
-            _ => OrderIntakeRoute.StartNow,
-        };
-    }
+    public static OrderIntakeRoute Decide(IntakeMode mode, bool allowQuestions, int requestChars, int skipAboveChars) =>
+        mode == IntakeMode.On && allowQuestions && requestChars <= skipAboveChars ? OrderIntakeRoute.Clarify : OrderIntakeRoute.StartNow;
 }

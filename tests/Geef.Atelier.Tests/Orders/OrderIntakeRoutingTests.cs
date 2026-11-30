@@ -19,7 +19,6 @@ public sealed class OrderIntakeRoutingTests
             var expected = (mode, eligible) switch
             {
                 (IntakeMode.On, true) => OrderIntakeRoute.Clarify,
-                (IntakeMode.Shadow, true) => OrderIntakeRoute.StartNowWithShadow,
                 _ => OrderIntakeRoute.StartNow,
             };
             data.Add(mode, allowQuestions, chars, expected.ToString());
@@ -34,12 +33,11 @@ public sealed class OrderIntakeRoutingTests
         Assert.Equal(expected, OrderIntakeRouting.Decide(mode, allowQuestions, chars, Limit).ToString());
 
     [Fact]
-    public void The_table_has_all_12_rows_and_exactly_one_clarifies_and_one_shadows()
+    public void The_table_has_all_8_rows_and_exactly_one_clarifies()
     {
         var rows = Table().Select(r => Enum.Parse<OrderIntakeRoute>((string)r[3])).ToList();
-        Assert.Equal(12, rows.Count);
+        Assert.Equal(8, rows.Count);
         Assert.Equal(1, rows.Count(r => r == OrderIntakeRoute.Clarify));
-        Assert.Equal(1, rows.Count(r => r == OrderIntakeRoute.StartNowWithShadow));
     }
 
     [Fact]

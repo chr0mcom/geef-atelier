@@ -2,7 +2,7 @@
 
 *[Deutsch](05-decisions-log_de.md) · **English***
 
-*Last updated: 2026-11-29 (D-095: recordings and films are not part of the repository; before that on the same day: D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
+*Last updated: 2026-11-30 (D-096: dead code removed: MCP stubs, measurement switches, unused methods; before that 2026-11-29: D-095: recordings and films are not part of the repository; before that on the same day: D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
 
 Chronological log of all decisions from the brainstorming.
 
@@ -4200,3 +4200,40 @@ on. Checking them in, as was done with D-094, was wrong.
 **Consequences.** A build from a fresh checkout has no film. Whoever wants one needs recordings of their own that they have the
 rights for (`tools/film/README.md`). Where the files are, they need a backup of their own, and `git clean -fdx` deletes them. D-094
 otherwise stands.
+
+
+## D-096 — Dead code removed: MCP stubs, measurement switches, unused methods (2026-11-30)
+
+**Status:** done.
+
+**Why.** A clean state should not carry code that nothing in the shipped path calls. A review found five MCP stubs that were meant to
+stay for one version only (D-091), switch values that were never shipped and only served a measurement, and many methods, constants
+and enum values that only tests still used.
+
+**Decision.**
+
+1. **MCP.** The five stubs `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and `get_run_details` are
+   removed, and so is the hidden parameter `extraCareful` of `submit_order`. The server offers nine tools, ten with the upload
+   ticket. A client with an old tool list gets the error of an unknown tool. The tool list hashes in `McpTicketsOffBaselineTests`
+   were taken again; the hashes of the server instructions stayed the same.
+2. **Measurement switches.** `Orders:IntakeMode=Shadow` with its shadow branch (routing, worker, service, repository,
+   `Intake:ShadowDailyCap`, `tools/IntakeEval shadow`), `Intake:BriefMode` (with the value `PreparedBrief` and the section "What will
+   be written", which was never shipped) and `Research:AuditDirectory` (with the check path `--audit` in `tools/Eval`) are removed.
+   The code default of `Orders:IntakeMode` is now the shipped value `On`. `Intake:BriefMode` goes entirely because only one value
+   was left.
+3. **Unused methods and values.** Removed are `IModelCatalog.RefreshAsync` with its `Refresh` budget and `RefreshTimeoutSeconds`
+   (`ListModelsAsync` is now internal only), `IOrderRepository.CountResearchSinceAsync`, `ISourceIntakeService.IntakeTextAsync` with
+   `SourceOrigin.Pasted`, `IOAuthService.GetActiveTokensForUserAsync`, the rewriting onto the CLI routes (`CliRoute.Normalize` and
+   what only it used), `ModelMatrix.All`, `SourceArithmeticCheck.CheckExpressions`, `DefusePageMarkerLines`,
+   `FactCheckOutputParser.ParseCheck`, the five composed fact lines of `OrderCheckLines`, two time constants,
+   `OrderWireNames.QuickNames`, `openPicker`, the values `Sequential`, `FailFast` and `Priority` of `EvaluationStrategy` (the numbers
+   0 and 4 stay, they are stored in snapshots), and `RememberChoice` with the field `Remember` of the answer (never shipped, not
+   part of the MCP interface). Stale comments and dead CSS are cleaned up. What only tests needed now lives in the test project.
+4. **Kept on purpose**, although the review named them: `AtelierPipelineFactory.BuildWithProviders` (eleven tests of the old loop
+   build their runs with it, without a setup) and `OrderIntakeWorker.InFlight` (the tests wait for the background work with it).
+5. **The table stays.** The table `OrderIntakeShadows`, its entity, the mapping and the baseline migration stay unchanged; only the
+   code that wrote and read it is gone.
+
+**Consequences.** The next deploy changes nothing in the schema. Open is a separate, additive migration that drops the table
+`OrderIntakeShadows` (with a checked dump and a way-back image, as with every migration); after it the entity and the mapping go too.
+Stored answers that contain `remember` stay readable; the field is ignored when reading.

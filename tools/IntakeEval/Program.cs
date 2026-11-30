@@ -7,7 +7,6 @@ const string Usage = """
                           [--model <name>] [--split all|dev|holdout] [--timeout-seconds 40]
            IntakeEval evaluate --corpus <main.jsonl> --second <second.jsonl> --results <results.jsonl>
                           [--production-timeout-seconds 40]
-           IntakeEval shadow --csv <shadows.csv> [--sample 10]
 
     run       Runs the real clarifier and question gate over a synthetic corpus and appends one JSON line per call
               (latency, model, raw answer, gate trace, questions, time limit, input hash). Resumable: entries whose
@@ -16,11 +15,9 @@ const string Usage = """
               Example: --proxy http://cli-proxy:8090/v1/claude
     evaluate  Replays the stored answers and prints passed / FAILED / NOT EVALUABLE for gates a to f (and the warning e')
               on the held-out set and the second corpus. Exit code 0 only when every gate passed.
-    shadow    Reads a CSV export of OrderIntakeShadows (see README.md) and prints gates a, f and g of the shadow mode
-              and a sample of questions for the visual check. Exit code 0 only when every measurable gate passed.
     """;
 
-if (args.Length == 0 || args[0] is not ("run" or "evaluate" or "shadow"))
+if (args.Length == 0 || args[0] is not ("run" or "evaluate"))
 {
     Console.Error.WriteLine(Usage);
     return 2;
@@ -55,25 +52,6 @@ if (args[0] == "evaluate")
     foreach (var verdict in verdicts)
         Console.WriteLine(verdict);
     return verdicts.Where(v => v.Gate != "e'").All(v => v.Verdict == GateVerdict.Passed) ? 0 : 1;
-}
-
-if (args[0] == "shadow")
-{
-    if (!values.TryGetValue("csv", out var csvPath))
-    {
-        Console.Error.WriteLine(Usage);
-        return 2;
-    }
-    using var reader = new StreamReader(csvPath);
-    var rows = ShadowEvaluation.Read(reader);
-    var figures = ShadowEvaluation.Measure(rows);
-    var verdicts = ShadowEvaluation.Verdicts(figures);
-    foreach (var verdict in verdicts)
-        Console.WriteLine(verdict);
-    Console.WriteLine("Questions for the visual check:");
-    foreach (var question in ShadowEvaluation.Sample(rows, Number("sample", 10)))
-        Console.WriteLine($"- {question}");
-    return verdicts.Where(v => v.Scope != "visual check").All(v => v.Verdict == GateVerdict.Passed) ? 0 : 1;
 }
 
 if (!values.TryGetValue("corpus", out var corpus) || !values.TryGetValue("proxy", out var proxy) || !values.TryGetValue("out", out var output))

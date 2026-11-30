@@ -2,7 +2,7 @@
 
 *[English](02-architecture.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-28 (D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg neben dem Direktweg; additive Migration `AddReviewRounds`; davor 2026-11-27: D-092: eine Baseline-Migration, Tabellen und Spalten entfernter Teile gelöscht; zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Zusammenstellung; D-091: Etappe 8d, Dokument auf den aktuellen Stand gebracht: Es läuft nur noch der Direktweg, die entfernten Teile stehen nicht mehr in der Beschreibung; zuvor 2026-11-26: Verweis auf die Schalter der Auftragsfunktionen und die Seite `/how-it-works`; 2026-11-24, D-067: Warnungen am Lauf, `Runs.Outcome`, lautes Verhalten bei Start und Snapshot, Vorbereitungs-Zeitlimit, Live-Updates im Prozess, Ende-zu-Ende-Tests; 2026-11-22, D-066: Modellmatrix; 2026-08-04, D-064: Modell-Katalog für CLI-Provider)*
+*Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg neben dem Direktweg; additive Migration `AddReviewRounds`; davor 2026-11-27: D-092: eine Baseline-Migration, Tabellen und Spalten entfernter Teile gelöscht; zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Zusammenstellung; D-091: Etappe 8d, Dokument auf den aktuellen Stand gebracht: Es läuft nur noch der Direktweg, die entfernten Teile stehen nicht mehr in der Beschreibung; zuvor 2026-11-26: Verweis auf die Schalter der Auftragsfunktionen und die Seite `/how-it-works`; 2026-11-24, D-067: Warnungen am Lauf, `Runs.Outcome`, lautes Verhalten bei Start und Snapshot, Vorbereitungs-Zeitlimit, Live-Updates im Prozess, Ende-zu-Ende-Tests; 2026-11-22, D-066: Modellmatrix; 2026-08-04, D-064: Modell-Katalog für CLI-Provider)*
 
 Atelier macht aus dem Anliegen und den Dateien einer Person einen fertigen Text. Die Einheit, die die Person sieht, ist der
 **Auftrag**; **Läufe** sind das technische Protokoll darunter (ein Lauf je Version eines Auftrags). Seit D-093 ist der
@@ -210,7 +210,7 @@ späteren Migrationen startet weiterhin. Das EF-Core-Modell bildet diese Tabelle
 |---|---|
 | Aufträge und Dateien | `Orders`, `Sources`, `OrderSources`, `RunSourceUsages`, `UploadTickets`, `SourceRefusals` |
 | Läufe | `Runs`, `Iterations`, `Findings`, `Events`, `RunWarnings`, `IterationActorCosts` |
-| Klärung und Profil | `OrderIntakeShadows`, `UserProfiles` |
+| Klärung und Profil | `UserProfiles`; `OrderIntakeShadows` steht noch im Modell, aber kein Code schreibt oder liest sie mehr (D-096), eine spätere Migration löscht sie |
 | Konten und Einstellungen | `Users`, `Providers`, `SiteSettings` |
 | OAuth 2.1 | `OAuthClients`, `OAuthAuthorizationCodes`, `OAuthAccessTokens`, `OAuthRefreshTokens`, `OAuthAuditLog` |
 

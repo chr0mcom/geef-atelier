@@ -21,12 +21,9 @@ public sealed class IntakeBriefComposerTests
     [Fact]
     public void Without_record_answers_and_profile_the_brief_is_the_request()
     {
-        foreach (var mode in Enum.GetValues<BriefMode>())
-        {
-            var brief = Composer(mode).Compose(new OrderBriefInput(TheOrder, null, [], null, AssumptionsShown: true));
-            Assert.Equal(Request, brief.Text);
-            Assert.Equal([IntakeBriefComposer.RequestSection], brief.Sections);
-        }
+        var brief = Composer().Compose(new OrderBriefInput(TheOrder, null, [], null, AssumptionsShown: true));
+        Assert.Equal(Request, brief.Text);
+        Assert.Equal([IntakeBriefComposer.RequestSection], brief.Sections);
     }
 
     [Fact]
@@ -34,7 +31,7 @@ public sealed class IntakeBriefComposerTests
     {
         var emptyProfile = new UserProfileEntity { Username = "user-a", Signature = " ", CreatedAt = T0, UpdatedAt = T0 };
 
-        var brief = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), [], emptyProfile, AssumptionsShown: true));
+        var brief = Composer().Compose(new OrderBriefInput(TheOrder, Record(), [], emptyProfile, AssumptionsShown: true));
 
         Assert.Equal(Request + "\n\n---\n" + OpenBlock("Wer kommt?", "Gibt es ein Motto?") + "\n" + Assumptions, brief.Text);
         Assert.Equal([IntakeBriefComposer.RequestSection, IntakeBriefComposer.OpenQuestionsSection, IntakeBriefComposer.AssumptionsSection], brief.Sections);
@@ -43,14 +40,12 @@ public sealed class IntakeBriefComposerTests
         Assert.DoesNotContain(IntakeBriefComposer.AnswersHeading, brief.Text, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(BriefMode.AppendAnswers)]
-    [InlineData(BriefMode.PreparedBrief)]
-    public void A_record_of_a_failed_or_skipped_reading_adds_no_assumption(BriefMode mode)
+    [Fact]
+    public void A_record_of_a_failed_or_skipped_reading_adds_no_assumption()
     {
-        var fallback = IntakeRecord.Fallback(IntakeRecordStatus.Failed, "error", 10, null, mode);
+        var fallback = IntakeRecord.Fallback(IntakeRecordStatus.Failed, "error", 10, null);
 
-        var brief = Composer(mode).Compose(new OrderBriefInput(TheOrder, fallback, [], null, AssumptionsShown: true));
+        var brief = Composer().Compose(new OrderBriefInput(TheOrder, fallback, [], null, AssumptionsShown: true));
 
         Assert.Equal(Request, brief.Text);
         Assert.DoesNotContain(IntakeRecord.NotCheckedAssumption, brief.Text, StringComparison.Ordinal);
@@ -68,7 +63,7 @@ public sealed class IntakeBriefComposerTests
             new("a2", null, "Am 12. Juli", false, AnswerOrigin.Client),
         ];
 
-        var brief = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), answers, Profile(), AssumptionsShown: true));
+        var brief = Composer().Compose(new OrderBriefInput(TheOrder, Record(), answers, Profile(), AssumptionsShown: true));
 
         Assert.Equal(
             Request + "\n\n---\n" +
@@ -98,7 +93,7 @@ public sealed class IntakeBriefComposerTests
     [Fact]
     public void Only_the_profile_adds_one_section_after_the_request()
     {
-        var brief = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, null, [], Profile(), AssumptionsShown: true));
+        var brief = Composer().Compose(new OrderBriefInput(TheOrder, null, [], Profile(), AssumptionsShown: true));
 
         Assert.Equal(Request + "\n\n---\n" + IntakeBriefComposer.ProfileHeading + "\nName: Anna Beispiel\nAddress the readers: informally", brief.Text);
     }
@@ -113,44 +108,13 @@ public sealed class IntakeBriefComposerTests
             new("q2", null, "Sommer", true, AnswerOrigin.Client),
         ];
 
-        var text = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), answers, null, AssumptionsShown: true)).Text;
+        var text = Composer().Compose(new OrderBriefInput(TheOrder, Record(), answers, null, AssumptionsShown: true)).Text;
 
         Assert.Contains("- Wie lang soll der Text ungefähr werden? → \"3 Minuten Rede\"\n", text, StringComparison.Ordinal);
         Assert.Contains(OpenBlock("Wer kommt?", "Gibt es ein Motto?") + "\n", text, StringComparison.Ordinal);
         Assert.DoesNotContain(IntakeBriefComposer.LeftToYou, text, StringComparison.Ordinal);
         Assert.DoesNotContain("\"Sommer\"", text, StringComparison.Ordinal);
         Assert.EndsWith(Assumptions, text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_prepared_brief_is_the_appended_brief_plus_exactly_two_sections()
-    {
-        IReadOnlyList<OrderAnswer> answers =
-        [
-            new("length", "medium", null, false, AnswerOrigin.User),
-            new("q1", null, null, true, AnswerOrigin.User),
-            new("q2", null, null, true, AnswerOrigin.User),
-            new("a1", null, "Förmlich", false, AnswerOrigin.User),
-        ];
-        var input = new OrderBriefInput(TheOrder, Record(), answers, Profile(), AssumptionsShown: true);
-
-        var appended = Composer(BriefMode.AppendAnswers).Compose(input);
-        var prepared = Composer(BriefMode.PreparedBrief).Compose(input);
-
-        Assert.Equal(
-            [IntakeBriefComposer.RequestSection, IntakeBriefComposer.UnderstandingSection, IntakeBriefComposer.AnswersSection,
-             IntakeBriefComposer.CorrectionsSection, IntakeBriefComposer.OpenQuestionsSection, IntakeBriefComposer.AssumptionsSection,
-             IntakeBriefComposer.ProfileSection],
-            prepared.Sections);
-        Assert.Equal(appended.Sections, prepared.Sections.Where(s => s is not IntakeBriefComposer.UnderstandingSection));
-
-        var understanding = "What will be written: Eine Einladung zum Sommerfest des Teams.\nText type: Einladung\n";
-        var assumptions = IntakeBriefComposer.AssumptionsHeading + "\n- Datum als Platzhalter\n";
-        Assert.Contains("---\n" + understanding + IntakeBriefComposer.AnswersHeading, prepared.Text, StringComparison.Ordinal);
-        var open = OpenBlock("Wer kommt?", "Gibt es ein Motto?") + "\n";
-        Assert.Contains("- Lockerer, herzlicher Ton → Förmlich\n" + open + assumptions + "\n", prepared.Text, StringComparison.Ordinal);
-        Assert.Contains("- Lockerer, herzlicher Ton → Förmlich\n" + open + assumptions + "\n", appended.Text, StringComparison.Ordinal);
-        Assert.Equal(appended.Text, prepared.Text.Replace(understanding, string.Empty, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -164,8 +128,8 @@ public sealed class IntakeBriefComposerTests
         ];
         var fromForm = fromPerson.Select(a => a with { Origin = AnswerOrigin.Form }).ToList();
 
-        var person = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), fromPerson, null, AssumptionsShown: true));
-        var form = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), fromForm, null, AssumptionsShown: true));
+        var person = Composer().Compose(new OrderBriefInput(TheOrder, Record(), fromPerson, null, AssumptionsShown: true));
+        var form = Composer().Compose(new OrderBriefInput(TheOrder, Record(), fromForm, null, AssumptionsShown: true));
 
         Assert.Equal(person.Text, form.Text);
         Assert.DoesNotContain(IntakeBriefComposer.ByAssistant, form.Text, StringComparison.Ordinal);
@@ -180,7 +144,7 @@ public sealed class IntakeBriefComposerTests
         IReadOnlyList<OrderAnswer> answers = [new("q9", "o1", null, false, AnswerOrigin.User), new("revision", "no", null, false, AnswerOrigin.User)];
 
         Assert.Equal(Request + "\n\n---\n" + OpenBlock("Wer kommt?", "Gibt es ein Motto?") + "\n" + Assumptions,
-            Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), answers, null, AssumptionsShown: true)).Text);
+            Composer().Compose(new OrderBriefInput(TheOrder, Record(), answers, null, AssumptionsShown: true)).Text);
     }
 
     [Theory]
@@ -191,7 +155,7 @@ public sealed class IntakeBriefComposerTests
     {
         var record = Record() with { RevisionSourceId = Guid.NewGuid() };
 
-        var text = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, record, [new("revision", option, null, false, origin)], null, AssumptionsShown: true)).Text;
+        var text = Composer().Compose(new OrderBriefInput(TheOrder, record, [new("revision", option, null, false, origin)], null, AssumptionsShown: true)).Text;
 
         Assert.Contains(IntakeBriefComposer.AnswersHeading + "\n" + expected, text, StringComparison.Ordinal);
     }
@@ -209,7 +173,7 @@ public sealed class IntakeBriefComposerTests
             ],
         };
 
-        var brief = Composer(BriefMode.AppendAnswers, ContentAssumptionMode.OpenPoints)
+        var brief = Composer(ContentAssumptionMode.OpenPoints)
             .Compose(new OrderBriefInput(TheOrder, record, [], null, AssumptionsShown: true));
 
         Assert.Equal(
@@ -239,7 +203,7 @@ public sealed class IntakeBriefComposerTests
     {
         var record = Record() with { Questions = [], Assumptions = [new IntakeAssumption("a1", topic, "Annahme zum Thema", AssumptionConfidence.Sure)] };
 
-        var text = Composer(BriefMode.AppendAnswers, ContentAssumptionMode.OpenPoints)
+        var text = Composer(ContentAssumptionMode.OpenPoints)
             .Compose(new OrderBriefInput(TheOrder, record, [], null, AssumptionsShown: true)).Text;
 
         var expected = topic.IsContent() ? IntakeBriefComposer.OpenFactsHeading : IntakeBriefComposer.AssumptionsHeading;
@@ -251,7 +215,7 @@ public sealed class IntakeBriefComposerTests
     {
         IReadOnlyList<OrderAnswer> answers = [new("a2", null, "Am 12. Juli", false, AnswerOrigin.User)];
 
-        var text = Composer(BriefMode.AppendAnswers, ContentAssumptionMode.OpenPoints)
+        var text = Composer(ContentAssumptionMode.OpenPoints)
             .Compose(new OrderBriefInput(TheOrder, Record() with { Questions = [] }, answers, null, AssumptionsShown: true)).Text;
 
         Assert.Equal(
@@ -267,7 +231,7 @@ public sealed class IntakeBriefComposerTests
     [InlineData(ContentAssumptionMode.OpenPoints)]
     public void Assumptions_the_person_never_saw_are_never_called_shown_to_the_person(ContentAssumptionMode content)
     {
-        var text = Composer(BriefMode.AppendAnswers, content).Compose(new OrderBriefInput(TheOrder, Record(), [], null)).Text;
+        var text = Composer(content).Compose(new OrderBriefInput(TheOrder, Record(), [], null)).Text;
 
         Assert.DoesNotContain("shown to the person", text, StringComparison.Ordinal);
         Assert.DoesNotContain(IntakeBriefComposer.AssumptionsHeadingStart, text, StringComparison.Ordinal);
@@ -281,8 +245,8 @@ public sealed class IntakeBriefComposerTests
     [Fact]
     public void Shown_and_not_shown_differ_only_in_the_heading()
     {
-        var shown = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), [], null, AssumptionsShown: true)).Text;
-        var hidden = Composer(BriefMode.AppendAnswers).Compose(new OrderBriefInput(TheOrder, Record(), [], null, AssumptionsShown: false)).Text;
+        var shown = Composer().Compose(new OrderBriefInput(TheOrder, Record(), [], null, AssumptionsShown: true)).Text;
+        var hidden = Composer().Compose(new OrderBriefInput(TheOrder, Record(), [], null, AssumptionsShown: false)).Text;
 
         Assert.Equal(shown.Replace(IntakeBriefComposer.AssumptionsHeading, IntakeBriefComposer.AssumptionsNotShownHeading, StringComparison.Ordinal), hidden);
     }
@@ -293,8 +257,8 @@ public sealed class IntakeBriefComposerTests
     private static readonly string Assumptions =
         IntakeBriefComposer.AssumptionsHeading + "\n- Lockerer, herzlicher Ton\n- Datum als Platzhalter";
 
-    private static IntakeBriefComposer Composer(BriefMode mode, ContentAssumptionMode content = ContentAssumptionMode.Defaults) =>
-        new(Options.Create(new IntakeOptions { BriefMode = mode, ContentAssumptions = content }));
+    private static IntakeBriefComposer Composer(ContentAssumptionMode content = ContentAssumptionMode.Defaults) =>
+        new(Options.Create(new IntakeOptions { ContentAssumptions = content }));
 
     private static UserProfileEntity Profile() => new()
     {
@@ -322,6 +286,5 @@ public sealed class IntakeBriefComposerTests
         ],
         [],
         [],
-        null,
-        BriefMode.AppendAnswers);
+        null);
 }

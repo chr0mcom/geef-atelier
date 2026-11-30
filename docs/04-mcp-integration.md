@@ -2,7 +2,7 @@
 
 *[Deutsch](04-mcp-integration_de.md) · **English***
 
-*Last updated: 2026-11-28 (D-093: `review` in `get_order_result`, waiting times and how long to keep checking, the final style step in `revise_order`; before that 2026-11-27: second addendum to D-087: `extraCareful` removed; D-091: stage 8d, the server offers the ten order tools and five stubs for one version, the older tools and `Mcp:LegacyTools` are gone; before that D-089: Template Studio removed; D-086: server instructions at most 3,900 characters, MCP SDK exactly 2.4.0, transport explicitly stateless; 2026-11-26, D-083: `profile` saves four About me fields; stage 6: upload ticket; stage 5: tools for delivered orders; stage 3: what was checked in `get_order_result`; stage 1: order tools and server instructions)*
+*Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-28: D-093: `review` in `get_order_result`, waiting times and how long to keep checking, the final style step in `revise_order`; before that 2026-11-27: second addendum to D-087: `extraCareful` removed; D-091: stage 8d, the server offers the ten order tools and five stubs for one version, the older tools and `Mcp:LegacyTools` are gone; before that D-089: Template Studio removed; D-086: server instructions at most 3,900 characters, MCP SDK exactly 2.4.0, transport explicitly stateless; 2026-11-26, D-083: `profile` saves four About me fields; stage 6: upload ticket; stage 5: tools for delivered orders; stage 3: what was checked in `get_order_result`; stage 1: order tools and server instructions)*
 
 ## Why MCP
 

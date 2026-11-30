@@ -166,40 +166,6 @@ public sealed class McpIntakeWiringEndToEndTests(PostgresFixture postgres)
         await AssertStartedWithTheRequestAsync(host, submitted, watch.Elapsed, timeout, IntakeRecordStatus.TimedOut);
     }
 
-    [Fact]
-    public async Task Shadow_mode_starts_the_run_at_once_and_only_writes_the_shadow_row()
-    {
-        await using var host = await StartAsync(IntakeMode.Shadow);
-        host.Script.EnqueueClarifierJson(Clarify(AskLength));
-        host.Script.ExecutorText = Words(150);
-
-        var submitted = await host.CallMcpToolAsync("submit_order", new { request = Request });
-        host.ReleaseOrchestrator();
-
-        var orderId = submitted.GetProperty("orderId").GetString()!;
-        Assert.Contains(submitted.GetProperty("state").GetString(), new[] { "queued", "working" });
-        Assert.False(string.IsNullOrEmpty(submitted.GetProperty("runId").GetString()));
-        Assert.True(IsNullOrMissing(submitted, "questions"), submitted.ToString());
-        await WaitUntilDoneAsync(host, orderId);
-
-        var id = Guid.Parse(orderId);
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-        OrderIntakeShadowEntity? shadow = null;
-        while (DateTimeOffset.UtcNow < deadline && shadow?.Status != IntakeShadowStatuses.Done)
-        {
-            shadow = await host.QueryAsync(db => db.OrderIntakeShadows.AsNoTracking().SingleOrDefaultAsync(s => s.OrderId == id));
-            await Task.Delay(100);
-        }
-        Assert.Equal(IntakeShadowStatuses.Done, shadow?.Status);
-        Assert.Equal(1, shadow!.QuestionCount);
-
-        var order = await LoadAsync(host, orderId);
-        Assert.Null(order.ClarifyJson);
-        Assert.Null(order.IntakeOutcome);
-        var run = await host.QueryAsync(db => db.Runs.AsNoTracking().SingleAsync(r => r.OrderId == id));
-        Assert.Equal(Request, run.BriefingText);
-    }
-
     private static async Task AssertStartedWithTheRequestAsync(
         AtelierEndToEndHost host, JsonElement submitted, TimeSpan elapsed, TimeSpan timeout, IntakeRecordStatus status)
     {

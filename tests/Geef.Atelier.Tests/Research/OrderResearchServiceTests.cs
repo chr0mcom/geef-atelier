@@ -66,7 +66,7 @@ public sealed class OrderResearchServiceTests
     }
 
     private static string Clarify(IntakeRecordStatus status, params string[] topics) =>
-        IntakeRecordJson.Serialize(IntakeRecord.Fallback(status, null, 1, "m", BriefMode.AppendAnswers) with { ResearchTopics = topics, ResearchAllowed = true });
+        IntakeRecordJson.Serialize(IntakeRecord.Fallback(status, null, 1, "m") with { ResearchTopics = topics, ResearchAllowed = true });
 
     private static OrderEntity Order(string? clarify, string? user = User, string? researchJson = null) => new()
     {
@@ -273,7 +273,7 @@ public sealed class OrderResearchServiceTests
     public async Task With_free_text_in_the_profile_a_topic_in_another_language_than_the_order_is_withheld()
     {
         var s = Create();
-        var clarify = IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m", BriefMode.AppendAnswers) with
+        var clarify = IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m") with
         {
             Output = new ClarifierOutput("Aushang", "de", "Ein Aushang.", false, null, LengthScale.Standard, [], [TopicA, "sick leave rules for the employer"]),
             ResearchTopics = [TopicA, "sick leave rules for the employer"],
@@ -343,7 +343,7 @@ public sealed class OrderResearchServiceTests
     }
 
     private static string ClarifyWithheld(int withheld, params string[] topics) =>
-        IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m", BriefMode.AppendAnswers) with
+        IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m") with
         {
             ResearchTopics = topics,
             ResearchWithheld = withheld,
@@ -354,7 +354,7 @@ public sealed class OrderResearchServiceTests
     public async Task An_order_read_before_research_was_switched_on_never_searches_after_the_switch()
     {
         var s = Create();
-        var waiting = Order(IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m", BriefMode.AppendAnswers) with
+        var waiting = Order(IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m") with
         {
             ResearchTopics = [TopicA, TopicB],
         }));
@@ -657,80 +657,6 @@ public sealed class OrderResearchServiceTests
         Assert.Contains("NotInPage:1", line, StringComparison.Ordinal);
         foreach (var secret in new[] { "Mindestlohn", "Stichtag", "example.org", "13,90", "Erhöhung", "Aushang" })
             Assert.DoesNotContain(secret, line, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task The_audit_is_written_only_with_a_directory_and_an_override()
-    {
-        var root = Path.Combine(Path.GetTempPath(), "research-audit-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            var plain = Path.Combine(root, "plain");
-            await Ensure(Create(On(o => o.AuditDirectory = plain)), Order(Clarify(IntakeRecordStatus.Ok, TopicA)));
-            Assert.False(Directory.Exists(plain));
-
-            await Ensure(Create(On(o => o.ModeOverrides[User] = ResearchMode.On)), Order(Clarify(IntakeRecordStatus.Ok, TopicA)));
-
-            var audit = Path.Combine(root, "audit");
-            var s = Create(On(o =>
-            {
-                o.AuditDirectory = audit;
-                o.ModeOverrides[User] = ResearchMode.On;
-            }));
-            var order = Order(Clarify(IntakeRecordStatus.Ok, TopicA, TopicB));
-            var result = await Ensure(s, order);
-
-            var file = Assert.Single(Directory.GetFiles(audit));
-            Assert.StartsWith(order.Id.ToString("N"), Path.GetFileName(file), StringComparison.Ordinal);
-            if (!OperatingSystem.IsWindows())
-                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
-
-            using var json = JsonDocument.Parse(await File.ReadAllTextAsync(file));
-            Assert.Equal(["orderId", "at", "status", "topicsSent", "pages", "entries", "dropped"], json.RootElement.EnumerateObject().Select(p => p.Name));
-            Assert.Equal(["id", "topic", "url", "title", "rawText", "rawSha256"], json.RootElement.GetProperty("pages")[0].EnumerateObject().Select(p => p.Name));
-            Assert.Equal(["id", "topic", "quote", "url", "title", "retrievedAt", "match", "rawSha256", "start", "length"],
-                json.RootElement.GetProperty("entries")[0].EnumerateObject().Select(p => p.Name));
-            var pages = json.RootElement.GetProperty("pages").EnumerateArray().ToList();
-            Assert.Equal([PageA, PageB], pages.Select(p => p.GetProperty("rawText").GetString()));
-            var entries = json.RootElement.GetProperty("entries").EnumerateArray().ToList();
-            Assert.Equal(result!.Entries.Select(e => e.Quote), entries.Select(e => e.GetProperty("quote").GetString()));
-            foreach (var entry in entries)
-            {
-                var page = pages.Single(p => p.GetProperty("rawSha256").GetString() == entry.GetProperty("rawSha256").GetString());
-                var raw = page.GetProperty("rawText").GetString()!;
-                Assert.Equal(entry.GetProperty("quote").GetString(),
-                    raw.Substring(entry.GetProperty("start").GetInt32(), entry.GetProperty("length").GetInt32()));
-            }
-        }
-        finally
-        {
-            if (Directory.Exists(root))
-                Directory.Delete(root, recursive: true);
-        }
-    }
-
-    [Fact]
-    public async Task A_failing_audit_never_stops_the_research()
-    {
-        var blocker = Path.Combine(Path.GetTempPath(), "research-audit-file-" + Guid.NewGuid().ToString("N"));
-        await File.WriteAllTextAsync(blocker, "a file where the directory should be");
-        try
-        {
-            var s = Create(On(o =>
-            {
-                o.AuditDirectory = blocker;
-                o.ModeOverrides[User] = ResearchMode.On;
-            }));
-
-            var result = await Ensure(s, Order(Clarify(IntakeRecordStatus.Ok, TopicA)));
-
-            Assert.Equal(ResearchStatus.Found, result!.Status);
-            Assert.Contains(s.Log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("audit", StringComparison.Ordinal));
-        }
-        finally
-        {
-            File.Delete(blocker);
-        }
     }
 
     [Fact]

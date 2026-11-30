@@ -13,7 +13,7 @@ public static class IntakeRecordJson
         Converters = { new JsonStringEnumConverter() },
     };
 
-    /// <summary>Serializes the record for <c>Orders.ClarifyJson</c> or <c>OrderIntakeShadows.RecordJson</c>.</summary>
+    /// <summary>Serializes the record for <c>Orders.ClarifyJson</c>.</summary>
     public static string Serialize(IntakeRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);

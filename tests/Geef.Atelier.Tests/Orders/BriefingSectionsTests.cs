@@ -19,25 +19,24 @@ public sealed class BriefingSectionsTests
         Username = "user-a", DisplayName = "Anna Beispiel", FreeText = Marker, CreatedAt = T0, UpdatedAt = T0,
     };
 
-    public static TheoryData<BriefMode, bool, bool, bool, ContentAssumptionMode, bool> Combinations()
+    public static TheoryData<bool, bool, bool, ContentAssumptionMode, bool> Combinations()
     {
-        var data = new TheoryData<BriefMode, bool, bool, bool, ContentAssumptionMode, bool>();
-        foreach (var mode in Enum.GetValues<BriefMode>())
-            foreach (var record in new[] { false, true })
-                foreach (var answers in new[] { false, true })
-                    foreach (var profile in new[] { false, true })
-                        foreach (var content in Enum.GetValues<ContentAssumptionMode>())
-                            foreach (var shown in new[] { false, true })
-                                data.Add(mode, record, answers, profile, content, shown);
+        var data = new TheoryData<bool, bool, bool, ContentAssumptionMode, bool>();
+        foreach (var record in new[] { false, true })
+            foreach (var answers in new[] { false, true })
+                foreach (var profile in new[] { false, true })
+                    foreach (var content in Enum.GetValues<ContentAssumptionMode>())
+                        foreach (var shown in new[] { false, true })
+                            data.Add(record, answers, profile, content, shown);
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Combinations))]
     public void The_request_part_of_every_composed_briefing_is_exactly_the_request(
-        BriefMode mode, bool withRecord, bool withAnswers, bool withProfile, ContentAssumptionMode content, bool shown)
+        bool withRecord, bool withAnswers, bool withProfile, ContentAssumptionMode content, bool shown)
     {
-        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { BriefMode = mode, ContentAssumptions = content }));
+        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { ContentAssumptions = content }));
         IReadOnlyList<OrderAnswer> answers = withAnswers
             ? [new("length", "short", null, false, AnswerOrigin.User), new("a1", null, "Eher förmlich", false, AnswerOrigin.Client)]
             : [];

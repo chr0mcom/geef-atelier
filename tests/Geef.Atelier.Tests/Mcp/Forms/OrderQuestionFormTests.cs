@@ -307,7 +307,7 @@ public sealed class OrderQuestionFormTests
     }
 
     private static IntakeRecord Record(params ClarifyQuestion[] questions) =>
-        new(IntakeRecord.CurrentSchemaVersion, IntakeRecordStatus.Ok, null, 0, null, null, [], questions, [], [], [], null, BriefMode.AppendAnswers);
+        new(IntakeRecord.CurrentSchemaVersion, IntakeRecordStatus.Ok, null, 0, null, null, [], questions, [], [], [], null);
 
     private static ElicitResult Accept(params (string Key, string Value)[] values) =>
         new() { Action = "accept", Content = values.ToDictionary(v => v.Key, v => JsonSerializer.SerializeToElement(v.Value)) };

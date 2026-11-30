@@ -268,8 +268,7 @@ gespeicherte Bereich darf weder in einem Wort noch in einer Zahl beginnen oder e
 `DossierBuilder` Buchstaben, Ziffern, das weiche Trennzeichen U+00AD und kombinierende Zeichen; außerdem darf keine Grenze eine
 Zahl mit Trenner zerteilen (Ziffer, `.` oder `,`, Ziffer) und keine Zahl mit Leerzeichen oder Apostroph als Tausendertrenner
 (1–3 Ziffern, Leerzeichen/schmales Leerzeichen/`'`/`’`, genau drei Ziffern: `1 500`, `4'850`). Liest die
-Zeilen von `tools/ResearchEval run` (`--results`) und die Audit-Dateien des Ateliers (`--audit`, Datei oder Verzeichnis, Format
-von `OrderResearchService`). Rückgabe 0 sauber, 1 Verstoß, 2 falscher Aufruf, 4 nichts geprüft.
+Zeilen von `tools/ResearchEval run` (`--results`). Rückgabe 0 sauber, 1 Verstoß, 2 falscher Aufruf, 4 nichts geprüft.
 
 **Paarvergleich R3** (`geef_eval/research_pairs.py`): acht unberührte Entwicklungsaufträge mit Suchthemen laufen je zweimal
 über MCP durch das laufende Atelier, einmal je Messnutzer: Arm `on` (Recherche an), Arm `off` (aus), beide ohne Faktenprüfung.

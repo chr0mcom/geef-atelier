@@ -2,7 +2,7 @@
 
 *[English](08-crew-system.md) · **Deutsch***
 
-Letzte Aktualisierung: 2026-11-28 (D-093: die Zusammenstellung `reviewed` mit Beratern, Prüfrunden und Abschluss-Lektorat; zwei Zusammenstellungen; davor 2026-11-27: zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Aufstellung; D-091: Stufe 8d, neu geschrieben auf den heutigen Stand: die Aufstellung im Code, Crew-Snapshot, Modellmatrix, Prüfer des Direktwegs, alte Läufe; die entfernten Teile stehen am Ende; zuvor 2026-11-26 Hinweis, wo das Crew-System steht, D-076: Dateien über das Upload-Ticket; 2026-11-25, D-075 Teil B: Nachbesserungslauf, D-074: Recherche im Grounding-Schritt; 2026-11-24, D-067: strenges Lesen des Snapshots; ältere Vermerke stehen in der Git-Historie)
+Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28: D-093: die Zusammenstellung `reviewed` mit Beratern, Prüfrunden und Abschluss-Lektorat; zwei Zusammenstellungen; davor 2026-11-27: zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Aufstellung; D-091: Stufe 8d, neu geschrieben auf den heutigen Stand: die Aufstellung im Code, Crew-Snapshot, Modellmatrix, Prüfer des Direktwegs, alte Läufe; die entfernten Teile stehen am Ende; zuvor 2026-11-26 Hinweis, wo das Crew-System steht, D-076: Dateien über das Upload-Ticket; 2026-11-25, D-075 Teil B: Nachbesserungslauf, D-074: Recherche im Grounding-Schritt; 2026-11-24, D-067: strenges Lesen des Snapshots; ältere Vermerke stehen in der Git-Historie)
 
 ## Überblick
 

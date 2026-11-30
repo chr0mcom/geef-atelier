@@ -94,9 +94,5 @@ Prüfrunde 1 nach (Zahlen ab vier Ziffern, Teile, Genitiv, unsichtbare Zeichen, 
 kürzeren, sichere Titel) und besteht weiter; keiner der 95 Einträge liegt im Teil, den der neue Schnitt am Satzende wegnimmt.
 Die Nachprüfung (C# und `research_verify.py`) meldet auch einen Ausschnitt, der in einem Wort oder einer Zahl beginnt oder endet.
 
-**Abnahme am echten Lauf (Vertrag 9.1):** Die Audit-Dateien des Recherchedienstes (`Research:AuditDirectory`, nur für Nutzer mit
-Override) prüft dieselbe Nachprüfung: `(cd tools/Eval && python3 -m geef_eval.research_verify --audit <verzeichnis> --out <bericht>)`.
-Danach das Verzeichnis löschen.
-
 **R3 (Paarvergleich mit/ohne Recherche)** liegt nicht hier, sondern in `tools/Eval/geef_eval/research_pairs.py` (siehe
 `tools/Eval/README.md`).

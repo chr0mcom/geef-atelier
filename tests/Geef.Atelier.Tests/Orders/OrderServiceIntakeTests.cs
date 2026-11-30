@@ -46,7 +46,6 @@ public sealed class OrderServiceIntakeTests(PostgresFixture postgres)
         Assert.Equal(OrderState.Analyzing, order.State);
         Assert.Null(order.IntakeOutcome);
         Assert.Equal(0, await host.QueryAsync(db => db.Runs.CountAsync(r => r.OrderId == submission.OrderId)));
-        Assert.False(await host.QueryAsync(db => db.OrderIntakeShadows.AnyAsync(s => s.OrderId == submission.OrderId)));
 
         var view = await host.WithScopeAsync(sp => sp.GetRequiredService<IOrderService>().GetAsync(submission.OrderId, user));
         Assert.Equal(OrderDisplayState.Preparing, view!.Display.State);
@@ -64,28 +63,8 @@ public sealed class OrderServiceIntakeTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Shadow_starts_the_run_and_queues_a_shadow_row_while_off_stays_stage_one()
+    public async Task Off_starts_the_run_at_once_as_in_stage_one()
     {
-        var signal = new RecordingSignal();
-        string shadowSnapshot;
-        await using (var host = await StartAsync(IntakeMode.Shadow, signal))
-        {
-            var user = NewUser();
-            var submission = await SubmitAsync(host, new SubmitOrderRequest(Request, user, OrderEntry.Web));
-
-            Assert.Equal(OrderDisplayState.Queued, submission.State);
-            var run = await host.QueryAsync(db => db.Runs.AsNoTracking().SingleAsync(r => r.Id == submission.RunId));
-            Assert.Equal(Request, run.BriefingText);
-            shadowSnapshot = run.CrewSnapshot!;
-            var shadow = await host.QueryAsync(db => db.OrderIntakeShadows.AsNoTracking().SingleAsync(s => s.OrderId == submission.OrderId));
-            Assert.Equal(IntakeShadowStatuses.Pending, shadow.Status);
-            Assert.Equal(1, signal.Wakes);
-            Assert.Equal(OrderState.Ready, (await LoadAsync(host, submission.OrderId)).State);
-
-            var bypassed = await SubmitAsync(host, new SubmitOrderRequest(Request, user, OrderEntry.Mcp, AllowQuestions: false));
-            Assert.False(await host.QueryAsync(db => db.OrderIntakeShadows.AnyAsync(s => s.OrderId == bypassed.OrderId)));
-        }
-
         var offSignal = new RecordingSignal();
         await using (var host = await StartAsync(IntakeMode.Off, offSignal))
         {
@@ -94,9 +73,7 @@ public sealed class OrderServiceIntakeTests(PostgresFixture postgres)
 
             var run = await host.QueryAsync(db => db.Runs.AsNoTracking().SingleAsync(r => r.Id == submission.RunId));
             Assert.Equal(Request, run.BriefingText);
-            Assert.Equal(shadowSnapshot, run.CrewSnapshot);
             Assert.Equal(SystemCrew.ReviewedTemplateName, run.CrewTemplateName);
-            Assert.False(await host.QueryAsync(db => db.OrderIntakeShadows.AnyAsync(s => s.OrderId == submission.OrderId)));
             Assert.Equal(0, offSignal.Wakes);
             var view = await host.WithScopeAsync(sp => sp.GetRequiredService<IOrderService>().GetAsync(submission.OrderId, user));
             Assert.Null(view!.Clarification);
@@ -265,7 +242,7 @@ public sealed class OrderServiceIntakeTests(PostgresFixture postgres)
         var user = NewUser();
 
         var failedOrder = await SubmitAsync(host, new SubmitOrderRequest(Request, user, OrderEntry.Web));
-        var fallback = IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 40_000, null, BriefMode.AppendAnswers);
+        var fallback = IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 40_000, null);
         var failedRun = await StartAsync(host, failedOrder.OrderId, OrderState.Analyzing, fallback, IntakeOutcome.Failed, recordIsNew: true);
         Assert.NotNull(failedRun);
         var failed = await LoadAsync(host, failedOrder.OrderId);

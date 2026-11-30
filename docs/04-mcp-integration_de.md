@@ -2,7 +2,7 @@
 
 *[English](04-mcp-integration.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-28 (D-093: `review` in `get_order_result`, Wartezeiten und wie lange nachgefragt wird, der letzte Stil-Schritt in `revise_order`; davor 2026-11-27: zweiter Zusatz zu D-087: `extraCareful` entfernt; D-091: Etappe 8d, der Server bietet die zehn Auftragswerkzeuge und für eine Version fünf Stummel an, die älteren Werkzeuge und `Mcp:LegacyTools` entfallen; zuvor D-089: Template Studio entfernt; D-086: Server-Hinweise höchstens 3.900 Zeichen, MCP-SDK exakt 2.4.0, Transport ausdrücklich zustandslos; 2026-11-26, D-083: `profile` speichert vier About-me-Felder; Etappe 6: Upload-Ticket; Etappe 5: Werkzeuge für gelieferte Aufträge; Etappe 3: Prüfstand in `get_order_result`; Etappe 1: Auftrags-Werkzeuge und Server-Hinweise)*
+*Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28: D-093: `review` in `get_order_result`, Wartezeiten und wie lange nachgefragt wird, der letzte Stil-Schritt in `revise_order`; davor 2026-11-27: zweiter Zusatz zu D-087: `extraCareful` entfernt; D-091: Etappe 8d, der Server bietet die zehn Auftragswerkzeuge und für eine Version fünf Stummel an, die älteren Werkzeuge und `Mcp:LegacyTools` entfallen; zuvor D-089: Template Studio entfernt; D-086: Server-Hinweise höchstens 3.900 Zeichen, MCP-SDK exakt 2.4.0, Transport ausdrücklich zustandslos; 2026-11-26, D-083: `profile` speichert vier About-me-Felder; Etappe 6: Upload-Ticket; Etappe 5: Werkzeuge für gelieferte Aufträge; Etappe 3: Prüfstand in `get_order_result`; Etappe 1: Auftrags-Werkzeuge und Server-Hinweise)*
 
 ## Warum MCP
 

@@ -411,24 +411,4 @@ public sealed class IntakeCorpusTests(ITestOutputHelper output)
         Assert.Equal(GateVerdict.NotEvaluable, Verdict(verdicts, "a", CorpusEvaluation.Second).Verdict);
         Assert.Equal(GateVerdict.Failed, Verdict(verdicts, "f", CorpusEvaluation.Second).Verdict);
     }
-
-    [Fact]
-    public void The_help_offers_no_production_limit_for_shadow_because_it_has_none()
-    {
-        var program = File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "IntakeEval", "Program.cs"));
-        var shadowUsage = program.Split('\n').Single(l => l.TrimStart().StartsWith("IntakeEval shadow", StringComparison.Ordinal));
-
-        Assert.DoesNotContain("--production-timeout-seconds", shadowUsage, StringComparison.Ordinal);
-        Assert.Contains("--production-timeout-seconds", program, StringComparison.Ordinal);
-    }
-
-    private static string RepositoryRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "tools", "IntakeEval", "Program.cs")))
-                return dir.FullName;
-        }
-        throw new DirectoryNotFoundException("tools/IntakeEval/Program.cs not found above the test output.");
-    }
 }

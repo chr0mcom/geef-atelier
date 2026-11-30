@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using Geef.Atelier.Application.Intake;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Intake;
-using Geef.Atelier.Core.Persistence.Intake;
 using Geef.Atelier.Core.Persistence.Orders;
 using Geef.Atelier.Infrastructure.Intake;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +18,6 @@ public sealed class OrderIntakeWorkerTests
     {
         public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ConcurrentQueue<Guid> Processed { get; } = new();
-        public ConcurrentQueue<Guid> Shadowed { get; } = new();
         public ConcurrentQueue<DateTimeOffset> StuckSweeps { get; } = new();
         public ConcurrentQueue<DateTimeOffset> UnansweredSweeps { get; } = new();
         public int Running;
@@ -30,13 +28,6 @@ public sealed class OrderIntakeWorkerTests
             Processed.Enqueue(orderId);
             await Hold(ct);
             return IntakeProcessResult.Started;
-        }
-
-        public async Task<IntakeProcessResult> ProcessShadowAsync(Guid orderId, CancellationToken ct)
-        {
-            Shadowed.Enqueue(orderId);
-            await Hold(ct);
-            return IntakeProcessResult.ShadowRecorded;
         }
 
         public Task<int> StartStuckAsync(DateTimeOffset now, CancellationToken ct)
@@ -68,20 +59,18 @@ public sealed class OrderIntakeWorkerTests
     }
 
     private readonly IntakeOrders _orders = new();
-    private readonly IntakeShadows _shadows = new();
     private readonly GatedIntakeService _service = new();
     private readonly ManualTime _time = new(Start);
     private readonly ChannelOrderIntakeSignal _signal = new();
 
-    private OrderIntakeWorker Worker(IntakeOptions? options = null, IntakeMode mode = IntakeMode.On)
+    private OrderIntakeWorker Worker(IntakeOptions? options = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IOrderRepository>(_orders);
-        services.AddSingleton<IIntakeShadowRepository>(_shadows);
         services.AddSingleton<IOrderIntakeService>(_service);
         var provider = services.BuildServiceProvider();
         return new OrderIntakeWorker(provider.GetRequiredService<IServiceScopeFactory>(), _signal,
-            Options.Create(new OrderOptions { IntakeMode = mode }), Options.Create(options ?? new IntakeOptions()),
+            Options.Create(options ?? new IntakeOptions()),
             NullLogger<OrderIntakeWorker>.Instance, _time);
     }
 
@@ -192,54 +181,6 @@ public sealed class OrderIntakeWorkerTests
 
         Assert.Equal([Start, Start.AddSeconds(61)], _service.StuckSweeps);
         Assert.Equal([Start, Start.AddSeconds(61)], _service.UnansweredSweeps);
-    }
-
-    [Fact]
-    public async Task Shadow_rows_are_worked_only_in_shadow_mode_and_with_an_empty_live_queue()
-    {
-        var shadow = Guid.NewGuid();
-        _shadows.Pending.Add(shadow);
-        _orders.Candidates.Add(Guid.NewGuid());
-        _orders.ClaimRefused.UnionWith(_orders.Candidates);
-        var worker = Worker(mode: IntakeMode.Shadow);
-        _service.Gate.SetResult();
-
-        await worker.RunOnceAsync(CancellationToken.None);
-        Assert.Empty(_service.Shadowed);
-        Assert.Equal(0, _shadows.Lists);
-
-        _orders.Candidates.Clear();
-        await worker.RunOnceAsync(CancellationToken.None);
-        await Drain(worker);
-        Assert.Equal([shadow], _service.Shadowed);
-    }
-
-    [Theory]
-    [InlineData(IntakeMode.On)]
-    [InlineData(IntakeMode.Off)]
-    public async Task Shadow_rows_are_ignored_outside_shadow_mode(IntakeMode mode)
-    {
-        _shadows.Pending.Add(Guid.NewGuid());
-        var worker = Worker(mode: mode);
-
-        await worker.RunOnceAsync(CancellationToken.None);
-
-        Assert.Empty(_service.Shadowed);
-        Assert.Equal(0, _shadows.Lists);
-    }
-
-    [Fact]
-    public async Task Live_orders_are_worked_even_when_the_intake_is_off()
-    {
-        var leftover = Guid.NewGuid();
-        _orders.Candidates.Add(leftover);
-        var worker = Worker(mode: IntakeMode.Off);
-        _service.Gate.SetResult();
-
-        await worker.RunOnceAsync(CancellationToken.None);
-        await Drain(worker);
-
-        Assert.Equal([leftover], _service.Processed);
     }
 
     [Fact]

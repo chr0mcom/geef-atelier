@@ -41,7 +41,6 @@ public static class BriefingSections
         IntakeBriefComposer.AssumptionsNotShownHeadingStart,
         IntakeBriefComposer.OpenFactsHeadingStart,
         IntakeBriefComposer.ProfileHeading,
-        IntakeBriefComposer.UnderstandingLead,
         RevisionBrief.Heading,
     ];
 
@@ -159,7 +158,7 @@ public static class BriefingSections
     private const string ItemStart = "- ";
     private const string AnswerArrow = " → ";
 
-    private enum BriefBlock { None, Understanding, Answers, Corrections, FormAssumptions, OpenFacts, Changes, OpenQuestions, NotChecked }
+    private enum BriefBlock { None, Answers, Corrections, FormAssumptions, OpenFacts, Changes, OpenQuestions, NotChecked }
 
     private static BriefBlock? BlockOf(string line) => line switch
     {
@@ -170,7 +169,6 @@ public static class BriefingSections
         _ when line.StartsWith(IntakeBriefComposer.AssumptionsHeadingStart, StringComparison.Ordinal)
                || line.StartsWith(IntakeBriefComposer.AssumptionsNotShownHeadingStart, StringComparison.Ordinal) => BriefBlock.FormAssumptions,
         _ when line.StartsWith(IntakeBriefComposer.OpenFactsHeadingStart, StringComparison.Ordinal) => BriefBlock.OpenFacts,
-        _ when line.StartsWith(IntakeBriefComposer.UnderstandingLead, StringComparison.Ordinal) => BriefBlock.Understanding,
         _ when line == RevisionBrief.Heading => BriefBlock.Changes,
         _ => null,
     };

@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](16-version-2.md)*
 
-*Letzte Aktualisierung: 2026-11-28*
+*Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28)*
 
 **Version 2.0.0 ist ein großes Update (Major Update).** Die einstellbaren Crews gibt es nicht mehr. Statt festzulegen, wer
 schreibt und wer prüft, sagst du, was du brauchst, beantwortest höchstens drei Fragen und bekommst einen Text mit Bericht. Fast

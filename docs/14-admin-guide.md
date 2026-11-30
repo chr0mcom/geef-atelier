@@ -2,7 +2,7 @@
 
 *[Deutsch](14-admin-guide_de.md) · **English***
 
-*Last updated: 2026-11-29 (the film on the start page and the switches it assumes, D-094; before that 2026-11-28: review rounds and the final style edit with their switches, the OpenRouter requirement, D-093; before that 2026-11-27: "Extra careful" removed with its switch, second addendum to D-087; D-091: stage 8d, workshop editors, older review loop and older MCP tools removed with their switches; before that `Orders:TellOnce = On`, addendum to D-083; `Research:Mode = On`, addendum to D-074)*
+*Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-29: the film on the start page and the switches it assumes, D-094; before that 2026-11-28: review rounds and the final style edit with their switches, the OpenRouter requirement, D-093; before that 2026-11-27: "Extra careful" removed with its switch, second addendum to D-087; D-091: stage 8d, workshop editors, older review loop and older MCP tools removed with their switches; before that `Orders:TellOnce = On`, addendum to D-083; `Research:Mode = On`, addendum to D-074)*
 
 This guide is for administrators: people who add accounts, decide which features are on and look after the providers. How
 to install and host Atelier is in the [developer and host guide](15-developer-guide.md) and the [README](../README.md); every
@@ -36,7 +36,7 @@ switch one on.
 |---|---|---|---|---|
 | Several checks, revisions and checking again, with advisors (D-093) | `Review:Mode` (`Off`, `On`) | `On` | `On` (D-093) | `Review:ModeOverrides:<user>` |
 | Final style edit of every text with review rounds (D-093) | `StylePass:Mode` (`Off`, `On`) | `On` | `On` (D-093) | – |
-| Questions before the start | `Orders:IntakeMode` (`Off`, `Shadow`, `On`) | `Shadow` | `On` (D-072) | – |
+| Questions before the start | `Orders:IntakeMode` (`Off`, `On`) | `On` | `On` (D-072, D-096) | – |
 | Changing a finished text | `Orders:Revise` (`Off`, `On`) | `Off` | `On` (D-078) | `Orders:ReviseOverrides:<user>` |
 | Looking things up on the web | `Research:Mode` (`Off`, `On`) | `Off` | `On` (addendum to D-074) | `Research:ModeOverrides:<user>` |
 | Fact check | `Direct:FactCheckMode` (`Off`, `Shadow`, `Report`, `On`) | `Report` | `Report` (D-073) | `Direct:FactCheckModeOverrides:<user>` |
