@@ -10,11 +10,6 @@
         <div class="quote">
             A place to get things written. <em>Say what you need in your own words</em>, and get a finished text with what was checked.
         </div>
-        <div class="colophon">
-            <span>EST. 2026 · ZÜRICH</span>
-            <span>VOL. III</span>
-            <span>NO. 047</span>
-        </div>
     </div>
     <div class="login-right">
         @if (Error is not null)
@@ -27,21 +22,21 @@
             {
                 <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
             }
-            <h1>Enter the atelier</h1>
-            <p class="sub">Sign in to your account.</p>
+            <h1>Sign in</h1>
+            <p class="sub">With the username and password of your account.</p>
 
             <div class="field">
-                <label for="username">Handle</label>
+                <label for="username">Username</label>
                 <input id="username" type="text" name="Model.Username" autocomplete="username" required />
             </div>
             <div class="field">
-                <label for="password">Passphrase</label>
+                <label for="password">Password</label>
                 <input id="password" type="password" name="Model.Password" autocomplete="current-password"
-                       required placeholder="•••••••••" />
+                       required />
             </div>
 
             <button type="submit" class="btn primary btn-login" style="width:100%;justify-content:center;padding:12px 16px;margin-top:6px">
-                Open the door
+                Sign in
             </button>
         </form>
     </div>

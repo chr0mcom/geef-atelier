@@ -243,6 +243,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* ---- Top nav (the atelier signboard) ---- */
@@ -601,15 +602,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   z-index: 2;
 }
 .login-left .quote em { color: var(--hero); font-style: italic; }
-.login-left .colophon {
-  font-size: 11px;
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  z-index: 2;
-  display: flex; gap: 18px; align-items: center;
-}
 /* Animated ink-drop background — pure CSS */
 .ink-pool {
   position: absolute;
@@ -646,6 +638,11 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
 .login-card {
   width: 100%;
   max-width: 360px;
+}
+@media (max-width: 760px) {
+  .login-stage { grid-template-columns: minmax(0, 1fr); }
+  .login-left { display: none; }
+  .login-right { padding: 32px 16px; }
 }
 .login-card h1 {
   font-family: var(--font-display);
@@ -787,6 +784,12 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
 }
 .run-row.has-delete {
   grid-template-columns: 28px 130px 1fr auto auto auto;
+}
+@media (max-width: 760px) {
+  .run-row, .run-row.has-delete { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px 8px; }
+  .run-row .run-stamp, .run-row .progress, .run-row .open-link, .run-row::before { display: none; }
+  .run-row .when, .run-row .body { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+  .run-row .run-delete-inline { grid-column: 2; grid-row: 1 / span 2; }
 }
 .run-row:hover {
   background: color-mix(in oklch, var(--surface) 60%, transparent);
@@ -1813,6 +1816,9 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
     border-collapse: collapse;
     font-size: 0.875rem;
 }
+@media (max-width: 640px) {
+    .crew-table { display: block; overflow-x: auto; }
+}
 
 .crew-table th,
 .crew-table td {
@@ -1927,6 +1933,10 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
 .user-row.editing {
     display: block;
     padding: 0;
+}
+@media (max-width: 640px) {
+    .user-row { flex-wrap: wrap; }
+    .user-row > * { min-width: 0; overflow-wrap: anywhere; }
 }
 .user-row:not(.editing):hover {
     background: var(--surface-2, var(--surface));

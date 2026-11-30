@@ -87,4 +87,28 @@ public sealed class LoginFlowTests(PlaywrightFixture pw, PostgresFixture pg) : I
             await page.CloseAsync();
         }
     }
+
+    [Fact]
+    public async Task On_a_phone_the_sign_in_form_fits_and_says_what_it_asks_for_in_plain_words()
+    {
+        var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { ViewportSize = new ViewportSize { Width = 360, Height = 740 } });
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync($"{_host!.BaseUrl}/login");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+            Assert.Equal(["Username", "Password"], await page.Locator(".login-card label").AllTextContentsAsync());
+            Assert.Equal("Sign in", (await page.Locator("button.btn-login").TextContentAsync())!.Trim());
+            Assert.True(await page.Locator("input#username").IsVisibleAsync());
+            var box = await page.Locator(".login-card").BoundingBoxAsync();
+            Assert.True(box!.X >= 0 && box.X + box.Width <= 360, "The sign-in form leaves the screen.");
+            var overflow = await page.EvaluateAsync<int>("document.documentElement.scrollWidth - document.documentElement.clientWidth");
+            Assert.True(overflow <= 0, $"The sign-in page scrolls sideways by {overflow} px.");
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
 }
