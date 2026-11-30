@@ -42,8 +42,7 @@ The server offers exactly these ten tools:
 | `profile` | Read, and partly fill, the caller's own About me details |
 
 Orders are the unit the person works with; runs are the technical record underneath (one order can have several runs) and
-have no tools of their own. Besides these ten, five [stubs of removed tools](#stubs-of-removed-tools-one-version) are listed
-for one version.
+have no tools of their own.
 
 ### Orders: `submit_order`, `answer_order`, `get_order_status`, `get_order_result` (stages 1 to 3)
 
@@ -73,7 +72,7 @@ Refused attachments are counted (stage 6, no switch): every rejection of the att
 
 ### Orders after delivery: `revise_order`, `export_order`, `cancel_order`, `list_orders`, `profile` (stage 5)
 
-The server registers its tools one by one (`McpToolCatalog`): the order tools and the stubs always, `prepare_attachment`
+The server registers its tools one by one (`McpToolCatalog`): the order tools always, `prepare_attachment`
 only while `Uploads:Tickets` is `On`.
 
 - `revise_order(orderId, change?, quick?[])` writes a new version of a finished text and asks the writer to make only the change the person asks for (the same as "Change something" on the web page). The new version goes through the same checks; its final style edit can also reword other passages, and the result names how many (D-093). Nothing checks that nothing else changed; the person can compare the versions ("Show changes" on the web page, or `export_order` with `version`). Only the owner of the order can change it – administrators and the static token get `Order not found.` for orders of others. `change` is the person's words, word for word; the client never rephrases them or adds changes of its own. `quick` takes `shorter`, `more_formal`, `friendlier`, `simpler` (case, `-` or a blank instead of `_` and the button name "Simpler words" are accepted; anything else is refused with the names that work). At least one of both is needed. There is no quick change for a longer text (since the remaining plan, package 1, D-078): `longer` is refused as a tool error (when changing is switched off for the person, with "Changing a text is not available yet." instead) that starts with "To make the text longer, tell the writer what to add.", and nothing is started; the client asks the person what to add and passes their words in `change`. Asking for a longer text in one's own words is made like any other change. Atelier asks no questions and looks nothing up again. The new version gets the same automatic checks as every version, except that the rules of the first request (length, language, no placeholders, lists, headings, emojis, ruled-out and required words) only lead to notes, because the change may replace them; `checks` names a rule that is kept as a rule of the first request. Answer: `{orderId, state, version, notices, message}`. While a version is being written, a further call changes nothing and answers with the running version and the notice "A change is already being made.". Refusals (switched off for the person: "Changing a text is not available yet.", no text yet, stopped order, too many versions, change too long) come back as a tool error in plain English; the client passes them on and never changes the text itself. The switch is `Orders:Revise` (shipped `On` since D-078).
@@ -106,22 +105,13 @@ Two new capabilities of the revision 2026-07-28, each behind its own switch in `
 - **Falling back to `needs_input`** with a sentence in front: form closed (`cancel`) or sent without a choice, declined (`decline`, with a pointer to `skip=true`), expired, unusable answers or changed questions. Without a form everything stays as today: clients of older revisions, clients without forms, switch `Off`, reading that takes longer than the wait (`preparing`), orders in languages other than German and English or with letters outside the Latin script, and questions, options or file names the filter recognises: common forms of words for secrets (also written apart, such as "Pass-Wort", "P.I.N."), links and addresses (also "punkt de"/"dot com", bare IP addresses, `.md`/`.zip`/`.mov` in a question or option, `tel:`), phone and other long digit runs, requests to call or reply by SMS, hidden characters, texts that are too long (240/120/120 characters). The filter finds common forms, not all of them; because the form has no text input, nothing can be entered through it anyway. It applies in addition to the guard of the clarifier, without its exception for requests that are about such topics themselves.
 - **Switch `Off` and a value of the server.** If a real value of this server comes back while `Off` (only possible if `On` held before), `submit_order` answers with the state of that order and creates no second one; any other value is passed over as before.
 
-### Stubs of removed tools (one version)
+### Removed tools
 
 The older run, crew, knowledge-base, learning, artifact and template tools were removed in stage 8d (D-091), together with
-the switch `Mcp:LegacyTools`. Because clients keep tool lists cached, five names stay registered for one version:
-`submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and `get_run_details`. All their
-parameters are optional and unused. Their description starts with "Removed: use … instead.", and **every call fails** with
-a tool error that names the successor:
-
-| Stub | Error message |
-|---|---|
-| `submit_request`, `submit_auto_crew_request` | "This tool was removed. To get a text written, call submit_order with the person's request word for word." |
-| `get_run_status` | "This tool was removed. Call get_order_status with the orderId; list_orders shows the orders." |
-| `get_run_result`, `get_run_details` | "This tool was removed. Call get_order_result with the orderId; list_orders shows the orders." |
-
-All other former tool names (`cancel_run`, `list_runs`, the `list_*` tools for crews, profiles, providers, models,
-knowledge and learnings, the run artifact tools and the template proposal tools) are not registered any more.
+the switch `Mcp:LegacyTools`. The five names that stayed registered for one version as stubs (`submit_request`,
+`submit_auto_crew_request`, `get_run_status`, `get_run_result` and `get_run_details`) were removed in D-096. None of the former
+tool names (also `cancel_run`, `list_runs`, the `list_*` tools for crews, profiles, providers, models, knowledge and learnings,
+the run artifact tools and the template proposal tools) is registered any more; a call to one fails as a call to an unknown tool.
 
 ### Visibility over MCP (D-042)
 

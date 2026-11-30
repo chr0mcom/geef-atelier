@@ -344,9 +344,7 @@ einzureichen; ein Neustart räumt auf dieselbe Weise auf.
 
 Der MCP-Server (`Geef.Atelier.Mcp`) läuft unter `/mcp` über zustandsloses Streamable HTTP mit Bearer-Anmeldung. Er bietet
 zehn Werkzeuge: `submit_order`, `answer_order`, `get_order_status`, `get_order_result`, `list_orders`, `cancel_order`,
-`revise_order`, `export_order`, `prepare_attachment` (nur solange `Uploads:Tickets` auf `On` steht) und `profile`. Die fünf
-Namen `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` und `get_run_details` bleiben für
-eine Version als Stummel registriert: Jeder Aufruf scheitert mit einer Meldung, die den Nachfolger nennt. Die Werkzeuge
+`revise_order`, `export_order`, `prepare_attachment` (nur solange `Uploads:Tickets` auf `On` steht) und `profile`. Die Werkzeuge
 rufen `IOrderService` auf, denselben Dienst wie die Webseiten. `McpToolCatalog` registriert die Werkzeuge einzeln, und
 `McpToolBindingCheck` verhindert den Start, wenn ein Werkzeug-Parameter, der ein Dienst ist, nicht registriert ist.
 Einzelheiten: [MCP-Integration](04-mcp-integration_de.md) und [Endpunkt-Referenz](09-endpoint-reference_de.md).

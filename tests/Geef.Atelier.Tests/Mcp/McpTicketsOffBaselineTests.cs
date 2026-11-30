@@ -40,12 +40,15 @@ namespace Geef.Atelier.Tests.Mcp;
 /// All four were taken again once more after the review of D-093: <c>get_order_result</c> says that <c>versionsWritten</c> and
 /// <c>deliveredVersion</c> count drafts and asks to say any state of the final edit but <c>applied</c>, <c>revise_order</c> promises the
 /// reworded passages only where a final edit runs, and the times say "usually".
+/// The two tool list hashes were taken again once more for D-096: the five stubs <c>submit_request</c>, <c>submit_auto_crew_request</c> and
+/// <c>get_run_*</c> are gone, so the list holds the nine order tools, and <c>submit_order</c> no longer has the hidden parameter
+/// <c>extraCareful</c>, which was never part of the schema. The instructions did not change.
 /// </summary>
 public sealed class McpTicketsOffBaselineTests
 {
-    private const string ToolsHash = "66f645cf0b2a0752973460827116b4c95557221ffa7964407be6c582de4a280a";
+    private const string ToolsHash = "2f4bcaeff5f5b1fb0f8b38c31c4d6edafdb62dd139f5e8869013e346c5b9d130";
     private const string InstructionsHash = InstructionsWithoutLegacyHash;
-    private const string ToolsBeforeAboutMeHash = "29ca778ada0835dd7a1e7761212d84de78cc66907358518dccaca0a6b7962686";
+    private const string ToolsBeforeAboutMeHash = "6401f4187aa52490e22178c18446b69cdaf780f0ded36e058f4772b160614aab";
     private const string InstructionsBeforeAboutMeHash = InstructionsWithoutLegacyBeforeAboutMeHash;
     private const string InstructionsWithoutLegacyHash = "4c75829e0edc8284b5a1c39be5234cc9e28daf6234b493b09a73897003cdfc51";
     private const string InstructionsWithoutLegacyBeforeAboutMeHash = "84c364b20a7a018e232e23ff0aaaefe3093010caf65177a73fa785405164cc5a";

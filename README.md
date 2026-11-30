@@ -239,8 +239,7 @@ Prerequisite: the OAuth client must be registered under **OAuth clients** in the
 
 The server offers `submit_order`, `answer_order`, `get_order_status`, `get_order_result`, `revise_order`, `export_order`,
 `cancel_order`, `list_orders`, `profile` and, while `Uploads:Tickets` is `On`, `prepare_attachment`. The older tools were removed
-in stage 8d (D-091). For one version `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and
-`get_run_details` remain as stubs: every call fails with an error that names the successor. Behind `Mcp:Skills` and
+in stage 8d (D-091); the five stubs that kept their names for one version followed in D-096. Behind `Mcp:Skills` and
 `Mcp:Elicitation` (both shipped `On`, D-088, checked with Claude Code) the server can also offer a skill about using Atelier and ask
 its questions as a form of the client. Overview: [docs/13-ai-assistant-guide.md](docs/13-ai-assistant-guide.md) (the tool table
 there is checked against the server by a test); contracts: [docs/04-mcp-integration.md](docs/04-mcp-integration.md),
@@ -517,7 +516,7 @@ fail over to the same model only (D-090). Research was switched on for everyone 
 **Rebuild, final cut (stage 8d, D-091) ✅** Removed the older way of working and everything only it used: composer and Auto-Crew,
 the tool system, the learning loop, the vector knowledge base with embeddings, the old grounding sources, finishing steps and run
 artifacts, advisors, specialization packs, the old review loop with its templates and safeguard switches, the workshop with its
-editors and dashboard, the live dashboard hub, the form `/new` and the older MCP tools (five stay as stubs for one version). The
+editors and dashboard, the live dashboard hub, the form `/new` and the older MCP tools (five stayed as stubs for one version and were removed in D-096). The
 standard way remains; "Extra careful" was removed as well after its measurement (second addendum to D-087). No table or column was dropped: old orders and runs
 stay readable, and a run of a removed setup fails with a plain sentence instead of running. Earlier entries above describe what
 was built at their time. *Note of 2026-11-28: advisors and review rounds did not stay gone. Version 2.1 (D-093, below) brought

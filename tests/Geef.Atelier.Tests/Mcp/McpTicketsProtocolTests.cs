@@ -55,7 +55,7 @@ public sealed class McpTicketsProtocolTests
 
         var tools = await session.Client.ListToolsAsync();
 
-        Assert.Equal(15, tools.Count);
+        Assert.Equal(10, tools.Count);
         var prepare = tools.Single(t => t.Name == "prepare_attachment").ProtocolTool;
         Assert.Equal(PrepareAttachmentTool.ToolDescription, prepare.Description);
         Assert.Equal(["fileName", "sizeBytes"], Properties(prepare));

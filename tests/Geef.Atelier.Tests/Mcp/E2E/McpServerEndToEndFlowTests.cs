@@ -50,7 +50,7 @@ public sealed class McpServerEndToEndFlowTests(PostgresFixture pg) : IAsyncLifet
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadAsStringAsync();
-        Assert.Contains("submit_request", body);
+        Assert.Contains("submit_order", body);
     }
 
     [Fact]

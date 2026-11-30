@@ -18,7 +18,7 @@ namespace Geef.Atelier.Mcp;
 public static class McpServiceExtensions
 {
     /// <summary>
-    /// Registers the MCP server with the tools of <see cref="McpToolCatalog"/>: the order tools and the stubs of the removed older tools
+    /// Registers the MCP server with the tools of <see cref="McpToolCatalog"/>: the order tools
     /// always, the ticket tools and the ticket step of the instructions while <c>Uploads:Tickets</c> is <c>On</c>.
     /// While tickets are off, <c>submit_order</c> does not offer <c>uploadIds</c>, so the tool list and the instructions are the same
     /// as before upload tickets; while they are on, its description and that of <c>attachments</c> name <c>prepare_attachment</c>. The longest wait named in the instructions and in <c>get_order_status</c> is
@@ -57,8 +57,6 @@ public static class McpServiceExtensions
             services.AddSingleton(sp => CreateOrderTool(method, sp));
         foreach (var method in McpToolCatalog.TicketTools.ToolMethods())
             services.AddSingleton(sp => new TicketMcpTool(method.CreateTool(sp)));
-        foreach (var method in McpToolCatalog.RetiredTools.ToolMethods())
-            services.AddSingleton(sp => method.CreateTool(sp));
 
         services.AddDataProtection();
         services.TryAddSingleton(TimeProvider.System);
@@ -84,7 +82,6 @@ public static class McpServiceExtensions
         var tool = method.CreateTool(services, description);
         if (!submit)
             return tool;
-        tool = tool.WithoutInputProperty(SubmitOrderTool.RetiredExtraCarefulParameter);
         return tickets
             ? tool.WithInputPropertyDescription(SubmitOrderTool.AttachmentsParameter, SubmitOrderTool.TicketAttachmentsDescription)
             : tool.WithoutInputProperty(SubmitOrderTool.UploadIdsParameter);

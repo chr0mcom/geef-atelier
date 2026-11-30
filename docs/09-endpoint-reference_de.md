@@ -33,8 +33,7 @@ Darüber entdecken OAuth-fähige Clients automatisch den Authorization Server.
 
 Der MCP-Server bietet genau diese zehn Werkzeuge an: `submit_order`, `answer_order`, `get_order_status`,
 `get_order_result`, `list_orders`, `cancel_order`, `revise_order`, `export_order`, `prepare_attachment` (nur solange
-`Uploads:Tickets` auf `On` steht) und `profile`. Für eine Version listet er außerdem fünf
-[Stummel entfernter Werkzeuge](#stummel-entfernter-werkzeuge-eine-version). Aufträge sind wie in der Web-UI
+`Uploads:Tickets` auf `On` steht) und `profile`. Aufträge sind wie in der Web-UI
 besitzergeprüft (D-042): Wer kein Administrator ist, erreicht nur die eigenen Aufträge.
 
 Mit `Mcp:Skills` auf `On` (so ausgeliefert) bietet der Server außerdem den Skill `using-atelier` als Ressourcen an
@@ -283,19 +282,6 @@ Der Server sendet Hinweise (mit `initialize` oder bei der Revision 2026-07-28 mi
 Seit Etappe 6 sagt, solange `Uploads:Tickets` `On` ist, Schritt 1, dass Dateien vor `submit_order` hochgeladen und ihre `uploadIds` übergeben werden, und Schritt 2 zu Dateien lautet: für jede Datei `prepare_attachment` aufrufen; sie mit ihrem `curlCommand` hochladen, wenn der Client Shell-Befehle ausführen und die Datei lesen kann; eine abgelehnte Datei (`usable` falsch) wird nicht erneut hochgeladen, ihr Grund geht wörtlich an die Person; kann der Client den Befehl nicht ausführen oder scheitert er ohne Antwort von Atelier, der Person den Link `uploadPage` wörtlich geben und warten, bis sie sagt, dass es erledigt ist; erst sagen, dass eine Datei angekommen ist, wenn eine Antwort von Atelier das zeigt; nur sehr kleine Textdateien dürfen als Base64 in `attachments`. Bei `Off` lautet Schritt 2 wie in Etappe 5. Seit D-086 bleiben die Hinweise in jeder Schalterkombination bei höchstens 3.900 Zeichen (Claude Code behält nur 4.096); die Einzelheiten von Ändern, Ergebnis-Fassungen, Zitaten und Export stehen in den Beschreibungen von `revise_order`, `get_order_result` und `export_order` (siehe [MCP-Integration](04-mcp-integration_de.md)).
 
 Lehnt ein Werkzeug einen Aufruf ab, antwortet es mit `isError: true` und dem Text `An error occurred invoking '<tool>': <Meldung>`; die Meldung ist englischer Klartext und sagt, wie der Aufruf zu korrigieren ist.
-
-#### Stummel entfernter Werkzeuge (eine Version)
-
-Die älteren Werkzeuge für Läufe, Crews, Wissensbasis, Learnings, Artefakte und Vorlagen wurden in Etappe 8d (D-091)
-entfernt, zusammen mit dem Schalter `Mcp:LegacyTools`. Fünf Namen bleiben für eine Version registriert, weil Clients
-Werkzeuglisten zwischenspeichern. Alle ihre Parameter sind optional und unbenutzt, ihre Beschreibung beginnt mit
-„Removed: use … instead.“, und jeder Aufruf liefert einen Werkzeugfehler:
-
-| Stummel | Fehlermeldung |
-|---|---|
-| `submit_request`, `submit_auto_crew_request` | „This tool was removed. To get a text written, call submit_order with the person's request word for word.“ |
-| `get_run_status` | „This tool was removed. Call get_order_status with the orderId; list_orders shows the orders.“ |
-| `get_run_result`, `get_run_details` | „This tool was removed. Call get_order_result with the orderId; list_orders shows the orders.“ |
 
 ---
 

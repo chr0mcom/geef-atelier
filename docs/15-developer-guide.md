@@ -82,9 +82,6 @@ A run none accepts fails with "This task was set up in a way this version cannot
 
 The server offers `submit_order`, `answer_order`, `get_order_status`, `get_order_result`, `list_orders`, `cancel_order`,
 `revise_order`, `export_order` and `profile`, and `prepare_attachment` while `Uploads:Tickets` is `On` (`McpToolCatalog`).
-`Mcp/Tools/RetiredTools.cs` keeps `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and
-`get_run_details` for one version: optional parameters, a description starting with "Removed: use … instead.", and every call fails
-with an error that names the successor.
 
 ## Database and migrations
 
@@ -139,7 +136,7 @@ When you add a switch that changes what a person can do, add it to `HowItWorksFe
   `tools/ResearchEval` (research). Changing the prompt or schema of the clarifier, the fact check or the passage picker makes the
   stored measurement invalid; for the clarifier and the fact check, tests with input hashes turn red until it is measured again.
 - **Drift guards for the documentation:** the tool table in [13-ai-assistant-guide.md](13-ai-assistant-guide.md) and its German
-  version is compared with the tools the server offers, without the stubs; every guide must exist in both languages and be listed for `/docs`. Every document
+  version is compared with the tools the server offers; every guide must exist in both languages and be listed for `/docs`. Every document
   served under `/docs` is rendered in a test: Mermaid blocks and HTML comments are left out (GitHub draws the diagrams), links to
   allow-listed documents go to `/docs/…`, links to other files of the repository go to GitHub, and links into the unpublished
   working folders become plain text.

@@ -33,7 +33,7 @@ Through this, OAuth-capable clients discover the authorization server automatica
 
 The MCP server offers exactly these ten tools: `submit_order`, `answer_order`, `get_order_status`, `get_order_result`,
 `list_orders`, `cancel_order`, `revise_order`, `export_order`, `prepare_attachment` (only while `Uploads:Tickets` is `On`)
-and `profile`. For one version it also lists five [stubs of removed tools](#stubs-of-removed-tools-one-version). Orders are
+and `profile`. Orders are
 owner-checked like in the web UI (D-042): non-administrators only reach their own orders.
 
 With `Mcp:Skills` `On` (as shipped) the server also offers the skill `using-atelier` as resources
@@ -282,19 +282,6 @@ The server sends instructions (with `initialize`, or with `server/discover` for 
 Since stage 6, while `Uploads:Tickets` is `On`, step 1 says to upload files before `submit_order` and to pass their `uploadIds`, and step 2 about files reads: for each file call `prepare_attachment`; upload it with its `curlCommand` if the client can run shell commands and read the file; a refused file (`usable` false) is not uploaded again, its reason goes to the person word for word; if the client cannot run the command, or it fails without an answer from Atelier, give the person its `uploadPage` link word for word and wait until they say it is done; say that a file has arrived only when an answer from Atelier shows it; only very small text files may go into `attachments` as Base64. With `Off` step 2 reads as in stage 5. Since D-086 the instructions stay at 3,900 characters at most in every combination of switches (Claude Code keeps only 4,096); the details of changing, result versions, quotes and the export are in the descriptions of `revise_order`, `get_order_result` and `export_order` (see [MCP integration](04-mcp-integration.md)).
 
 A tool that refuses a call answers with `isError: true` and the text `An error occurred invoking '<tool>': <message>`; the message is plain English and says how to fix the call.
-
-#### Stubs of removed tools (one version)
-
-The older run, crew, knowledge-base, learning, artifact and template tools were removed in stage 8d (D-091), together with
-the switch `Mcp:LegacyTools`. Five names stay registered for one version, because clients keep tool lists cached. All their
-parameters are optional and unused, their description starts with "Removed: use … instead.", and every call returns a tool
-error:
-
-| Stub | Error message |
-|---|---|
-| `submit_request`, `submit_auto_crew_request` | "This tool was removed. To get a text written, call submit_order with the person's request word for word." |
-| `get_run_status` | "This tool was removed. Call get_order_status with the orderId; list_orders shows the orders." |
-| `get_run_result`, `get_run_details` | "This tool was removed. Call get_order_result with the orderId; list_orders shows the orders." |
 
 ---
 

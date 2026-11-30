@@ -334,9 +334,7 @@ again; a restart cleans up the same way.
 
 The MCP server (`Geef.Atelier.Mcp`) is served at `/mcp` over stateless Streamable HTTP with bearer authentication. It offers
 ten tools: `submit_order`, `answer_order`, `get_order_status`, `get_order_result`, `list_orders`, `cancel_order`,
-`revise_order`, `export_order`, `prepare_attachment` (only while `Uploads:Tickets` is `On`) and `profile`. The five names
-`submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and `get_run_details` stay registered for
-one version as stubs whose every call fails with an error that names the successor. The tools call `IOrderService`, the same
+`revise_order`, `export_order`, `prepare_attachment` (only while `Uploads:Tickets` is `On`) and `profile`. The tools call `IOrderService`, the same
 service as the web pages. `McpToolCatalog` registers the tools one by one, and `McpToolBindingCheck` stops the start when a
 tool parameter that is a service has no registration. Details: [MCP integration](04-mcp-integration.md) and
 [endpoint reference](09-endpoint-reference.md).

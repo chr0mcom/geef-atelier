@@ -246,8 +246,7 @@ Voraussetzung: Der OAuth-Client muss im Menü unter **OAuth clients** (`/admin/o
 
 Der Server bietet `submit_order`, `answer_order`, `get_order_status`, `get_order_result`, `revise_order`, `export_order`,
 `cancel_order`, `list_orders`, `profile` und, solange `Uploads:Tickets` `On` ist, `prepare_attachment`. Die älteren Werkzeuge
-wurden in Stufe 8d entfernt (D-091). Für eine Version bleiben `submit_request`, `submit_auto_crew_request`, `get_run_status`,
-`get_run_result` und `get_run_details` als Stummel: Jeder Aufruf scheitert mit einer Fehlermeldung, die den Nachfolger nennt.
+wurden in Stufe 8d entfernt (D-091); die fünf Stummel, die für eine Version ihre Namen behielten, folgten in D-096.
 Hinter `Mcp:Skills` und `Mcp:Elicitation` (beide ausgeliefert `On`, D-088, mit Claude Code geprüft) kann der Server zusätzlich
 einen Skill zur Benutzung von Atelier anbieten und seine Rückfragen als Formular des Clients stellen. Überblick:
 [docs/13-ai-assistant-guide_de.md](docs/13-ai-assistant-guide_de.md) (die Werkzeugtabelle dort prüft ein Test gegen den Server);
@@ -533,7 +532,7 @@ alle eingeschaltet (Zusatz zu D-074).
 und Auto-Crew, das Tool-System, die Lernschleife, die Vektor-Wissensbasis mit Embeddings, die alten Grounding-Quellen,
 Abschlussschritte und Run-Artefakte, Advisor, Spezialisierungs-Packs, die ältere Prüfschleife mit ihren Vorlagen und
 Schutzschaltern, die Werkstatt mit ihren Editoren und dem Dashboard, der Live-Hub des Dashboards, das Formular `/new` und die
-älteren MCP-Werkzeuge (fünf bleiben für eine Version als Stummel). Der Standardweg bleibt; „Extra careful“ wurde nach seiner
+älteren MCP-Werkzeuge (fünf blieben für eine Version als Stummel und wurden in D-096 entfernt). Der Standardweg bleibt; „Extra careful“ wurde nach seiner
 Messung ebenfalls entfernt (zweiter Zusatz zu D-087). Keine Tabelle oder Spalte wurde gelöscht: Alte Aufträge und Läufe bleiben lesbar, und ein Lauf mit einer
 entfernten Aufstellung scheitert mit einem klaren Satz, statt zu laufen. Die früheren Einträge oben beschreiben, was zu ihrer Zeit
 gebaut wurde. *Hinweis vom 2026-11-28: Berater und Prüfrunden blieben nicht entfernt. Version 2.1 (D-093, unten) hat beide in

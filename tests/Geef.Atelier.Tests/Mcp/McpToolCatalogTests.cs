@@ -11,8 +11,7 @@ using ModelContextProtocol.Server;
 namespace Geef.Atelier.Tests.Mcp;
 
 /// <summary>
-/// The tool list of the stage-5 contract (4.4): the nine order tools and, for one version, the five stubs of the removed older tools
-/// (D-091), each naming its replacement, and the longest wait named from <c>Orders:MaxWaitSeconds</c>.
+/// The tool list of the stage-5 contract (4.4): the nine order tools, and the longest wait named from <c>Orders:MaxWaitSeconds</c>.
 /// Without configuration upload tickets are off, so the ticket tool of stage 6 is not offered here.
 /// </summary>
 public sealed class McpToolCatalogTests
@@ -20,14 +19,8 @@ public sealed class McpToolCatalogTests
     private static readonly string[] OrderToolNames =
         ["submit_order", "answer_order", "get_order_status", "get_order_result", "revise_order", "export_order", "cancel_order", "list_orders", "profile"];
 
-    private static readonly Dictionary<string, string> Successors = new(StringComparer.Ordinal)
-    {
-        ["submit_request"] = "submit_order",
-        ["submit_auto_crew_request"] = "submit_order",
-        ["get_run_status"] = "get_order_status",
-        ["get_run_result"] = "get_order_result",
-        ["get_run_details"] = "get_order_result",
-    };
+    private static readonly string[] RemovedToolNames =
+        ["submit_request", "submit_auto_crew_request", "get_run_status", "get_run_result", "get_run_details"];
 
     [Fact]
     public void Every_tool_type_of_the_assembly_is_in_exactly_one_list()
@@ -36,56 +29,32 @@ public sealed class McpToolCatalogTests
 
         Assert.Equal(9, McpToolCatalog.OrderTools.Count);
         Assert.Equal([typeof(PrepareAttachmentTool)], McpToolCatalog.TicketTools);
-        Assert.Equal([typeof(RetiredTools)], McpToolCatalog.RetiredTools);
-        var lists = McpToolCatalog.OrderTools.Concat(McpToolCatalog.TicketTools).Concat(McpToolCatalog.RetiredTools).ToList();
+        var lists = McpToolCatalog.OrderTools.Concat(McpToolCatalog.TicketTools).ToList();
         Assert.Equal(lists.Count, lists.Distinct().Count());
         Assert.Equal(all.OrderBy(t => t.Name), lists.OrderBy(t => t.Name));
-        Assert.Equal(15, typeof(McpAssemblyMarker).Assembly.ToolMethods().Count);
+        Assert.Equal(10, typeof(McpAssemblyMarker).Assembly.ToolMethods().Count);
     }
 
     [Fact]
-    public void The_server_offers_the_nine_order_tools_and_the_five_stubs()
+    public void The_server_offers_the_nine_order_tools()
     {
         var tools = Tools();
 
-        Assert.Equal(14, tools.Count);
-        Assert.Equal(OrderToolNames.Concat(Successors.Keys).Order(StringComparer.Ordinal), tools.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(9, tools.Count);
+        Assert.Equal(OrderToolNames.Order(StringComparer.Ordinal), tools.Keys.Order(StringComparer.Ordinal));
         Assert.DoesNotContain("prepare_attachment", tools.Keys);
+        Assert.All(tools.Values, t => Assert.DoesNotContain("Removed", t.ProtocolTool.Description ?? string.Empty, StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Without_configuration_the_stubs_are_offered()
+    public void Without_configuration_only_the_order_tools_are_offered()
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAtelierMcp();
         using var provider = services.BuildServiceProvider();
 
-        Assert.Equal(14, provider.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!.Count);
-    }
-
-    [Fact]
-    public void Every_stub_names_its_replacement_and_the_order_tools_name_no_removed_tool()
-    {
-        var tools = Tools();
-
-        foreach (var (old, successor) in Successors)
-            Assert.Equal($"Removed: use {successor} instead. Every call returns an error that names it.", tools[old].ProtocolTool.Description);
-        Assert.All(tools.Where(t => !Successors.ContainsKey(t.Key)),
-            t => Assert.DoesNotContain("Removed", t.Value.ProtocolTool.Description ?? string.Empty, StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void The_stubs_keep_the_parameters_of_the_removed_tools_and_require_none()
-    {
-        var tools = Tools();
-
-        Assert.Equal(["briefingText", "configJson", "crewTemplate", "customCrew", "attachments"], Properties(tools["submit_request"]));
-        Assert.Equal(["briefingText", "configJson", "chainToTaskRun", "attachments"], Properties(tools["submit_auto_crew_request"]));
-        Assert.Equal(["runId"], Properties(tools["get_run_status"]));
-        Assert.Equal(["runId"], Properties(tools["get_run_result"]));
-        Assert.Equal(["runId"], Properties(tools["get_run_details"]));
-        Assert.All(Successors.Keys, name => Assert.Empty(Required(tools[name])));
+        Assert.Equal(9, provider.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!.Count);
     }
 
     [Fact]
@@ -182,7 +151,7 @@ public sealed class McpToolCatalogTests
     public void The_instructions_name_no_removed_tool()
     {
         var without = Instructions(Provider());
-        Assert.All(Successors.Keys, name => Assert.DoesNotContain(name, without, StringComparison.Ordinal));
+        Assert.All(RemovedToolNames, name => Assert.DoesNotContain(name, without, StringComparison.Ordinal));
         Assert.DoesNotContain("older interface", without, StringComparison.Ordinal);
         Assert.EndsWith(McpServerInstructions.ProfileSavingLine, without, StringComparison.Ordinal);
     }

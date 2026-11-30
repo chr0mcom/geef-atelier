@@ -93,14 +93,11 @@ vergleicht diese Tabelle mit dem Werkzeugkatalog des Servers, sie kann also nich
 
 Ohne Upload-Ticket gehen Dateien als Base64 in `attachments`, was nur für kleine Dateien funktioniert.
 
-**Ältere Werkzeuge.** Die Werkzeuge der älteren Arbeitsweise wurden in Stufe 8d entfernt (D-091). Für eine Version bleiben fünf
-Namen als Stummel gelistet, weil Clients Werkzeuglisten zwischenspeichern: `submit_request`, `submit_auto_crew_request`,
-`get_run_status`, `get_run_result` und `get_run_details`. Alle ihre Parameter sind optional, ihre Beschreibung beginnt mit
-„Removed: use … instead.“, und jeder Aufruf scheitert mit einer Fehlermeldung, die den Nachfolger nennt (`submit_order`,
-`get_order_status`, `get_order_result`). Alle anderen alten Werkzeugnamen gibt es nicht mehr. Aufträge aus der Zeit vor dem
-Aufräumen der Datenbank (D-092) gibt es nicht mehr. Den Parameter `extraCareful` hat `submit_order` nicht mehr (zweiter
-Zusatz zu D-087); ein Aufruf mit `extraCareful=true` aus einer gespeicherten
-alten Werkzeugliste wird mit einem klaren Satz abgelehnt, und es entsteht kein Auftrag.
+**Ältere Werkzeuge.** Die Werkzeuge der älteren Arbeitsweise wurden in Stufe 8d entfernt (D-091); die fünf Stummel, die für eine
+Version ihre Namen behielten (`submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result`, `get_run_details`),
+sind ebenfalls weg (D-096). Ein Client mit einer zwischengespeicherten älteren Werkzeugliste bekommt den Fehler eines unbekannten
+Werkzeugs und nimmt die Werkzeuge der Tabelle oben. Aufträge aus der Zeit vor dem Aufräumen der Datenbank (D-092) gibt es nicht
+mehr. `submit_order` hat keinen Parameter `extraCareful` (zweiter Zusatz zu D-087, D-096).
 
 ## Dateien
 

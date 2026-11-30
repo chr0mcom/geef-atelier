@@ -88,13 +88,10 @@ table with the tool catalogue of the server, so it cannot silently go out of dat
 
 Without the upload ticket, files go as Base64 in `attachments`, which only works for small files.
 
-**Older tools.** The tools of the older way of working were removed in stage 8d (D-091). For one version five names stay listed
-as stubs, because clients keep tool lists cached: `submit_request`, `submit_auto_crew_request`, `get_run_status`,
-`get_run_result` and `get_run_details`. All their parameters are optional, their description starts with "Removed: use … instead.",
-and every call fails with an error that names the successor (`submit_order`, `get_order_status`, `get_order_result`). All other
-old tool names are gone. Orders from before the database cleanup (D-092) no longer exist.
-`submit_order` no longer has the parameter `extraCareful` (second addendum to D-087); a call with `extraCareful=true` from a cached older tool
-list is refused with a plain sentence, and no order is created.
+**Older tools.** The tools of the older way of working were removed in stage 8d (D-091); the five stubs that kept their names
+for one version (`submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result`, `get_run_details`) are gone as well (D-096).
+A client with a cached older tool list gets the error of an unknown tool and uses the tools of the table above. Orders from
+before the database cleanup (D-092) no longer exist. `submit_order` has no parameter `extraCareful` (second addendum to D-087, D-096).
 
 ## Files
 

@@ -167,9 +167,7 @@ Anbieter über die Kommandozeile, die Modellmatrix, die Laufliste und das Gatewa
 | `list_crew_templates`, `list_reviewer_profiles`, `list_advisor_profiles`, `list_grounding_provider_profiles`, `list_providers`, `get_provider_models`, `list_knowledge_documents`, `list_learnings`, `analyze_template_proposal`, `materialize_template_proposal` | entfallen |
 | | neu: `answer_order`, `revise_order`, `prepare_attachment`, `profile` |
 
-Für eine Version gibt es `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` und `get_run_details`
-noch als Platzhalter: Jeder Aufruf scheitert mit einer Meldung, die den Nachfolger nennt. Ein zwischengespeicherter Aufruf von
-`submit_order` mit `extraCareful=true` wird abgelehnt. Einzelheiten: [Leitfaden für KI-Assistenten](13-ai-assistant-guide_de.md)
+Die Namen der Version 1 in der linken Spalte sind nicht mehr registriert (D-096); sie blieben für eine Version als Platzhalter. Einzelheiten: [Leitfaden für KI-Assistenten](13-ai-assistant-guide_de.md)
 und [MCP-Integration](04-mcp-integration_de.md). Version 2.1 behält diese Werkzeuge und ihre Namen; `get_order_result` liefert
 zusätzlich `review` mit den Prüfrunden und dem Abschluss-Lektorat.
 

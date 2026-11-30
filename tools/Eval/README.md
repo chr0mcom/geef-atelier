@@ -506,11 +506,10 @@ Mitschnitt (eine JSON-Zeile je Aufruf mit Werkzeug, Argumenten, Beginn, Dauer = 
 Aufruf, also eher zu lang, Fehler und Antwort). Beide Tore nennen Claude Code als Client; ein Mitschnitt aus einer anderen Quelle
 ist nicht auswertbar.
 
-- **Werkzeugliste:** die neun Auftragswerkzeuge und die fünf Stummel entfernter Werkzeuge, mit Upload-Ticket zusätzlich
-  `prepare_attachment` (D-091); Parameter von `revise_order` (nur `orderId` Pflicht, `quick` Liste, Beschreibung nennt
+- **Werkzeugliste:** die neun Auftragswerkzeuge, mit Upload-Ticket zusätzlich
+  `prepare_attachment`; Parameter von `revise_order` (nur `orderId` Pflicht, `quick` Liste, Beschreibung nennt
   `get_order_status`), `export_order` (`version` wahlweise, `format` nur md/docx/pdf), `list_orders` (`limit` wahlweise),
-  `profile` höchstens mit den vier Speicher-Parametern und mit „About me“ in der Beschreibung; jeder Stummel beginnt mit
-  „Removed: use … instead.“
+  `profile` höchstens mit den vier Speicher-Parametern und mit „About me“ in der Beschreibung.
 - **Tor M:** Kette für Auftrag A `submit_order` (mit `needs_input`) → `answer_order` → `get_order_status` → `get_order_result`
   → `revise_order` (`version` 2, `notices`) → `get_order_result` (`version` 2) → `export_order` md **ohne `version`** (Inhalt =
   `text` der Datei; jeder md-Export ohne `version` nach diesem `get_order_result` ist textgleich mit dessen Version 2, verglichen
