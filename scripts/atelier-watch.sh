@@ -9,7 +9,7 @@
 #   proxy           GET $GATEWAY/health des cli-proxy: nicht erreichbar, "status" != ok, "degraded": true oder ein
 #                   Backend (ohne Reserve) mit offenem Failover-Breaker ("open_until" gesetzt) bzw. "healthy": false.
 #   container-<n>   docker inspect je Container: läuft nicht oder Healthcheck != healthy.
-#   Läufe mit Prüfrunden ("CrewTemplateName" = 'reviewed'), eine lesende Abfrage für alle fünf Prüfungen. „Wiederholt“ heißt:
+#   Läufe mit Prüfrunden ("CrewTemplateName" = 'reviewed'), eine lesende Abfrage für alle sechs Prüfungen. „Wiederholt“ heißt:
 #   die letzten REPEAT_RUNS (3) Läufe tragen alle denselben Befund; bei weniger Läufen ist die Prüfung ok.
 #     review-style      die letzten fertigen Läufe (Completed) tragen alle einen Lektorats-Ausfall (style.not_applied,
 #                       style.rejected, style.unverified, style.not_configured oder style.no_credit)
@@ -20,8 +20,13 @@
 #                       Lektorat angewendet hat (auch teilweise oder unverändert)
 #     Gespeicherte Berichte werden dabei nur für eine feste, kleine Zahl der neuesten Läufe gelesen: je REPEAT_RUNS für die
 #     beiden Reihen und für die Entwarnung beim Guthaben höchstens CREDIT_REPORTS (50) Läufe nach dem letzten ohne Guthaben.
+#     review-loop       unter den letzten beendeten Läufen hat einer nicht seinen letzten Entwurf geliefert (review.deliveredVersion
+#                       < review.versionsWritten) oder endete an der Grenze der Entwürfe bzw. ohne Fortschritt (review.stop MaxVersions
+#                       oder NoProgress) mit offenem Pflichtbefund (review.open nicht leer). Gemeldet wird jeder solche Lauf einmal
+#                       (Signatur: die vollen IDs), ohne Erinnerung; Entwarnung, wenn keiner der letzten Läufe mehr betroffen ist.
+#                       Ein Lauf ohne gespeicherten Bericht zählt nicht.
 #     review-data       die Abfrage dafür scheitert oder liefert nicht die Kennzeile `#watch-review-ok`; dann bleiben die
-#                       fünf Prüfungen unberührt (offene Alarme bleiben offen, nichts wird als ok gewertet)
+#                       sechs Prüfungen unberührt (offene Alarme bleiben offen, nichts wird als ok gewertet)
 #
 # Drei Ergebnisse je Prüfung: ok, problem und unklar (Status `unknown`). Unklar heißt: Die Daten ließen sich nicht lesen
 # (/health liefert HTTP 200, aber kein JSON-Objekt; die DB-Abfrage scheitert oder liefert nicht die Kennzeile `#watch-ok`;
@@ -160,6 +165,11 @@ load_review_rows() {
          order by r.\"CompletedAt\" desc)
        union all (select 'done|' || $fields from (select * from \"Runs\" where $reviewed and \"Status\" = 'Completed' $newest) r
          order by r.\"CompletedAt\" desc)
+       union all (select 'loop|' || r.\"Id\"::text || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,stop}', '-') || '|'
+           || coalesce(r.\"ReportJson\"::jsonb #>> '{review,versionsWritten}', '-') || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,deliveredVersion}', '-')
+           || '|' || coalesce(jsonb_array_length(case when jsonb_typeof(r.\"ReportJson\"::jsonb #> '{review,open}') = 'array'
+                then r.\"ReportJson\"::jsonb #> '{review,open}' end)::text, '-')
+         from (select * from \"Runs\" where $reviewed and \"Status\" in ('Completed', 'Failed') $newest) r order by r.\"CompletedAt\" desc)
        union all (select 'credit|' || left(c.\"Id\"::text, 8) || '|' || case when exists (select 1 from (select \"ReportJson\" from \"Runs\"
              where $reviewed and \"CompletedAt\" > c.\"CompletedAt\" order by \"CompletedAt\" desc limit $CREDIT_REPORTS) later
            where later.\"ReportJson\"::jsonb #>> '{review,style,state}' in ('Applied', 'PartlyApplied', 'AppliedNoChange'))
@@ -177,7 +187,7 @@ load_review_rows() {
     RESULT_DETAIL="Ergebnis der Abfrage zu den Prüfrunden nicht lesbar (Kennzeile fehlt): $(head -1 <<< "$out" | cut -c1-200)"
     return 1
   fi
-  REVIEW_ROWS=$(grep -E '^((ended|done)\|[0-9a-f]{8}\|(Completed|Failed)\|([A-Za-z]+|-)\|[a-z0-9_.,-]*|credit\|[0-9a-f]{8}\|(no_credit|applied))$' <<< "$out")
+  REVIEW_ROWS=$(grep -E '^((ended|done)\|[0-9a-f]{8}\|(Completed|Failed)\|([A-Za-z]+|-)\|[a-z0-9_.,-]*|credit\|[0-9a-f]{8}\|(no_credit|applied)|loop\|[0-9a-f-]{36}\|([A-Za-z]+|-)\|([0-9]{1,3}|-)\|([0-9]{1,3}|-)\|([0-9]{1,4}|-))$' <<< "$out")
   RESULT_STATUS=ok; RESULT_SIG=""; RESULT_DETAIL="Daten zu den Prüfrunden lesbar"
 }
 
@@ -208,6 +218,18 @@ check_credit() {
   fi
 }
 
+# Läufe, deren Prüfschleife ihr Ziel verfehlt hat (Zeile loop|id|stop|geschrieben|geliefert|offen); siehe review-loop oben.
+check_loop() {
+  local failed
+  failed=$(awk -F'|' '$1 == "loop" && (($4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/ && $5 + 0 < $4 + 0) || (($3 == "MaxVersions" || $3 == "NoProgress") && $6 ~ /^[0-9]+$/ && $6 + 0 > 0)) { print $2 " (" $3 ", Entwurf " $5 " von " $4 ", offene Pflichtbefunde " $6 ")" }' <<< "$REVIEW_ROWS")
+  if [[ -n $failed ]]; then
+    RESULT_STATUS=problem; RESULT_SIG=$(awk '{print $1}' <<< "$failed" | sort | tr '\n' ',')
+    RESULT_DETAIL="Die Prüfschleife hat ihr Ziel verfehlt (nicht der letzte Entwurf geliefert oder Grenze erreicht mit offenem Pflichtbefund): $(tr '\n' ';' <<< "$failed" | sed 's/;$//; s/;/; /g')"
+  else
+    RESULT_STATUS=ok; RESULT_SIG=""; RESULT_DETAIL="Prüfschleife: die letzten Läufe lieferten ihren letzten Entwurf ohne offenen Pflichtbefund an der Grenze"
+  fi
+}
+
 check_reviews() {
   local readable=0
   load_review_rows && readable=1
@@ -222,6 +244,7 @@ check_reviews() {
   check_streak ended '$5 ~ /(^|,)review\.reviewer_failed(,|$)/' \
     "Prüfer sind wiederholt ausgefallen (review.reviewer_failed)" "Prüfer nicht wiederholt ausgefallen"; evaluate review-reviewers
   check_credit; evaluate style-credit
+  check_loop; evaluate review-loop once
 }
 
 check_proxy() {
@@ -311,8 +334,9 @@ check_container() {
 
 # Vergleicht das Ergebnis einer Prüfung mit dem gespeicherten Zustand und meldet nur bei Wechsel oder fälliger Erinnerung.
 # Offen ist ein Alarm, solange die Zustandsdatei problem oder unknown enthält; nur RESULT_STATUS=ok schließt ihn.
+# $2 = once: kein Erinnern an ein gleich gebliebenes Problem (jeder neue Fall ändert die Signatur und wird gemeldet).
 evaluate() {
-  local key=$1 file="$STATE_DIR/$1.state" alt="" now prev_status=ok prev_sig="" since=0 last=0 status=$RESULT_STATUS
+  local key=$1 mode=${2:-} file="$STATE_DIR/$1.state" alt="" now prev_status=ok prev_sig="" since=0 last=0 status=$RESULT_STATUS
   now=$(now_epoch)
   [[ $FALLBACK_OK == 1 ]] && alt="$FALLBACK_DIR/$1.state"
   if [[ -n $alt && -f $alt ]]; then
@@ -336,7 +360,7 @@ evaluate() {
       [[ $status == unknown && $prev_status == problem ]] && note=", die gemeldete Störung gilt weiter als offen"
       log "$key: $label geändert: $RESULT_DETAIL$note"
       notify "$label geändert ($key): $RESULT_DETAIL$note" && write_state "$key" "$status" "$RESULT_SIG" "$since" "$now"
-    elif (( now - last >= REMIND_SECONDS )); then
+    elif [[ $mode != once ]] && (( now - last >= REMIND_SECONDS )); then
       log "$key: Erinnerung: $RESULT_DETAIL"
       notify "Weiterhin $still seit $(human_duration $((now - since))) ($key): $RESULT_DETAIL" \
         && write_state "$key" "$status" "$RESULT_SIG" "$since" "$now"

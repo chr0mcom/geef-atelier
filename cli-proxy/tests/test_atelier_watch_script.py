@@ -99,9 +99,11 @@ class Sandbox:
         else:
             f.write_text(value + "\n")
 
-    def set_reviews(self, ended=(), done=None, credit: str | None = None) -> None:
-        """Zeilen der Abfrage zu den Prüfrunden: je Lauf (Status, Lektorats-Zustand, Warn-Codes), neueste zuerst."""
+    def set_reviews(self, ended=(), done=None, credit: str | None = None, loops=()) -> None:
+        """Zeilen der Abfrage zu den Prüfrunden: je Lauf (Status, Lektorats-Zustand, Warn-Codes), neueste zuerst;
+        ``loops`` je Lauf (volle ID, stop, geschriebene Entwürfe, gelieferter Entwurf, offene Pflichtbefunde)."""
         lines = [f"ended|{i:08x}|{s}|{style}|{codes}" for i, (s, style, codes) in enumerate(ended)]
+        lines += ["loop|" + "|".join(str(v) for v in row) for row in loops]
         done = [r for r in ended if r[0] == "Completed"] if done is None else done
         lines += [f"done|{i:08x}|{s}|{style}|{codes}" for i, (s, style, codes) in enumerate(done)]
         if credit:
@@ -766,3 +768,51 @@ def test_invalid_repeat_runs_falls_back_with_warning(sb, value):
     assert r.returncode == 0, sb.logtext
     assert "Warnung: REPEAT_RUNS=" in sb.logtext
     assert "drop table" not in sb.read("docker.argv")
+
+
+# Prüfschleife: nicht der letzte Entwurf geliefert oder Grenze mit offenem Pflichtbefund
+
+def _run_id(n):
+    return f"{n:08x}-0000-4000-8000-000000000000"
+
+
+GOOD_LOOP = ("Clean", 2, 2, 0)
+
+
+def test_a_run_that_missed_its_goal_alerts_once_without_reminder_and_recovers(sb):
+    sb.set_reviews(loops=[(_run_id(1), "MaxVersions", 4, 1, 1), (_run_id(2), *GOOD_LOOP), (_run_id(3), *GOOD_LOOP)])
+    r = sb.run()
+    assert r.returncode == 1, sb.logtext
+    alarms = _alarms_for(sb, "review-loop")
+    assert len(alarms) == 1 and _run_id(1) in alarms[0] and "Entwurf 1 von 4" in alarms[0], sb.alarms
+
+    sb.run(advance=30_000)
+    assert len(_alarms_for(sb, "review-loop")) == 1, "no reminder for the same run"
+
+    sb.set_reviews(loops=[(_run_id(4), "Clean", 2, 1, 0), (_run_id(1), "MaxVersions", 4, 1, 1), (_run_id(2), *GOOD_LOOP)])
+    sb.run()
+    alarms = _alarms_for(sb, "review-loop")
+    assert len(alarms) == 2 and _run_id(4) in alarms[1] and "geändert" in alarms[1], sb.alarms
+
+    sb.set_reviews(loops=[(_run_id(5), *GOOD_LOOP), (_run_id(6), *GOOD_LOOP), (_run_id(7), *GOOD_LOOP)])
+    sb.run()
+    assert "Wieder in Ordnung" in _alarms_for(sb, "review-loop")[-1]
+
+
+@pytest.mark.parametrize("row", [
+    ("MaxVersions", 4, 4, 0),
+    ("NoProgress", 3, 3, 0),
+    ("Clean", 1, 1, 0),
+    ("-", "-", "-", "-"),
+])
+def test_a_run_that_delivered_its_last_draft_without_open_points_at_the_limit_is_fine(sb, row):
+    sb.set_reviews(loops=[(_run_id(1), *row)])
+    sb.run()
+    assert _alarms_for(sb, "review-loop") == [], sb.alarms
+    assert "review-loop: ok." in sb.logtext
+
+
+def test_the_loop_query_reads_full_ids_of_the_newest_reviewed_runs_only(sb):
+    sb.run()
+    argv = (sb.fake / "docker.argv").read_text()
+    assert "'loop|' || r.\"Id\"::text" in argv and "{review,deliveredVersion}" in argv and "{review,open}" in argv

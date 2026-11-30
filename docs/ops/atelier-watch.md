@@ -1,6 +1,6 @@
 # Wächter für hängende Läufe und Proxy-Störungen
 
-Stand: 2026-11-28 · Skript: `scripts/atelier-watch.sh` · Tests: `cli-proxy/tests/test_atelier_watch_script.py`
+Stand: 2026-11-30 · Skript: `scripts/atelier-watch.sh` · Tests: `cli-proxy/tests/test_atelier_watch_script.py`
 
 Diese Anleitung beschreibt die Bedienung, nicht einen bestimmten Server. Werte in spitzen Klammern
 (`<state-dir>`, `<watch-user>`, `<repo>`) stehen für die Einstellungen des Betreibers; die Standardwerte
@@ -27,9 +27,10 @@ Diese Prüfungen betrachten nur Läufe mit Prüfrunden (`"CrewTemplateName" = 'r
 | `review-advisor` | alle `advisor.plan_failed` tragen | die letzten beendeten (`Completed` oder `Failed`) |
 | `review-reviewers` | alle `review.reviewer_failed` tragen | die letzten beendeten |
 | `style-credit` | **sofort beim ersten Lauf** mit `style.no_credit`. Die Meldung nennt „Guthaben“. Entwarnung erst, wenn danach ein Lauf das Lektorat angewendet hat (auch teilweise oder unverändert) | der jüngste Lauf mit `style.no_credit` und die Läufe danach |
-| `review-data` | die Abfrage scheitert oder ihr die Kennzeile `#watch-review-ok` fehlt (Ergebnis: **unklar**). Dann bleiben die fünf Prüfungen darüber unberührt: Offene Alarme bleiben offen, nichts gilt als ok | – |
+| `review-loop` | einer der letzten beendeten Läufe nicht seinen letzten Entwurf geliefert hat (`review.deliveredVersion` kleiner als `review.versionsWritten`) oder an der Grenze der Entwürfe bzw. ohne Fortschritt endete (`review.stop` `MaxVersions` oder `NoProgress`) und dabei ein Pflichtbefund offen blieb. Jeder solche Lauf wird **einmal** gemeldet, mit seiner vollen ID, ohne Erinnerung; Entwarnung, wenn keiner der letzten Läufe mehr betroffen ist. Ein Lauf ohne gespeicherten Bericht zählt nicht | die letzten beendeten |
+| `review-data` | die Abfrage scheitert oder ihr die Kennzeile `#watch-review-ok` fehlt (Ergebnis: **unklar**). Dann bleiben die sechs Prüfungen darüber unberührt: Offene Alarme bleiben offen, nichts gilt als ok | – |
 
-Gespeicherte Berichte liest die Abfrage nur für eine feste, kleine Zahl der neuesten Läufe (je `REPEAT_RUNS` für die beiden Reihen, für die Entwarnung beim Guthaben höchstens 50 Läufe nach dem letzten ohne Guthaben), damit sie nicht mit der Zahl der Läufe wächst und ein einzelner unlesbarer alter Bericht die Prüfungen nicht anhält.
+Gespeicherte Berichte liest die Abfrage nur für eine feste, kleine Zahl der neuesten Läufe (je `REPEAT_RUNS` für die beiden Reihen und für `review-loop`, für die Entwarnung beim Guthaben höchstens 50 Läufe nach dem letzten ohne Guthaben), damit sie nicht mit der Zahl der Läufe wächst und ein einzelner unlesbarer alter Bericht die Prüfungen nicht anhält.
 
 **Zusammenspiel mit dem Selfupdate:** `scripts/cli-proxy-selfupdate.sh` baut und tauscht das Gateway nur, wenn eine lesende Abfrage zeigt, dass kein Lauf `Pending` oder `Running` und kein Auftrag in der Klärung (`Analyzing`) ist; geprüft wird vor dem Bauen und noch einmal vor dem Tausch. Damit hängt das Update des Gateways daran, dass der Postgres-Container von Atelier antwortet: Antwortet er nicht, wird nicht getauscht, und jeder Lauf des Skripts, in dem ein Neubau ansteht, meldet das.
 
