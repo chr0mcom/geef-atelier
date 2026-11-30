@@ -30,7 +30,7 @@ public sealed class ModelMatrixTests
     [Fact]
     public void ClaudeAndOpenAiCandidatesAlwaysUseTheSubscriptionClis()
     {
-        foreach (var candidate in ModelMatrix.All)
+        foreach (var candidate in ModelMatrixCandidates.All)
         {
             switch (candidate.Family())
             {
@@ -41,8 +41,6 @@ public sealed class ModelMatrixTests
                     Assert.Equal(ModelMatrix.CodexCli, candidate.Provider);
                     break;
             }
-
-            Assert.False(CliRoute.IsNonCliRoute(candidate.Provider, candidate.Model), candidate.ToString());
         }
     }
 
@@ -51,7 +49,7 @@ public sealed class ModelMatrixTests
     {
         string[] forbidden = ["gpt-5", "gpt-4", "luna", "grok", "deepseek", "gemini-3", "gemini-2", "-mini", "terra"];
 
-        foreach (var candidate in ModelMatrix.All)
+        foreach (var candidate in ModelMatrixCandidates.All)
             Assert.DoesNotContain(forbidden, f => candidate.Model.Contains(f, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -147,15 +145,12 @@ public sealed class ModelMatrixTests
     [Fact]
     public void CodexIdsAreConsistentAcrossMatrixFallbacksAndProviderSeeds()
     {
-        var matrixCodex = ModelMatrix.All.Where(c => c.Provider == ModelMatrix.CodexCli).Select(c => c.Model).ToHashSet();
+        var matrixCodex = ModelMatrixCandidates.All.Where(c => c.Provider == ModelMatrix.CodexCli).Select(c => c.Model).ToHashSet();
         var fallback = StaticModelFallback.ForCodexCli.Select(m => m.Id).ToHashSet();
         var seeded = CliProviderSettings.FromSettings(SystemProviders.CodexCli.Settings).Models.ToHashSet();
 
-        Assert.Subset(ModelMatrix.CodexSubscriptionModels.ToHashSet(), matrixCodex);
-        Assert.Contains(ModelMatrix.RetiredOpenAiReplacement, ModelMatrix.CodexSubscriptionModels);
         Assert.Subset(fallback, matrixCodex);
         Assert.Subset(seeded, matrixCodex);
-        Assert.Equal(ModelMatrix.CodexSubscriptionModels.ToHashSet(), fallback);
     }
 
     [Fact]
@@ -163,17 +158,6 @@ public sealed class ModelMatrixTests
     {
         Assert.DoesNotContain(StaticModelFallback.ForOpenRouter, m => m.Id.StartsWith("anthropic/") || m.Id.StartsWith("openai/"));
         Assert.Contains(StaticModelFallback.ForOpenRouter, m => m.Id == "google/gemini-4-neon");
-    }
-
-    [Fact]
-    public void RetiredCodexReplacementsAreSubscriptionModels()
-    {
-        foreach (var retired in new[] { "gpt-5.6-sol", "gpt-5.6-terra", "gpt-4o", "o3", "gpt-6-luna" })
-        {
-            var replacement = CliRoute.Normalize(ModelMatrix.CodexCli, retired);
-            Assert.Contains(replacement.Model, ModelMatrix.CodexSubscriptionModels);
-            Assert.Contains(replacement.Model, StaticModelFallback.ForCodexCli.Select(m => m.Id));
-        }
     }
 
     [Fact]
@@ -189,7 +173,6 @@ public sealed class ModelMatrixTests
         Assert.NotEmpty(proxyFallback);
         foreach (var id in proxyFallback)
         {
-            Assert.Contains(id, ModelMatrix.CodexSubscriptionModels);
             Assert.Contains(id, StaticModelFallback.ForCodexCli.Select(m => m.Id));
         }
 

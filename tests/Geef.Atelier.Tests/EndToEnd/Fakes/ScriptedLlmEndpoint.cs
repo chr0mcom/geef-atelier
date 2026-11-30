@@ -7,6 +7,7 @@ using Geef.Atelier.Core.Domain.Crew.Models;
 using Geef.Atelier.Infrastructure.Llm;
 using Geef.Atelier.Infrastructure.Pipeline.Direct.FactCheck;
 using Geef.Atelier.Infrastructure.Research;
+using Geef.Atelier.Tests.Domain.Crew.Models;
 
 namespace Geef.Atelier.Tests.EndToEnd.Fakes;
 
@@ -128,7 +129,7 @@ internal sealed partial class ScriptedLlmEndpoint(LlmTrafficRecorder recorder)
         var url = request.RequestUri?.ToString() ?? string.Empty;
 
         if (request.Method == HttpMethod.Get && url.EndsWith("/models", StringComparison.Ordinal))
-            return Json(ModelList(ModelMatrix.All.Select(c => c.Model)));
+            return Json(ModelList(ModelMatrixCandidates.All.Select(c => c.Model)));
 
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
         var call = Record(request, url, body, HttpClientNames.Llm);

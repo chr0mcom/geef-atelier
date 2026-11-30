@@ -4,6 +4,7 @@ using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Crew.Models;
 using Geef.Atelier.Core.Domain.Crew.Profiles;
 using Microsoft.Extensions.Logging.Abstractions;
+using Geef.Atelier.Tests.Domain.Crew.Models;
 
 namespace Geef.Atelier.Tests.Application.Crew.Models;
 
@@ -379,11 +380,10 @@ public sealed class ModelAssignmentServiceTests
             if (Throws)
                 throw new HttpRequestException("down");
             if (!Lists.TryGetValue(providerName, out var ids))
-                ids = ModelMatrix.All.Where(c => c.Provider == providerName).Select(c => c.Model).ToList();
+                ids = ModelMatrixCandidates.All.Where(c => c.Provider == providerName).Select(c => c.Model).ToList();
             return Task.FromResult<IReadOnlyList<ModelInfo>>(ids.Select(id => new ModelInfo(id, id, "", true)).ToList());
         }
 
-        public Task<IReadOnlyList<ModelInfo>> RefreshAsync(string providerName, CancellationToken ct = default) => ListModelsAsync(providerName, ct);
         public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string providerName, CancellationToken ct = default) => ListModelsAsync(providerName, ct);
         public ModelCatalogSource GetSource(string providerName) => ModelCatalogSource.Live;
 

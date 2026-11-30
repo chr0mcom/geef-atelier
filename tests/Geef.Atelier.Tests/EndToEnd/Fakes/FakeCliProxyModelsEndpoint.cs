@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Geef.Atelier.Core.Domain.Crew.Models;
+using Geef.Atelier.Tests.Domain.Crew.Models;
 
 namespace Geef.Atelier.Tests.EndToEnd.Fakes;
 
@@ -18,7 +19,7 @@ internal sealed class FakeCliProxyModelsEndpoint(ExternalCallLog log)
         var provider = url.Contains($"/{ModelMatrix.CodexCli}/", StringComparison.Ordinal)
             ? ModelMatrix.CodexCli
             : ModelMatrix.ClaudeCli;
-        var ids = ModelMatrix.All.Where(c => c.Provider == provider).Select(c => c.Model);
+        var ids = ModelMatrixCandidates.All.Where(c => c.Provider == provider).Select(c => c.Model);
         var payload = ScriptedLlmEndpoint.ModelList(ids);
 
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)

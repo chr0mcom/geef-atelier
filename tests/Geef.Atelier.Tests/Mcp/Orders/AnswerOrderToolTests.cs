@@ -41,7 +41,6 @@ public sealed class AnswerOrderToolTests
                 new OrderAnswer("q2", null, null, true, AnswerOrigin.User),
             },
             request.Answers);
-        Assert.All(request.Answers, a => Assert.Equal(RememberChoice.No, a.Remember));
         Assert.Empty(_orders.Skips);
 
         Assert.Equal(id.ToString(), dto.OrderId);

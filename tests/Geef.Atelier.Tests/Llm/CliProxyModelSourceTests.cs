@@ -188,28 +188,27 @@ public sealed class CliProxyModelSourceTests
 public sealed class ModelProbeClientTimeoutTests
 {
     [Theory]
-    [InlineData(5, 30, 240)]
-    [InlineData(5, 30, 60)]
-    [InlineData(1, 1, 1)]
-    public void TheClientCapStaysAboveEveryBudget(int interactive, int refresh, int warmUp)
+    [InlineData(5, 240)]
+    [InlineData(5, 60)]
+    [InlineData(1, 1)]
+    public void TheClientCapStaysAboveEveryBudget(int interactive, int warmUp)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddLlmClient(BuildConfiguration(interactive, refresh, warmUp));
+        services.AddLlmClient(BuildConfiguration(interactive, warmUp));
 
         using var provider = services.BuildServiceProvider();
         var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientNamesForTest.CliProxyModels);
 
-        var largestBudget = TimeSpan.FromSeconds(Math.Max(warmUp, Math.Max(refresh, interactive)));
+        var largestBudget = TimeSpan.FromSeconds(Math.Max(warmUp, interactive));
         Assert.True(client.Timeout > largestBudget,
             $"client cap {client.Timeout} must exceed the largest budget {largestBudget}");
     }
 
-    private static IConfiguration BuildConfiguration(int interactive, int refresh, int warmUp) =>
+    private static IConfiguration BuildConfiguration(int interactive, int warmUp) =>
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ModelCatalog:InteractiveTimeoutSeconds"] = interactive.ToString(),
-            ["ModelCatalog:RefreshTimeoutSeconds"] = refresh.ToString(),
             ["ModelCatalog:WarmUpTimeoutSeconds"] = warmUp.ToString(),
         }).Build();
 

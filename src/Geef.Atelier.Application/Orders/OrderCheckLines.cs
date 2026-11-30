@@ -83,12 +83,6 @@ public static partial class OrderCheckLines
     public const string FactsNotShownOnlyOne = " 1 flagged passage could not be checked or listed.";
     public const string FactsNotShownOnlyFormat = " {0} flagged passages could not be checked or listed.";
 
-    public const string FactsChecked = FactsComparedLead + FactsNothingFound;
-    public const string FactsOpenPointsFormat = FactsComparedLead + FactsOpenFormat;
-    public const string FactsOpenPointOne = FactsComparedLead + FactsOpenOne;
-    public const string FactsCheckedNoFiles = FactsComparedLeadNoFiles + FactsNothingFound;
-    public const string FactsOpenPointOneNoFiles = FactsComparedLeadNoFiles + FactsOpenOne;
-
     public const string FactsWithoutFilesLead =
         "Your files were too long to compare with the text, so the facts in it were not checked. Only whether the text follows your instructions was checked;";
     public const string FactsWithoutFilesNothing = " nothing was found against them.";

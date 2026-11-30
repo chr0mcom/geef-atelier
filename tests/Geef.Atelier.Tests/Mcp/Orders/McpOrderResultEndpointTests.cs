@@ -39,7 +39,7 @@ public sealed class McpOrderResultEndpointTests(PostgresFixture pg) : IAsyncLife
     {
         var id = Guid.NewGuid();
         var checks = new OrderChecksView(
-            [OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, string.Format(OrderCheckLines.FactsOpenPointsFormat, 1)],
+            [OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, string.Format(ExpectedCheckLines.FactsOpenPointsFormat, 1)],
             [],
             OrderCheckLines.ToReviewOpenPoints,
             OrderCheckLines.Limits);

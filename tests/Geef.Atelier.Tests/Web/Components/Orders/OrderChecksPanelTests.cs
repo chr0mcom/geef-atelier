@@ -19,13 +19,13 @@ public sealed class OrderChecksPanelTests : TestContext
     public void WithoutAnyFindingTheBlockIsShownWithItsChecksAndTheFixedEnd()
     {
         var checks = new OrderChecksView(
-            [OrderCheckLines.AutomaticLead + OrderCheckLines.PassedNotEmpty + ", " + OrderCheckLines.PassedStartsDirectly + OrderCheckLines.AutomaticEnd, OrderCheckLines.FactsChecked],
+            [OrderCheckLines.AutomaticLead + OrderCheckLines.PassedNotEmpty + ", " + OrderCheckLines.PassedStartsDirectly + OrderCheckLines.AutomaticEnd, ExpectedCheckLines.FactsChecked],
             [], OrderCheckLines.ToReviewNothing, OrderCheckLines.Limits);
 
         var cut = RenderComponent<OrderChecksPanel>(p => p.Add(c => c.Result, Result(checks)));
 
         Assert.Equal("What was checked", cut.Find("[data-testid='order-checks'] h2").TextContent);
-        Assert.Equal(new[] { "Checked automatically: the text is not empty, starts with the text itself, not with a remark to the reader.", OrderCheckLines.FactsChecked },
+        Assert.Equal(new[] { "Checked automatically: the text is not empty, starts with the text itself, not with a remark to the reader.", ExpectedCheckLines.FactsChecked },
             cut.FindAll("[data-testid='order-checks-line']").Select(e => e.TextContent));
         Assert.Equal("There is nothing from these checks that you need to look at.", cut.Find("[data-testid='order-checks-review']").TextContent);
         Assert.Equal("false", cut.Find("[data-testid='order-checks-review']").GetAttribute("data-open"));

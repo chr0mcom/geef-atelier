@@ -182,15 +182,18 @@ public sealed class OrderReviewViewTests
         Assert.Equal(OrderTimeLines.DirectExplained, OrderTimeLines.Explained(false));
     }
 
+    private const int LongTextUpToMinutes = 60;
+    private const int AssistantKeepsCheckingMinutes = 45;
+
     [Fact]
     public void The_time_sentences_stay_within_the_shipped_limits()
     {
         var longest = RoundPlanner.LongestRun(new ReviewOptions(), new StylePassOptions(), new DirectOptions());
 
-        Assert.True(longest <= TimeSpan.FromMinutes(OrderTimeLines.LongTextUpToMinutes), longest.ToString());
-        Assert.True(TimeSpan.FromMinutes(OrderTimeLines.AssistantKeepsCheckingMinutes) <= longest, longest.ToString());
+        Assert.True(longest <= TimeSpan.FromMinutes(LongTextUpToMinutes), longest.ToString());
+        Assert.True(TimeSpan.FromMinutes(AssistantKeepsCheckingMinutes) <= longest, longest.ToString());
         Assert.Contains($"{OrderTimeLines.ShortTextFromMinutes} to {OrderTimeLines.ShortTextToMinutes} minutes", OrderTimeLines.AssistantUsual, StringComparison.Ordinal);
-        Assert.Contains($"up to {OrderTimeLines.AssistantKeepsCheckingMinutes} minutes", OrderTimeLines.AssistantComeBack, StringComparison.Ordinal);
+        Assert.Contains($"up to {AssistantKeepsCheckingMinutes} minutes", OrderTimeLines.AssistantComeBack, StringComparison.Ordinal);
         Assert.Contains("about an hour", OrderTimeLines.AssistantUsual, StringComparison.Ordinal);
     }
 }

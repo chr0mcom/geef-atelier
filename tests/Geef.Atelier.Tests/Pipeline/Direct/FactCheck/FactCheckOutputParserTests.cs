@@ -35,12 +35,14 @@ public sealed class FactCheckOutputParserTests
             ["material_quote_2"] = material2,
         }.ToJsonString();
 
+    private static IReadOnlyList<ProposedFactFinding>? ParseCheck(string? json) => FactCheckOutputParser.ParseCheckCounted(json)?.Findings;
+
     private static string Findings(params string[] findings) => $$"""{"findings":[{{string.Join(',', findings)}}]}""";
 
     [Fact]
     public void Reads_all_four_kinds_with_their_quotes()
     {
-        var findings = FactCheckOutputParser.ParseCheck(Valid)!;
+        var findings = ParseCheck(Valid)!;
 
         Assert.Equal([FactFindingKind.Unsupported, FactFindingKind.Instruction, FactFindingKind.Superseded, FactFindingKind.SourceConflict],
             findings.Select(f => f.Kind));
@@ -55,7 +57,7 @@ public sealed class FactCheckOutputParserTests
     [Fact]
     public void An_empty_list_is_a_valid_answer_without_findings()
     {
-        var findings = FactCheckOutputParser.ParseCheck(Empty);
+        var findings = ParseCheck(Empty);
 
         Assert.NotNull(findings);
         Assert.Empty(findings);
@@ -70,12 +72,12 @@ public sealed class FactCheckOutputParserTests
     [InlineData("""{"findings":{}}""")]
     [InlineData("""{"findings":[ broken""")]
     [InlineData("""[{"kind":"unsupported"}]""")]
-    public void An_unreadable_answer_is_null(string? json) => Assert.Null(FactCheckOutputParser.ParseCheck(json));
+    public void An_unreadable_answer_is_null(string? json) => Assert.Null(ParseCheck(json));
 
     [Fact]
     public void Text_around_the_json_object_is_tolerated()
     {
-        var findings = FactCheckOutputParser.ParseCheck("```json\n" + Findings(Finding()) + "\n```");
+        var findings = ParseCheck("```json\n" + Findings(Finding()) + "\n```");
 
         Assert.Single(findings!);
     }
@@ -86,7 +88,7 @@ public sealed class FactCheckOutputParserTests
     [InlineData("")]
     public void A_finding_with_an_unknown_kind_is_dropped(string kind)
     {
-        var findings = FactCheckOutputParser.ParseCheck(Findings(Finding(kind), Finding()))!;
+        var findings = ParseCheck(Findings(Finding(kind), Finding()))!;
 
         Assert.Equal(FactFindingKind.Unsupported, Assert.Single(findings).Kind);
     }
@@ -94,7 +96,7 @@ public sealed class FactCheckOutputParserTests
     [Fact]
     public void Kinds_are_read_without_regard_to_case_or_spaces()
     {
-        var findings = FactCheckOutputParser.ParseCheck(Findings(Finding(" Source_Conflict ", null, material: "a", material2: "b")))!;
+        var findings = ParseCheck(Findings(Finding(" Source_Conflict ", null, material: "a", material2: "b")))!;
 
         Assert.Equal(FactFindingKind.SourceConflict, Assert.Single(findings).Kind);
     }
@@ -115,7 +117,7 @@ public sealed class FactCheckOutputParserTests
             _ => Finding("source_conflict", null, material: "Summe 62 Euro", material2: tooLong),
         };
 
-        var findings = FactCheckOutputParser.ParseCheck(Findings(finding, Finding()))!;
+        var findings = ParseCheck(Findings(finding, Finding()))!;
 
         Assert.Equal("Der Termin ist am Montag um zehn Uhr.", Assert.Single(findings).TextQuote);
     }
@@ -125,7 +127,7 @@ public sealed class FactCheckOutputParserTests
     {
         var quote = new string('x', FactCheckOutputParser.MaxQuoteChars);
 
-        var findings = FactCheckOutputParser.ParseCheck(Findings(Finding(textQuote: quote)))!;
+        var findings = ParseCheck(Findings(Finding(textQuote: quote)))!;
 
         Assert.Equal(quote, Assert.Single(findings).TextQuote);
     }
@@ -135,7 +137,7 @@ public sealed class FactCheckOutputParserTests
     {
         const string quote = "  Zwei  Leerzeichen\nund ein Umbruch. ";
 
-        var findings = FactCheckOutputParser.ParseCheck(Findings(Finding(textQuote: quote)))!;
+        var findings = ParseCheck(Findings(Finding(textQuote: quote)))!;
 
         Assert.Equal(quote, Assert.Single(findings).TextQuote);
     }
@@ -145,7 +147,7 @@ public sealed class FactCheckOutputParserTests
     {
         var many = Enumerable.Range(1, 15).Select(i => Finding(textQuote: $"Aussage Nummer {i} steht so im Text.")).ToArray();
 
-        var findings = FactCheckOutputParser.ParseCheck(Findings(many))!;
+        var findings = ParseCheck(Findings(many))!;
 
         Assert.Equal(FactCheckOutputParser.MaxFindings, findings.Count);
         Assert.Equal("Aussage Nummer 1 steht so im Text.", findings[0].TextQuote);
@@ -159,7 +161,7 @@ public sealed class FactCheckOutputParserTests
             .Concat(Enumerable.Range(1, 12).Select(i => Finding(textQuote: $"Aussage Nummer {i} steht so im Text.")))
             .ToArray();
 
-        var findings = FactCheckOutputParser.ParseCheck(Findings(many))!;
+        var findings = ParseCheck(Findings(many))!;
 
         Assert.Equal(12, findings.Count);
         Assert.Equal("Aussage Nummer 12 steht so im Text.", findings[^1].TextQuote);
@@ -197,7 +199,7 @@ public sealed class FactCheckOutputParserTests
     {
         var reason = "Erste Zeile\n\nzweite   Zeile " + new string('z', 400);
 
-        var finding = Assert.Single(FactCheckOutputParser.ParseCheck(Findings(Finding(whatIsWrong: reason)))!);
+        var finding = Assert.Single(ParseCheck(Findings(Finding(whatIsWrong: reason)))!);
 
         Assert.Equal(FactCheckOutputParser.MaxWhatIsWrongChars, finding.WhatIsWrong.Length);
         Assert.StartsWith("Erste Zeile zweite Zeile zzz", finding.WhatIsWrong);
@@ -209,7 +211,7 @@ public sealed class FactCheckOutputParserTests
     {
         const string json = """{"findings":[{"kind":"unsupported","text_quote":"Der Termin ist am Montag um zehn Uhr."}]}""";
 
-        var finding = Assert.Single(FactCheckOutputParser.ParseCheck(json)!);
+        var finding = Assert.Single(ParseCheck(json)!);
 
         Assert.Equal(new ProposedFactFinding(FactFindingKind.Unsupported, "Der Termin ist am Montag um zehn Uhr.", string.Empty, null, null, null), finding);
     }
@@ -219,7 +221,7 @@ public sealed class FactCheckOutputParserTests
     {
         const string json = """{"findings":[{"kind":"instruction","text_quote":"  ","what_is_wrong":"x","instruction_quote":42,"material_quote":"","material_quote_2":null}]}""";
 
-        var finding = Assert.Single(FactCheckOutputParser.ParseCheck(json)!);
+        var finding = Assert.Single(ParseCheck(json)!);
 
         Assert.Null(finding.TextQuote);
         Assert.Null(finding.InstructionQuote);
@@ -229,7 +231,7 @@ public sealed class FactCheckOutputParserTests
     [Fact]
     public void Items_that_are_not_objects_are_skipped()
     {
-        var findings = FactCheckOutputParser.ParseCheck($$"""{"findings":["text", 3, null, {{Finding()}}]}""")!;
+        var findings = ParseCheck($$"""{"findings":["text", 3, null, {{Finding()}}]}""")!;
 
         Assert.Single(findings);
     }

@@ -77,8 +77,8 @@ nach diesen Regeln beste Fassung, gefolgt vom Abschluss-Lektorat, wo es lief und
 
 ## EvaluationStrategies
 
-Das Enum `EvaluationStrategy` hat `Parallel` (0), `Sequential` (1), `FailFast` (2), `Priority` (3) und `Staged` (4); die Zahlen
-stehen in Snapshots. `direct` nutzt `Parallel`: Alle Prüfungen laufen, alle Befunde werden gesammelt. `reviewed` nutzt `Staged`
+Das Enum `EvaluationStrategy` hat `Parallel` (0) und `Staged` (4); die Zahlen stehen in Snapshots (die Werte 1 bis 3, die keine
+Aufstellung nutzte, entfielen in D-096). `direct` nutzt `Parallel`: Alle Prüfungen laufen, alle Befunde werden gesammelt. `reviewed` nutzt `Staged`
 (`StagedEvaluationStrategy`): In einer Prüfrunde laufen alle Prüfungen gleichzeitig, dann wird die Runde bewertet; in der Runde
 des Lektorats läuft zuerst der Wächter, dann der Inhaltsvergleich.
 
@@ -192,8 +192,7 @@ dieselbe Anwendung in einem **eigenen Prozess**, damit eine bösartige Datei den
    `Sources:MaxConcurrentIntakes` Uploads gleichzeitig; wer keinen Platz bekommt, wartet bis
    `Sources:ExtractionQueueTimeout`, sonst kommt HTTP 503 mit `Retry-After: 30` und der Quittung „The service is busy
    with other uploads. Please try again in a minute.“ (die Karte bietet „Try again“ an). Beide Plätze werden **vor** dem Lesen des Request-Bodys belegt: `POST /api/sources` liest den
-   Multipart-Body als Strom (kein Formularpuffer) und nimmt das Antiforgery-Token nur aus dem Header. Eingefügter Text
-   braucht keinen der Plätze, weil er schon im Speicher liegt.
+   Multipart-Body als Strom (kein Formularpuffer) und nimmt das Antiforgery-Token nur aus dem Header.
 2. **Streamen und Zeit.** Der Upload wird nach `<StorageRoot>/.incoming/<id>/upload.part` geschrieben (Verzeichnis
    0700, Datei 0600), unterwegs gehasht und bei `Sources:MaxFileBytes` begrenzt. Im Speicher bleiben nur die ersten
    8 KiB für die Typerkennung. Die Anfrage endet nach `Sources:UploadTimeout` (5 Minuten, HTTP 408 „The upload took too

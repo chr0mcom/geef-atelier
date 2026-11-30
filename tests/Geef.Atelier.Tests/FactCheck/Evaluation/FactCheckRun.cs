@@ -28,7 +28,7 @@ public sealed record FactCheckKit(
         FactCheckSchema.CheckName,
         FactCheckSchema.CheckJson,
         FactCheckPrompts.User,
-        FactCheckOutputParser.ParseCheck,
+        json => FactCheckOutputParser.ParseCheckCounted(json)?.Findings,
         FactFindingFilter.Apply,
         (haystack, quote) => QuoteVerifier.Find(haystack, quote, allowApproximate: true) is { IsFound: true } m ? (m.Start, m.Length) : null,
         SourceArithmeticCheck.Check);

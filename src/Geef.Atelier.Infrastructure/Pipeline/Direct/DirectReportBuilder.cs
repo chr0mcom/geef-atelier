@@ -56,8 +56,8 @@ internal static class DirectReportBuilder
     public const string EarlierReportMissingNote = "The open points of the earlier version could not be read, so they are not repeated here.";
 
     /// <summary>
-    /// Open point for the earlier version when it has no report (for example a text of the removed review loop): <c>{0}</c> is that
-    /// version. Its checks were not taken over and the new run does not repeat them.
+    /// Open point for the earlier version when it has no report: <c>{0}</c> is that version. Its checks were not taken over and the
+    /// new run does not repeat them.
     /// </summary>
     public const string ChecksNotTakenOverFormat = "The checks of version {0} were not taken over, so anything they left open was not checked again.";
 

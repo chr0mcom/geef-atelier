@@ -15,9 +15,6 @@ internal static class FactCheckOutputParser
 
     private static readonly JsonDocumentOptions Lenient = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
 
-    /// <summary>The findings of <see cref="ParseCheck"/> as read by <see cref="ParseCheckCounted"/>.</summary>
-    public static IReadOnlyList<ProposedFactFinding>? ParseCheck(string? json) => ParseCheckCounted(json)?.Findings;
-
     /// <summary>
     /// Findings of a <c>check_facts</c> answer in their given order: at most <see cref="MaxFindings"/> findings about the text and,
     /// counted separately, at most <see cref="MaxFindings"/> source conflicts, so that conflicts in the files never crowd out

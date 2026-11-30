@@ -237,9 +237,6 @@ internal sealed class OAuthService(
             CreatedAt: DateTimeOffset.UtcNow), ct);
     }
 
-    public Task<IReadOnlyList<OAuthAccessToken>> GetActiveTokensForUserAsync(string userId, CancellationToken ct)
-        => accessTokenRepo.GetActiveTokensByUserIdAsync(userId, ct);
-
     public async Task<IReadOnlyList<ConnectedClientInfo>> GetConnectedClientsAsync(string userId, CancellationToken ct)
     {
         var tokens = await accessTokenRepo.GetActiveTokensByUserIdAsync(userId, ct);

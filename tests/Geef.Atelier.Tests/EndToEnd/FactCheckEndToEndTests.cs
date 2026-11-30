@@ -153,7 +153,7 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
 
         var result = await ResultOfAsync(host, orderId);
         Assert.Contains($"Removed or replaced: “{Photos}”", result.Checks!.Changed);
-        Assert.Contains(OrderCheckLines.FactsCheckedNoFiles, result.Checks.Checked);
+        Assert.Contains(ExpectedCheckLines.FactsCheckedNoFiles, result.Checks.Checked);
     }
 
     [Fact]
@@ -478,7 +478,7 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
         Assert.Equal(OldDate, Assert.Single(result.BlockingPassages(FactFindingKind.Superseded)).Quote);
         Assert.Contains(result.SourceIssues!, s => s.Contains("The text uses 72", StringComparison.Ordinal));
         Assert.Empty(result.Checks!.Changed);
-        Assert.Contains(string.Format(OrderCheckLines.FactsOpenPointsFormat, 2), result.Checks.Checked);
+        Assert.Contains(string.Format(ExpectedCheckLines.FactsOpenPointsFormat, 2), result.Checks.Checked);
         Assert.Equal(["In den Notizen steht als Summe 62 €, die Posten ergeben 72 €; im Brief steht 72 €."], result.WriterOpenPoints);
     }
 
@@ -494,7 +494,7 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
         Assert.Single(FactCalls(host));
         var result = await ResultOfAsync(host, orderId);
         Assert.Equal(FactCheckState.Checked, result.FactCheck);
-        Assert.Equal(["Checked automatically: the text is not empty, starts with the text itself, not with a remark to the reader.", OrderCheckLines.FactsChecked, OrderCheckLines.Contradictions], result.Checks!.Checked);
+        Assert.Equal(["Checked automatically: the text is not empty, starts with the text itself, not with a remark to the reader.", ExpectedCheckLines.FactsChecked, OrderCheckLines.Contradictions], result.Checks!.Checked);
         Assert.Equal(OrderCheckLines.ToReviewNothing, result.Checks.ToReview);
     }
 
@@ -522,8 +522,8 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
         Assert.Equal(FactCheckState.OpenPoints, (await ReportOfAsync(host, orderId)).FactCheck!.State);
         var result = await ResultOfAsync(host, orderId);
         Assert.Equal(Invented, Assert.Single(result.BlockingPassages(FactFindingKind.Unsupported)).Quote);
-        Assert.Contains(OrderCheckLines.FactsOpenPointOneNoFiles, result.Checks!.Checked);
-        Assert.DoesNotContain(OrderCheckLines.FactsCheckedNoFiles, result.Checks.Checked);
+        Assert.Contains(ExpectedCheckLines.FactsOpenPointOneNoFiles, result.Checks!.Checked);
+        Assert.DoesNotContain(ExpectedCheckLines.FactsCheckedNoFiles, result.Checks.Checked);
         Assert.Contains(OrderCheckLines.ChangedLength, result.Checks.Changed);
     }
 
@@ -554,8 +554,8 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
         var result = await ResultOfAsync(host, orderId);
         Assert.Equal(Invented, Assert.Single(result.BlockingPassages(FactFindingKind.Unsupported)).Quote);
         Assert.Contains(result.SourceIssues!, s => s.Contains("Treffen am Mittwoch um 10 Uhr", StringComparison.Ordinal));
-        Assert.Contains(OrderCheckLines.FactsOpenPointOne, result.Checks!.Checked);
-        Assert.DoesNotContain(OrderCheckLines.FactsChecked, result.Checks.Checked);
+        Assert.Contains(ExpectedCheckLines.FactsOpenPointOne, result.Checks!.Checked);
+        Assert.DoesNotContain(ExpectedCheckLines.FactsChecked, result.Checks.Checked);
         Assert.DoesNotContain(result.Checks.Changed, l => l.StartsWith("Removed or replaced:", StringComparison.Ordinal));
         Assert.Equal(OrderCheckLines.ToReviewOpenPoints, result.Checks.ToReview);
     }
@@ -586,8 +586,8 @@ public sealed class FactCheckEndToEndTests(PostgresFixture postgres)
         var result = await ResultOfAsync(host, orderId);
         Assert.Equal(Invented, Assert.Single(result.BlockingPassages(FactFindingKind.Unsupported)).Quote);
         Assert.Contains(result.SourceIssues!, s => s.Contains("Treffen am Mittwoch um 10 Uhr", StringComparison.Ordinal));
-        Assert.Contains(OrderCheckLines.FactsOpenPointOne, result.Checks!.Checked);
-        Assert.DoesNotContain(OrderCheckLines.FactsChecked, result.Checks.Checked);
+        Assert.Contains(ExpectedCheckLines.FactsOpenPointOne, result.Checks!.Checked);
+        Assert.DoesNotContain(ExpectedCheckLines.FactsChecked, result.Checks.Checked);
         Assert.DoesNotContain(result.Checks.Changed, l => l.StartsWith("Removed or replaced:", StringComparison.Ordinal));
         Assert.Equal(OrderCheckLines.ToReviewOpenPoints, result.Checks.ToReview);
         Assert.True(result.HasOpenPoints());

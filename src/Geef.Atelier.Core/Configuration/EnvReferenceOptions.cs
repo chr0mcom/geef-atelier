@@ -11,7 +11,7 @@ public sealed class EnvReferenceOptions
     public const string SectionName = "EnvReference";
 
     /// <summary>
-    /// Names in use on 2026-11-24 (system providers, system tools, production profiles, compose key names) plus the
+    /// Names in use on 2026-11-24 (system providers, production profiles, compose key names) plus the
     /// <c>ATELIER_SECRET_*</c> prefix for new secrets. Infrastructure secrets (database, MCP token, cli-proxy key,
     /// admin password hash) are deliberately absent.
     /// </summary>

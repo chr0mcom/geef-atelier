@@ -6,7 +6,7 @@ namespace Geef.Atelier.Application.Intake;
 /// <summary>What is known about a person before an order is clarified. Stage 2: only the profile.</summary>
 public sealed record MemoryFacts(UserProfileEntity? Profile);
 
-/// <summary>Answers gaps from what is known about the person. Stage 2: only the profile (language, sender, signature, formality). Stage 7 adds remembered answers per text type.</summary>
+/// <summary>Answers gaps from what is known about the person. Stage 2: only the profile (language, sender, signature, formality).</summary>
 public interface IMemoryResolution
 {
     /// <summary>Loads what is known about <paramref name="username"/>.</summary>

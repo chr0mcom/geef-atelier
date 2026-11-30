@@ -7,10 +7,8 @@ namespace Geef.Atelier.Tests.Pipeline;
 public sealed class EvaluationStrategyMapperTests
 {
     [Theory]
-    [InlineData(EvaluationStrategy.Parallel,   typeof(ParallelEvaluationStrategy))]
-    [InlineData(EvaluationStrategy.Sequential, typeof(SequentialEvaluationStrategy))]
-    [InlineData(EvaluationStrategy.FailFast,   typeof(FailFastEvaluationStrategy))]
-    [InlineData(EvaluationStrategy.Priority,   typeof(PriorityOrderedEvaluationStrategy))]
+    [InlineData(EvaluationStrategy.Parallel, typeof(ParallelEvaluationStrategy))]
+    [InlineData(EvaluationStrategy.Staged, typeof(ParallelEvaluationStrategy))]
     public void Map_ReturnsCorrectStrategyType(EvaluationStrategy strategy, Type expectedType)
     {
         var result = EvaluationStrategyMapper.Map(strategy);

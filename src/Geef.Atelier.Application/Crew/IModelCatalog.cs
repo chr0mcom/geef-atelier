@@ -6,21 +6,6 @@ namespace Geef.Atelier.Application.Crew;
 public interface IModelCatalog
 {
     /// <summary>
-    /// Returns the available models for <paramref name="providerName"/>, serving a cached list when
-    /// one is present. Uses the short interactive budget, so a cold backend degrades to the static
-    /// list instead of blocking the caller.
-    /// </summary>
-    Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string providerName, CancellationToken ct = default);
-
-    /// <summary>
-    /// Invalidates the cached list and re-fetches, asking the backend to re-resolve rather than
-    /// serve its own cache. Uses its own refresh budget — larger than the interactive one because a
-    /// re-resolution costs real work upstream, smaller than the warm-up one because someone is
-    /// waiting. Intended for the user-triggered refresh button.
-    /// </summary>
-    Task<IReadOnlyList<ModelInfo>> RefreshAsync(string providerName, CancellationToken ct = default);
-
-    /// <summary>
     /// Invalidates the cached list and re-fetches with the long background budget, tolerating a cold
     /// backend. Intended for the nightly warm-up only — never call this from an interactive path.
     /// </summary>

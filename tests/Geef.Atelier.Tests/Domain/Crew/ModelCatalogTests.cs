@@ -151,15 +151,15 @@ public sealed class ModelCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task RefreshAsync_BypassesCache()
+    public async Task WarmUpAsync_BypassesCache()
     {
         var handler = FakeHttpHandler.Ok("""{"object":"list","data":[{"id":"anthropic/claude-opus-4.8"}]}""");
         var catalog = BuildCatalog(handler);
 
         await catalog.ListModelsAsync("openrouter");
-        await catalog.RefreshAsync("openrouter");
+        await catalog.WarmUpAsync("openrouter");
 
-        Assert.Equal(2, handler.CallCount); // Refresh triggered a second fetch
+        Assert.Equal(2, handler.CallCount); // the warm-up triggered a second fetch
     }
 
 
@@ -187,14 +187,14 @@ public sealed class ModelCatalogTests : IDisposable
             new Dictionary<string, string> { ["gpt-sol-latest"] = "gpt-6.2-sol", ["gpt-astra-latest"] = "gpt-6.2-astra" },
             AliasesComplete: true));
         var catalog = BuildCatalog(FakeHttpHandler.Fail(HttpStatusCode.NotFound), SystemProviders.CodexCli, source);
-        await catalog.RefreshAsync("codex-cli");
+        await catalog.WarmUpAsync("codex-cli");
         Assert.Equal("gpt-6.2-astra", await catalog.ResolveModelAsync("codex-cli", "gpt-astra-latest"));
 
         source.Result = new CliModelCatalog(
             ["gpt-6.3-sol"], IsLive: true, HasLiveSource: true,
             new Dictionary<string, string> { ["gpt-sol-latest"] = "gpt-6.3-sol" },
             AliasesComplete: true);
-        await catalog.RefreshAsync("codex-cli");
+        await catalog.WarmUpAsync("codex-cli");
 
         Assert.Equal("gpt-6.3-sol", await catalog.ResolveModelAsync("codex-cli", "gpt-sol-latest"));
         Assert.Equal("gpt-astra-latest", await catalog.ResolveModelAsync("codex-cli", "gpt-astra-latest"));
@@ -222,13 +222,13 @@ public sealed class ModelCatalogTests : IDisposable
             new Dictionary<string, string> { ["gpt-sol-latest"] = "gpt-6.2-sol" },
             AliasesComplete: true));
         var catalog = BuildCatalog(FakeHttpHandler.Fail(HttpStatusCode.NotFound), SystemProviders.CodexCli, source);
-        await catalog.RefreshAsync("codex-cli");
+        await catalog.WarmUpAsync("codex-cli");
 
         source.Result = new CliModelCatalog(
             ["gpt-6.1-sol"], IsLive: false, HasLiveSource: true,
             new Dictionary<string, string> { ["gpt-sol-latest"] = "gpt-6.1-sol" },
             AliasesComplete: true);
-        await catalog.RefreshAsync("codex-cli");
+        await catalog.WarmUpAsync("codex-cli");
 
         Assert.Equal("gpt-6.2-sol", await catalog.ResolveModelAsync("codex-cli", "gpt-sol-latest"));
     }
@@ -480,7 +480,7 @@ public sealed class ModelCatalogTests : IDisposable
 
         await catalog.ListModelsAsync("claude-cli");
         live.Result = answer;
-        await catalog.RefreshAsync("claude-cli");
+        await catalog.WarmUpAsync("claude-cli");
 
         Assert.Equal(ModelCatalogSource.Fallback, catalog.GetSource("claude-cli"));
         Assert.Equal("claude-opus-5", await catalog.ResolveModelAsync("claude-cli", "claude-opus-latest"));
@@ -496,8 +496,8 @@ public sealed class ModelCatalogTests : IDisposable
 
         await catalog.ListModelsAsync("claude-cli");
         live.Result = null;
-        await catalog.RefreshAsync("claude-cli");
-        await catalog.RefreshAsync("claude-cli");
+        await catalog.WarmUpAsync("claude-cli");
+        await catalog.WarmUpAsync("claude-cli");
 
         Assert.Equal("claude-opus-5", await catalog.ResolveModelAsync("claude-cli", "claude-opus-latest"));
     }
@@ -523,7 +523,7 @@ public sealed class ModelCatalogTests : IDisposable
         source.Result = new CliModelCatalog(
             ["claude-opus-latest"], IsLive: true, HasLiveSource: true,
             new Dictionary<string, string> { ["claude-opus-latest"] = "claude-opus-6" });
-        await catalog.RefreshAsync("claude-cli");
+        await catalog.WarmUpAsync("claude-cli");
 
         Assert.Equal("claude-opus-6", await catalog.ResolveModelAsync("claude-cli", "claude-opus-latest"));
         Assert.Equal("claude-sonnet-5", await catalog.ResolveModelAsync("claude-cli", "claude-sonnet-latest"));
@@ -624,7 +624,7 @@ public sealed class ModelCatalogTests : IDisposable
             Clock,
             NullLogger<ModelCatalog>.Instance);
 
-        await offCatalog.RefreshAsync("claude-cli");
+        await offCatalog.WarmUpAsync("claude-cli");
 
         Assert.Equal("claude-opus-latest", await offCatalog.ResolveModelAsync("claude-cli", "claude-opus-latest"));
     }

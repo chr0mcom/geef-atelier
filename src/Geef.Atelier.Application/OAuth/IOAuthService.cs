@@ -38,9 +38,6 @@ public interface IOAuthService
     /// <summary>Revokes all tokens a single client holds for the given user (used by the "connected clients" self-service UI).</summary>
     Task RevokeClientAsync(string userId, string clientId, CancellationToken ct);
 
-    /// <summary>Returns the user's currently active (non-expired, non-revoked) access tokens.</summary>
-    Task<IReadOnlyList<OAuthAccessToken>> GetActiveTokensForUserAsync(string userId, CancellationToken ct);
-
     /// <summary>Returns the distinct clients the user has connected, with last-used info, for the self-service UI.</summary>
     Task<IReadOnlyList<ConnectedClientInfo>> GetConnectedClientsAsync(string userId, CancellationToken ct);
 

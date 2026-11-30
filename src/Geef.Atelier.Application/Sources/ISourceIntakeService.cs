@@ -65,9 +65,6 @@ public interface ISourceIntakeService
     /// </summary>
     Task<SourceReceipt> IntakeAsync(SourceUpload upload, string ownerUsername, SourceOrigin origin, CancellationToken ct = default, RefusalPath path = RefusalPath.Web);
 
-    /// <summary>Stores pasted text as a source; it needs no upload place or slot because the text is already in memory.</summary>
-    Task<SourceReceipt> IntakeTextAsync(string title, string text, string ownerUsername, SourceOrigin origin, CancellationToken ct = default);
-
     /// <summary>Returns the receipt of a stored source, or <c>null</c> when it is unknown or foreign.</summary>
     Task<SourceReceipt?> GetReceiptAsync(Guid sourceId, string? requestingUsername, CancellationToken ct = default);
 

@@ -62,7 +62,7 @@ public sealed class OrderServiceResultTests
         Assert.Equal(FactCheckState.OpenPoints, result.FactCheck);
         Assert.Equal(FactCheckScope.Full, result.FactCheckScope);
         Assert.Equal(OrderCheckLines.ToReviewOpenPoints, result.Checks!.ToReview);
-        Assert.Contains(string.Format(OrderCheckLines.FactsOpenPointsFormat, 2), result.Checks.Checked);
+        Assert.Contains(string.Format(ExpectedCheckLines.FactsOpenPointsFormat, 2), result.Checks.Checked);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class OrderServiceResultTests
         Assert.Empty(result.UnbackedPassages!);
         Assert.Empty(result.SourceIssues!);
         Assert.Equal(OrderCheckLines.ToReviewNothing, result.Checks!.ToReview);
-        Assert.Contains(OrderCheckLines.FactsChecked, result.Checks.Checked);
+        Assert.Contains(ExpectedCheckLines.FactsChecked, result.Checks.Checked);
     }
 
     [Fact]

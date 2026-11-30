@@ -85,10 +85,6 @@ public sealed class CrewSnapshotModelResolverTests
         public Task<IReadOnlyList<string>?> ListReportedModelIdsAsync(string providerName, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<string>?>(null);
 
-        public Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string p, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
-        public Task<IReadOnlyList<ModelInfo>> RefreshAsync(string p, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
         public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string p, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
         public ModelCatalogSource GetSource(string p) => ModelCatalogSource.Live;
@@ -101,10 +97,6 @@ public sealed class CrewSnapshotModelResolverTests
         public Task<IReadOnlyList<string>?> ListReportedModelIdsAsync(string providerName, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<string>?>(null);
 
-        public Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string p, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
-        public Task<IReadOnlyList<ModelInfo>> RefreshAsync(string p, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
         public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string p, CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
         public ModelCatalogSource GetSource(string p) => ModelCatalogSource.Unknown;

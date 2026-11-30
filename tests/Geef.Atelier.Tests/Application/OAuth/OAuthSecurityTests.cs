@@ -130,7 +130,7 @@ public sealed class OAuthSecurityTests
             svc.RefreshTokenAsync(initial.RefreshToken!, reg.ClientId, CancellationToken.None));
 
         // All tokens for the user must have been revoked
-        var active = await svc.GetActiveTokensForUserAsync("user-1", CancellationToken.None);
+        var active = await svc.GetConnectedClientsAsync("user-1", CancellationToken.None);
         Assert.Empty(active);
     }
 }

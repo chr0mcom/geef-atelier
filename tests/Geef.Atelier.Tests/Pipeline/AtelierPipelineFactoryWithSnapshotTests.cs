@@ -10,7 +10,7 @@ namespace Geef.Atelier.Tests.Pipeline;
 
 /// <summary>
 /// Verifies that <see cref="AtelierPipelineFactory.Build"/> correctly constructs a pipeline
-/// from a <see cref="CrewSnapshot"/>, exercising all four EvaluationStrategy mappings.
+/// from a <see cref="CrewSnapshot"/>, exercising both EvaluationStrategy mappings.
 /// </summary>
 public sealed class AtelierPipelineFactoryWithSnapshotTests
 {
@@ -24,9 +24,7 @@ public sealed class AtelierPipelineFactoryWithSnapshotTests
 
     [Theory]
     [InlineData(EvaluationStrategy.Parallel)]
-    [InlineData(EvaluationStrategy.Sequential)]
-    [InlineData(EvaluationStrategy.FailFast)]
-    [InlineData(EvaluationStrategy.Priority)]
+    [InlineData(EvaluationStrategy.Staged)]
     public void Build_WithEachEvaluationStrategy_DoesNotThrow(EvaluationStrategy strategy)
     {
         var resolver = new TestLlmClientResolver(new FakeLlmClient());

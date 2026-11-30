@@ -58,14 +58,12 @@ public static class LlmServiceExtensions
     /// <summary>
     /// Configures the model-probe client. Its cap must sit ABOVE the largest per-attempt budget:
     /// a transport cap below a budget makes that budget silently ineffective, so the order
-    /// Interactive &lt; Refresh &lt; WarmUp &lt; cap has to hold.
+    /// Interactive &lt; WarmUp &lt; cap has to hold.
     /// </summary>
     private static void ConfigureModelProbeClient(IServiceProvider services, HttpClient client)
     {
         var options = services.GetRequiredService<IOptions<ModelCatalogOptions>>().Value;
-        var largestBudget = Math.Max(
-            options.WarmUpTimeoutSeconds,
-            Math.Max(options.RefreshTimeoutSeconds, options.InteractiveTimeoutSeconds));
+        var largestBudget = Math.Max(options.WarmUpTimeoutSeconds, options.InteractiveTimeoutSeconds);
 
         client.Timeout = TimeSpan.FromSeconds(Math.Max(1, largestBudget) + 30);
     }

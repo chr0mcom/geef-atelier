@@ -33,12 +33,6 @@ public static class ModelMatrix
     /// <summary>Always-latest alias of the Codex Astra line.</summary>
     public const string CodexAstraAlias = "gpt-astra-latest";
 
-    /// <summary>Always-latest alias of the Codex Terra line.</summary>
-    public const string CodexTerraAlias = "gpt-terra-latest";
-
-    /// <summary>Codex model that replaces retired OpenAI ids without a Sol or Terra line when a profile is rerouted.</summary>
-    public const string RetiredOpenAiReplacement = CodexAstraAlias;
-
     /// <summary>Number of eligible candidates same-role reviewers of one crew rotate through.</summary>
     public const int ReviewerRingSize = 3;
 
@@ -56,13 +50,6 @@ public static class ModelMatrix
     private static readonly ModelCandidate Sol = new(CodexCli, CodexSolAlias);
     private static readonly ModelCandidate Neon = new(OpenRouter, "google/gemini-4-neon");
     private static readonly ModelCandidate Kimi = new(OpenRouter, StyleEditorModel);
-
-    /// <summary>
-    /// Codex models the subscription serves (always-latest aliases first, then the concrete ids known at release);
-    /// used to keep an OpenAI id when rerouting it to <see cref="CodexCli"/>.
-    /// </summary>
-    public static IReadOnlyList<string> CodexSubscriptionModels { get; } =
-        [CodexSolAlias, CodexAstraAlias, CodexTerraAlias, "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol"];
 
     private static readonly IReadOnlyList<ModelCandidate> ProseExecutor = [Opus, Sol];
     private static readonly IReadOnlyList<ModelCandidate> TechnicalExecutor = [Fable, Opus, Astra];
@@ -120,12 +107,6 @@ public static class ModelMatrix
     /// <summary>First candidate of <paramref name="slot"/> in <paramref name="domain"/>, i.e. the binding shown before run-time resolution.</summary>
     public static ModelCandidate Primary(ModelSlot slot, ModelDomain domain = ModelDomain.General) =>
         CandidatesFor(slot, domain)[0];
-
-    /// <summary>Every distinct candidate across all slots and domains.</summary>
-    public static IEnumerable<ModelCandidate> All =>
-        Enum.GetValues<ModelSlot>()
-            .SelectMany(slot => Enum.GetValues<ModelDomain>().SelectMany(domain => CandidatesFor(slot, domain)))
-            .Distinct();
 
     /// <summary>True for domains where paid candidates are worth it regardless of crew size (Legal, Academic).</summary>
     public static bool IsCoreDomain(this ModelDomain domain) =>

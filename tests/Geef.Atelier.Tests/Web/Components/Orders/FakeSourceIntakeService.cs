@@ -19,9 +19,6 @@ internal sealed class FakeSourceIntakeService : ISourceIntakeService
     public Task<SourceReceipt> IntakeAsync(SourceUpload upload, string ownerUsername, SourceOrigin origin, CancellationToken ct = default, RefusalPath path = RefusalPath.Web) =>
         Task.FromResult(Add(ownerUsername, OrderReceipts.Usable(upload.FileName)));
 
-    public Task<SourceReceipt> IntakeTextAsync(string title, string text, string ownerUsername, SourceOrigin origin, CancellationToken ct = default) =>
-        Task.FromResult(Add(ownerUsername, OrderReceipts.Usable(title, chars: text.Length)));
-
     public Task<SourceReceipt?> GetReceiptAsync(Guid sourceId, string? requestingUsername, CancellationToken ct = default) =>
         Task.FromResult(_receipts.TryGetValue(sourceId, out var entry) && (requestingUsername is null || entry.Owner == requestingUsername)
             ? entry.Receipt

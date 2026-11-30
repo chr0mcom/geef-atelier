@@ -38,7 +38,7 @@ internal static class HonestResultData
     public static OrderChecksView Checks(bool openPoints = true, bool changed = false) => new(
         [
             OrderCheckLines.AutomaticLead + OrderCheckLines.PassedLength + OrderCheckLines.AutomaticEnd,
-            openPoints ? string.Format(OrderCheckLines.FactsOpenPointsFormat, 3) : OrderCheckLines.FactsChecked,
+            openPoints ? string.Format(ExpectedCheckLines.FactsOpenPointsFormat, 3) : ExpectedCheckLines.FactsChecked,
             OrderCheckLines.TotalsSearchedOne,
             OrderCheckLines.Contradictions,
         ],

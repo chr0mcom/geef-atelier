@@ -75,8 +75,8 @@ used.
 
 ## EvaluationStrategies
 
-The enum `EvaluationStrategy` has `Parallel` (0), `Sequential` (1), `FailFast` (2), `Priority` (3) and `Staged` (4); the numbers
-are stored in snapshots. `direct` uses `Parallel`: all checks run and all findings are collected. `reviewed` uses `Staged`
+The enum `EvaluationStrategy` has `Parallel` (0) and `Staged` (4); the numbers are stored in snapshots (the values 1 to 3, which
+no setup used, were removed in D-096). `direct` uses `Parallel`: all checks run and all findings are collected. `reviewed` uses `Staged`
 (`StagedEvaluationStrategy`): in a check round all checks run side by side and the round is then judged; in the round of the style
 edit the guard runs first, then the fidelity comparison.
 
@@ -186,7 +186,7 @@ by the same application in a **separate process**, so a hostile file can never t
    with `Retry-After: 30` and the receipt "The service is busy with other uploads. Please try again in a minute." (the
    card offers "Try again"). Both are taken **before** the request body is
    read: `POST /api/sources` reads the multipart body as a stream (no form buffer) and takes the antiforgery token only
-   from the header. Pasted text needs neither, because it is already in memory.
+   from the header.
 2. **Streaming and time.** The upload is written to `<StorageRoot>/.incoming/<id>/upload.part` (directory 0700, file
    0600), hashed on the way and capped at `Sources:MaxFileBytes`. Only the first 8 KiB stay in memory for type
    detection. The request ends after `Sources:UploadTimeout` (5 minutes, HTTP 408 "The upload took too long. Check your

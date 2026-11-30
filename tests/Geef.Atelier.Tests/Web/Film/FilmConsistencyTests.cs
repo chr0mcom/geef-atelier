@@ -42,7 +42,7 @@ public sealed class FilmConsistencyTests
         Assert.Equal(
             string.Format(CultureInfo.InvariantCulture, OrderCheckLines.ReviewChecksFormat, 4) + OrderCheckLines.ReviewRevisedOnce + OrderCheckLines.AutomaticEnd,
             report.GetProperty("review").GetString());
-        Assert.Equal(OrderCheckLines.FactsCheckedNoFiles, report.GetProperty("facts").GetString());
+        Assert.Equal(ExpectedCheckLines.FactsCheckedNoFiles, report.GetProperty("facts").GetString());
     }
 
     [Fact]

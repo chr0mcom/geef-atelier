@@ -183,11 +183,6 @@ export async function removeSource(handle, sourceId) {
     }
 }
 
-export function openPicker(handle) {
-    const input = handle.root.querySelector('input[type=file][data-upload-input]');
-    if (input) input.click();
-}
-
 export function dispose(handle) {
     if (!handle) return;
     for (const off of handle.listeners) off();

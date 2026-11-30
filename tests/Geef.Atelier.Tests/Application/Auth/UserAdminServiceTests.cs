@@ -143,12 +143,12 @@ public sealed class UserAdminServiceTests
         await oauthSvc.ExchangeAuthorizationCodeAsync(
             code, reg.ClientId, "https://example.com/cb", "verifier1234567890123456789012345", CancellationToken.None);
 
-        var tokensBefore = await oauthSvc.GetActiveTokensForUserAsync("alice", CancellationToken.None);
+        var tokensBefore = await oauthSvc.GetConnectedClientsAsync("alice", CancellationToken.None);
         Assert.NotEmpty(tokensBefore);
 
         await svc.UpdateUserAsync(user.UserId, "alice", null, null, isActive: false, CancellationToken.None);
 
-        var tokensAfter = await oauthSvc.GetActiveTokensForUserAsync("alice", CancellationToken.None);
+        var tokensAfter = await oauthSvc.GetConnectedClientsAsync("alice", CancellationToken.None);
         Assert.Empty(tokensAfter);
     }
 
@@ -201,7 +201,7 @@ public sealed class UserAdminServiceTests
         var challenge = OAuthCrypto.Sha256Base64Url("verifier1234567890123456789012345");
         var code = await oauthSvc.CreateAuthorizationCodeAsync(reg.ClientId, username, "https://example.com/cb", "mcp:full", challenge, "S256", CancellationToken.None);
         await oauthSvc.ExchangeAuthorizationCodeAsync(code, reg.ClientId, "https://example.com/cb", "verifier1234567890123456789012345", CancellationToken.None);
-        Assert.NotEmpty(await oauthSvc.GetActiveTokensForUserAsync(username, CancellationToken.None));
+        Assert.NotEmpty(await oauthSvc.GetConnectedClientsAsync(username, CancellationToken.None));
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public sealed class UserAdminServiceTests
 
         await svc.UpdateUserAsync(alice.UserId, "alicia", null, null, true, CancellationToken.None);
 
-        Assert.Empty(await oauthSvc.GetActiveTokensForUserAsync("alice", CancellationToken.None));
+        Assert.Empty(await oauthSvc.GetConnectedClientsAsync("alice", CancellationToken.None));
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public sealed class UserAdminServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.UpdateUserAsync(alice.UserId, "alicia", null, null, isActive: false, CancellationToken.None));
 
-        Assert.Empty(await oauthSvc.GetActiveTokensForUserAsync("alice", CancellationToken.None));
+        Assert.Empty(await oauthSvc.GetConnectedClientsAsync("alice", CancellationToken.None));
         Assert.True((await repo.FindByUserIdAsync(alice.UserId, CancellationToken.None))!.IsActive);
 
         await svc.UpdateUserAsync(alice.UserId, "alicia", null, null, isActive: false, CancellationToken.None);
@@ -258,7 +258,7 @@ public sealed class UserAdminServiceTests
 
         store.FailNext = true;
         await Assert.ThrowsAsync<InvalidOperationException>(() => svc.DeleteUserAsync(alice.UserId, CancellationToken.None));
-        Assert.Empty(await oauthSvc.GetActiveTokensForUserAsync("alice", CancellationToken.None));
+        Assert.Empty(await oauthSvc.GetConnectedClientsAsync("alice", CancellationToken.None));
 
         await svc.DeleteUserAsync(alice.UserId, CancellationToken.None);
         Assert.Null(await repo.FindByUserIdAsync(alice.UserId, CancellationToken.None));

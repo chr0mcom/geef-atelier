@@ -77,7 +77,7 @@ public sealed class IntakeRecordJsonTests
             new("length", "short", null, false, AnswerOrigin.User),
             new("q1", null, "Für das Team", false, AnswerOrigin.Client),
             new("q2", null, null, true, AnswerOrigin.User),
-            new("a1", null, "Lieber förmlich", false, AnswerOrigin.User, RememberChoice.No),
+            new("a1", null, "Lieber förmlich", false, AnswerOrigin.User),
         ];
 
         var json = IntakeRecordJson.SerializeAnswers(answers);

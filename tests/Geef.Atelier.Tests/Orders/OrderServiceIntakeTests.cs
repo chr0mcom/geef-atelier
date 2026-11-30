@@ -371,8 +371,9 @@ public sealed class OrderServiceIntakeTests(PostgresFixture postgres)
 
     private static async Task<(SourceRole Role, string? FileName)> RevisionCaseAsync(AtelierEndToEndHost host, string user, OrderAnswer[] answers)
     {
+        var bytes = System.Text.Encoding.UTF8.GetBytes("Sehr geehrte Frau Beispiel, " + Guid.NewGuid());
         var receipt = await host.WithScopeAsync(sp => sp.GetRequiredService<ISourceIntakeService>()
-            .IntakeTextAsync("letter.md", "Sehr geehrte Frau Beispiel, " + Guid.NewGuid(), user, SourceOrigin.WebUpload));
+            .IntakeAsync(new SourceUpload("letter.md", "text/plain", bytes.Length, new MemoryStream(bytes, writable: false)), user, SourceOrigin.WebUpload));
         var sourceId = receipt.SourceId!.Value;
         var submission = await SubmitAsync(host, new SubmitOrderRequest("Überarbeite den Brief.", user, OrderEntry.Web,
             [new OrderSourceSelection(sourceId)]));

@@ -3,6 +3,7 @@ using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Crew.Models;
 using Geef.Atelier.Core.Domain.Providers;
 using Geef.Atelier.Infrastructure.Llm;
+using Geef.Atelier.Tests.Domain.Crew.Models;
 
 namespace Geef.Atelier.Tests.Domain.Crew;
 
@@ -25,7 +26,7 @@ public sealed class ModelAliasConstantsTests
     [Fact]
     public void MatrixClaudeCandidatesAreAllAliasesInTheClaudeCliCatalog()
     {
-        foreach (var candidate in ModelMatrix.All.Where(c => c.Provider == "claude-cli"))
+        foreach (var candidate in ModelMatrixCandidates.All.Where(c => c.Provider == "claude-cli"))
         {
             Assert.EndsWith("-latest", candidate.Model);
             Assert.Contains(StaticModelFallback.ForClaudeCli, m => m.Id == candidate.Model);
@@ -35,7 +36,7 @@ public sealed class ModelAliasConstantsTests
     [Fact]
     public void MatrixCliCandidatesAreInTheirProviderCatalogs()
     {
-        foreach (var candidate in ModelMatrix.All.Where(c => c.Provider.EndsWith("-cli")))
+        foreach (var candidate in ModelMatrixCandidates.All.Where(c => c.Provider.EndsWith("-cli")))
         {
             Assert.Contains(StaticModelFallback.For(candidate.Provider), m => m.Id == candidate.Model);
         }

@@ -28,9 +28,6 @@ public enum LengthScale { ShortForm = 0, Standard = 1, LongForm = 2 }
 /// </summary>
 public enum AnswerOrigin { User = 0, Client = 1, Memory = 2, Form = 3 }
 
-/// <summary>Whether an answer should be remembered (stage 7; always <see cref="No"/> in stage 2).</summary>
-public enum RememberChoice { No = 0, Always = 1, TextType = 2 }
-
 /// <summary>How the intake of an order ended (<c>Orders.IntakeOutcome</c>).</summary>
 public enum IntakeOutcome { Clarified = 0, Asked = 1, Answered = 2, Skipped = 3, AutoStarted = 4, Failed = 5 }
 
@@ -82,7 +79,7 @@ public sealed record ClarifyQuestion(
 public sealed record IntakeAssumption(string Id, GapTopic Topic, string Text, AssumptionConfidence Confidence);
 
 /// <summary>
-/// An answer (wire: <c>{question_id, option_id?, free_text?, decide_for_me, origin, remember}</c>). <see cref="QuestionId"/>
+/// An answer (wire: <c>{question_id, option_id?, free_text?, decide_for_me, origin}</c>). <see cref="QuestionId"/>
 /// names a question (<c>q1…</c>, <c>length</c>), an assumption (<c>a1…</c>, then <see cref="FreeText"/> is the correction)
 /// or the revision guess (<c>revision</c>, option <c>yes</c>/<c>no</c>).
 /// </summary>
@@ -91,8 +88,7 @@ public sealed record OrderAnswer(
     string? OptionId,
     string? FreeText,
     bool DecideForMe,
-    AnswerOrigin Origin,
-    RememberChoice Remember = RememberChoice.No);
+    AnswerOrigin Origin);
 
 /// <summary>Fixed ids of the answer to the revision guess: question <see cref="QuestionId"/>, options <see cref="Yes"/> and <see cref="No"/>.</summary>
 public static class RevisionAnswer
