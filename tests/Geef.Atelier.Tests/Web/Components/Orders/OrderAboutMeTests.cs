@@ -203,4 +203,46 @@ public sealed class OrderAboutMeTests : TestContext
         Assert.Empty(cut.FindAll("[data-testid='order-from-about-me']"));
         Assert.Empty(_profiles.Loaded);
     }
+
+    // As the running application renders it: "Loading…" first, the data afterwards, and a text that can still be changed. Only then does
+    // Blazor compare the keys of neighbouring parts of the page; two parts keyed by the order alone once broke the page here.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void A_text_that_can_be_changed_shows_its_about_me_lines_once_the_data_arrives(bool tellOnce, bool fromAboutMe)
+    {
+        Services.Configure<OrderOptions>(o => o.Revise = ReviseMode.On);
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _orders.Hold = hold;
+        var cut = RenderPage(tellOnce ? [GapTopic.Signature] : null, fromAboutMe ? [GapTopic.Sender] : null);
+        Assert.Contains("Loading", cut.Markup);
+
+        hold.SetResult();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='order-change-open']")));
+        Assert.Equal(tellOnce ? 1 : 0, cut.FindAll("[data-testid='order-tell-once']").Count);
+        Assert.Equal(fromAboutMe ? 1 : 0, cut.FindAll("[data-testid='order-from-about-me']").Count);
+    }
+
+    [Fact]
+    public async Task A_text_that_arrives_while_the_page_is_open_shows_its_about_me_lines_too()
+    {
+        Services.Configure<OrderOptions>(o => o.Revise = ReviseMode.On);
+        var feed = new ScriptedOrderFeed();
+        Services.AddSingleton<IRunUpdateFeed>(feed);
+        var writing = _orders.Add("alice", OrderTestData.View(OrderDisplayState.Working));
+        this.AddTestAuthorization().SetAuthorized("alice");
+        var cut = RenderComponent<OrderDetail>(p => p.Add(c => c.OrderId, writing.OrderId));
+        cut.WaitForAssertion(() => Assert.NotNull(feed.OrderHandler));
+        Assert.Empty(cut.FindAll("[data-testid='order-result']"));
+
+        var delivered = OrderTestData.View(OrderDisplayState.Delivered) with { OrderId = writing.OrderId };
+        _orders.Update(writing.OrderId, _ => delivered);
+        _orders.SetResult(OrderTestData.Result(delivered) with { TellOnce = [GapTopic.Signature] });
+        await cut.InvokeAsync(() => feed.OrderHandler!(writing.OrderId));
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[data-testid='order-tell-once']")));
+        Assert.Single(cut.FindAll("[data-testid='order-change-open']"));
+    }
 }

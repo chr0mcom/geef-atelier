@@ -102,9 +102,10 @@
             <p class="order-note" role="status" data-testid="order-intake-notice">@_intakeNotice</p>
         }
 
+        @* Neighbouring parts of the page need keys of their own: the order alone as the key of two of them breaks the page. *@
         @if (IsReading)
         {
-            <IntakeWaiting @key="_view.OrderId" OrderId="_view.OrderId" RequestingUsername="@_requestingUser" OnStarted="StartedAsync">
+            <IntakeWaiting @key='("waiting", _view.OrderId)' OrderId="_view.OrderId" RequestingUsername="@_requestingUser" OnStarted="StartedAsync">
                 <button type="button" class="btn small ghost" data-testid="order-stop" disabled="@_stopping" @onclick="StopAsync">
                     @(_stopping ? "Stopping…" : "Stop")
                 </button>
@@ -112,7 +113,7 @@
         }
         else if (IsAsking)
         {
-            <ClarifyCard @key="_view.OrderId" OrderId="_view.OrderId" Clarification="_view.Clarification!" RequestingUsername="@_requestingUser"
+            <ClarifyCard @key='("clarify", _view.OrderId)' OrderId="_view.OrderId" Clarification="_view.Clarification!" RequestingUsername="@_requestingUser"
                          MaxFreeTextChars="IntakeSettings.Value.MaxFreeTextChars" OnStarted="StartedAsync">
                 <button type="button" class="btn small ghost" data-testid="order-stop" disabled="@_stopping" @onclick="StopAsync">
                     @(_stopping ? "Stopping…" : "Stop")
@@ -144,7 +145,7 @@
             <OrderResultPanel Result="result" />
             @if (ShowChangeCard)
             {
-                <OrderChangeCard @key="_view.OrderId" OrderId="_view.OrderId" RequestingUsername="@_viewer" MaxChars="OrderSettings.Value.RevisionHintMaxChars"
+                <OrderChangeCard @key='("change", _view.OrderId)' OrderId="_view.OrderId" RequestingUsername="@_viewer" MaxChars="OrderSettings.Value.RevisionHintMaxChars"
                                  StyleEditMayReword="ChangeEndsWithStyleEdit"
                                  StartOpen="OpenChange" Draft="_changeDraft" OnDraft="d => _changeDraft = d" OnStarted="ChangeStartedAsync" />
             }
@@ -153,7 +154,7 @@
             <OrderAssumptions Result="result" Language="@OrderLanguage" />
             @if (_isOwner && (result.TellOnce is { Count: > 0 } || result.FromAboutMe is { Count: > 0 }))
             {
-                <OrderAboutMe @key="_view.OrderId" Result="result" Username="@_viewer" Language="@OrderLanguage" />
+                <OrderAboutMe @key='("about-me", _view.OrderId)' Result="result" Username="@_viewer" Language="@OrderLanguage" />
             }
             <OrderLookedUp LookedUp="result.LookedUp" />
             <OrderSourcesUsed Sources="result.SourcesUsed" Quotes="result.SourceQuotes" Language="@OrderLanguage" />
