@@ -87,7 +87,7 @@ internal static class DirectWriterPrompts
         -->
         Fill it as JSON:
         - "assumptions": what you decided yourself because neither the request nor the files said it, for example the length you chose or whom you addressed. One short sentence each, in the language of the text.
-        - "open_points": facts the text needs but nobody gave, which you left open with a placeholder or left out; and every contradiction or calculation error in the files that matters for the text, saying which figure or statement you used. Never correct or adopt such an error silently. One short sentence each, in the language of the text.
+        - "open_points": facts the text needs but nobody gave and that you left out; a placeholder in the text already shows itself, so do not list it again. And every contradiction or calculation error in the files that matters for the text, saying which figure or statement you used. Never correct or adopt such an error silently. Never describe what you changed or removed. One short sentence each, in the language of the text.
         - "quotes": up to 5 short passages per file that you used, copied word for word from the file, each as {"source": "S1", "quote": "..."}.
         Use empty lists when there is nothing to say. The block is removed before the person sees the text.
         """;

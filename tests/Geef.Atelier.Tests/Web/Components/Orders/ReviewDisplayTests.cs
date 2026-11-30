@@ -35,6 +35,19 @@ public sealed class ReviewDisplayTests : TestContext
         };
 
     [Fact]
+    public void The_checks_step_by_step_are_folded_while_the_open_points_and_the_style_edit_stay_in_view()
+    {
+        var cut = RenderComponent<OrderChecksPanel>(p => p.Add(c => c.Result, Result(Report())).Add(c => c.Language, "en"));
+
+        var rounds = cut.Find("[data-testid='order-review-rounds']");
+        Assert.Equal("DETAILS", rounds.TagName);
+        Assert.False(rounds.HasAttribute("open"));
+        Assert.Equal(OrderCheckLines.RoundsHeading, rounds.QuerySelector("summary h3")!.TextContent);
+        Assert.Null(cut.Find("[data-testid='order-review-open']").Closest("details"));
+        Assert.Null(cut.Find("[data-testid='order-review-style']").Closest("details"));
+    }
+
+    [Fact]
     public void Every_round_every_check_and_the_final_style_edit_are_plain_to_see()
     {
         var cut = RenderComponent<OrderChecksPanel>(p => p.Add(c => c.Result, Result(Report())).Add(c => c.Language, "en"));

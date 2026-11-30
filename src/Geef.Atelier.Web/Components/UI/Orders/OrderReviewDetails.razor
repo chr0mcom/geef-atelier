@@ -95,8 +95,8 @@
 
     @if (Review.Rounds.Count > 0)
     {
-        <div class="review-part" data-testid="order-review-rounds">
-            <h3>@OrderCheckLines.RoundsHeading</h3>
+        <details class="review-part review-rounds-fold" data-testid="order-review-rounds">
+            <summary><h3>@OrderCheckLines.RoundsHeading</h3></summary>
             @if (Review.CheckedInLine is not null)
             {
                 <p data-testid="order-review-checked-in">@Review.CheckedInLine</p>
@@ -166,7 +166,7 @@
                     </li>
                 }
             </ol>
-        </div>
+        </details>
     }
 
     @if (Review.StillOpen.Count > 0)

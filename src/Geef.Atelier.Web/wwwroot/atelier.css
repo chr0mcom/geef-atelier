@@ -3698,3 +3698,7 @@ li[data-verdict="violated"] .review-verdict { border-color: var(--sv-major); col
 
 .empty  { font-size: 13px; color: var(--ink-3); }
 .t-mono { font-family: var(--font-mono); }
+
+/* The checks step by step: folded, because the result and the open points matter first. */
+.review-rounds-fold > summary { cursor: pointer; list-style-position: outside; }
+.review-rounds-fold > summary h3 { display: inline; }

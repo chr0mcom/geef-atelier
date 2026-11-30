@@ -50,6 +50,11 @@ public sealed class ReviewedDisplayFlowTests(PlaywrightFixture pw, PostgresFixtu
             await advice.Locator("summary").FocusAsync();
             await page.Keyboard.PressAsync("Enter");
             Assert.True(await advice.Locator("[data-testid='order-review-advice-line']").IsVisibleAsync());
+            var rounds = page.Locator("[data-testid='order-review-rounds']");
+            Assert.False(await rounds.Locator("[data-testid='order-review-round']").First.IsVisibleAsync());
+            await rounds.Locator("> summary").FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            Assert.True(await rounds.Locator("[data-testid='order-review-round']").First.IsVisibleAsync());
             foreach (var fold in await page.Locator("[data-testid='order-review-advisor-note'] summary, [data-testid='order-review-reasons'] summary").AllAsync())
                 await fold.ClickAsync();
 
