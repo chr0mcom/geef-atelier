@@ -1,7 +1,7 @@
 namespace Geef.Atelier.Core.Domain.Intake;
 
 /// <summary>Whether orders are clarified before their first run (<c>Orders:IntakeMode</c>).</summary>
-public enum IntakeMode { Off = 0, On = 1 }
+public enum IntakeMode { Off = 0, On = 2 }
 
 /// <summary>Topic of a gap in the request; at most one question per topic. Values are only ever appended.</summary>
 public enum GapTopic { Length = 0, Audience = 1, Purpose = 2, Tone = 3, Formality = 4, Language = 5, Sender = 6, Signature = 7, Facts = 8, Format = 9, Date = 10, Scope = 11, Other = 12 }

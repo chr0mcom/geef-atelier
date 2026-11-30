@@ -786,10 +786,11 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
   grid-template-columns: 28px 130px 1fr auto auto auto;
 }
 @media (max-width: 760px) {
-  .run-row, .run-row.has-delete { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px 8px; }
-  .run-row .run-stamp, .run-row .progress, .run-row .open-link, .run-row::before { display: none; }
-  .run-row .when, .run-row .body { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
-  .run-row .run-delete-inline { grid-column: 2; grid-row: 1 / span 2; }
+  .run-row, .run-row.has-delete { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px 8px; }
+  .run-row .progress, .run-row .open-link, .run-row::before { display: none; }
+  .run-row .run-stamp { grid-column: 1; grid-row: 1 / span 2; }
+  .run-row .when, .run-row .body { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+  .run-row .run-delete-inline { grid-column: 3; grid-row: 1 / span 2; }
 }
 .run-row:hover {
   background: color-mix(in oklch, var(--surface) 60%, transparent);

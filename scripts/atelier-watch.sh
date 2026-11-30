@@ -23,8 +23,9 @@
 #     review-loop       unter den letzten beendeten Läufen hat einer nicht seinen letzten Entwurf geliefert (review.deliveredVersion
 #                       < review.versionsWritten) oder endete an der Grenze der Entwürfe bzw. ohne Fortschritt (review.stop MaxVersions
 #                       oder NoProgress) mit offenem Pflichtbefund (review.open nicht leer). Gemeldet wird jeder solche Lauf einmal
-#                       (Signatur: die vollen IDs), ohne Erinnerung; Entwarnung, wenn keiner der letzten Läufe mehr betroffen ist.
-#                       Ein Lauf ohne gespeicherten Bericht zählt nicht.
+#                       (Signatur: die volle ID des neuesten betroffenen Laufs), ohne Erinnerung; Entwarnung, wenn keiner der
+#                       letzten Läufe mehr betroffen ist. Ein Lauf ohne gespeicherten Bericht zählt nicht, ebenso wenig ein Lauf, der
+#                       nur das Abschluss-Lektorat nachholt (er übernimmt die Entwurfszähler seines Vorgängers).
 #     review-data       die Abfrage dafür scheitert oder liefert nicht die Kennzeile `#watch-review-ok`; dann bleiben die
 #                       sechs Prüfungen unberührt (offene Alarme bleiben offen, nichts wird als ok gewertet)
 #
@@ -166,7 +167,10 @@ load_review_rows() {
        union all (select 'done|' || $fields from (select * from \"Runs\" where $reviewed and \"Status\" = 'Completed' $newest) r
          order by r.\"CompletedAt\" desc)
        union all (select 'loop|' || r.\"Id\"::text || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,stop}', '-') || '|'
-           || coalesce(r.\"ReportJson\"::jsonb #>> '{review,versionsWritten}', '-') || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,deliveredVersion}', '-')
+           || case when exists (select 1 from jsonb_array_elements(case when jsonb_typeof(r.\"ReportJson\"::jsonb #> '{review,rounds}') = 'array'
+                then r.\"ReportJson\"::jsonb #> '{review,rounds}' else '[]'::jsonb end) x where x ->> 'kind' <> 'StylePass')
+              then coalesce(r.\"ReportJson\"::jsonb #>> '{review,versionsWritten}', '-') else '-' end
+           || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,deliveredVersion}', '-')
            || '|' || coalesce(jsonb_array_length(case when jsonb_typeof(r.\"ReportJson\"::jsonb #> '{review,open}') = 'array'
                 then r.\"ReportJson\"::jsonb #> '{review,open}' end)::text, '-')
          from (select * from \"Runs\" where $reviewed and \"Status\" in ('Completed', 'Failed') $newest) r order by r.\"CompletedAt\" desc)
@@ -223,7 +227,7 @@ check_loop() {
   local failed
   failed=$(awk -F'|' '$1 == "loop" && (($4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/ && $5 + 0 < $4 + 0) || (($3 == "MaxVersions" || $3 == "NoProgress") && $6 ~ /^[0-9]+$/ && $6 + 0 > 0)) { print $2 " (" $3 ", Entwurf " $5 " von " $4 ", offene Pflichtbefunde " $6 ")" }' <<< "$REVIEW_ROWS")
   if [[ -n $failed ]]; then
-    RESULT_STATUS=problem; RESULT_SIG=$(awk '{print $1}' <<< "$failed" | sort | tr '\n' ',')
+    RESULT_STATUS=problem; RESULT_SIG=$(head -1 <<< "$failed" | awk '{print $1}')
     RESULT_DETAIL="Die Prüfschleife hat ihr Ziel verfehlt (nicht der letzte Entwurf geliefert oder Grenze erreicht mit offenem Pflichtbefund): $(tr '\n' ';' <<< "$failed" | sed 's/;$//; s/;/; /g')"
   else
     RESULT_STATUS=ok; RESULT_SIG=""; RESULT_DETAIL="Prüfschleife: die letzten Läufe lieferten ihren letzten Entwurf ohne offenen Pflichtbefund an der Grenze"

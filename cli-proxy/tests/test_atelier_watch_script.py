@@ -816,3 +816,14 @@ def test_the_loop_query_reads_full_ids_of_the_newest_reviewed_runs_only(sb):
     sb.run()
     argv = (sb.fake / "docker.argv").read_text()
     assert "'loop|' || r.\"Id\"::text" in argv and "{review,deliveredVersion}" in argv and "{review,open}" in argv
+
+
+def test_an_older_failed_run_is_not_reported_again_when_a_newer_one_fails(sb):
+    sb.set_reviews(loops=[(_run_id(1), "MaxVersions", 4, 1, 1), (_run_id(2), *GOOD_LOOP)])
+    sb.run()
+    sb.set_reviews(loops=[(_run_id(3), "NoProgress", 3, 1, 2), (_run_id(1), "MaxVersions", 4, 1, 1)])
+    sb.run()
+    sb.set_reviews(loops=[(_run_id(4), *GOOD_LOOP), (_run_id(3), "NoProgress", 3, 1, 2), (_run_id(5), *GOOD_LOOP)])
+    sb.run()
+    alarms = _alarms_for(sb, "review-loop")
+    assert len(alarms) == 2 and _run_id(3) in alarms[1], sb.alarms

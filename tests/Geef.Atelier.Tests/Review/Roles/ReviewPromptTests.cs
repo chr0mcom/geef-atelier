@@ -24,7 +24,7 @@ public sealed class ReviewPromptTests
         Assert.Equal(
             [
                 "rubric-5 E995A06286DBB800",
-                "requirements-4 B8296E30A74EF1C6",
+                "requirements-4 4A83727A0C76F9D2",
                 "reader-2 2996B18AB130BA8D",
                 "plan-3 3A73D316A2C22C95",
             ],
