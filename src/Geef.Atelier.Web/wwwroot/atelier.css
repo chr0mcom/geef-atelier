@@ -737,6 +737,11 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
   border-radius: 999px;
   background: var(--surface);
 }
+@media (max-width: 760px) {
+  .runs { padding: 24px 16px 80px; }
+  .runs-head { grid-template-columns: minmax(0, 1fr); }
+  .filters { flex-wrap: wrap; border-radius: 12px; max-width: 100%; }
+}
 .filter-pill {
   background: transparent;
   border: 0;
