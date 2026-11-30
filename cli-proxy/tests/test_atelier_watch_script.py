@@ -816,6 +816,7 @@ def test_the_loop_query_reads_full_ids_of_the_newest_reviewed_runs_only(sb):
     sb.run()
     argv = (sb.fake / "docker.argv").read_text()
     assert "'loop|' || r.\"Id\"::text" in argv and "{review,deliveredVersion}" in argv and "{review,open}" in argv
+    assert "{review,checkedInVersion}" in argv, "a run that only catches up the style edit must not count"
 
 
 def test_an_older_failed_run_is_not_reported_again_when_a_newer_one_fails(sb):

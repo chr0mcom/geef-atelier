@@ -167,8 +167,7 @@ load_review_rows() {
        union all (select 'done|' || $fields from (select * from \"Runs\" where $reviewed and \"Status\" = 'Completed' $newest) r
          order by r.\"CompletedAt\" desc)
        union all (select 'loop|' || r.\"Id\"::text || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,stop}', '-') || '|'
-           || case when exists (select 1 from jsonb_array_elements(case when jsonb_typeof(r.\"ReportJson\"::jsonb #> '{review,rounds}') = 'array'
-                then r.\"ReportJson\"::jsonb #> '{review,rounds}' else '[]'::jsonb end) x where x ->> 'kind' <> 'StylePass')
+           || case when r.\"ReportJson\"::jsonb #>> '{review,checkedInVersion}' is null
               then coalesce(r.\"ReportJson\"::jsonb #>> '{review,versionsWritten}', '-') else '-' end
            || '|' || coalesce(r.\"ReportJson\"::jsonb #>> '{review,deliveredVersion}', '-')
            || '|' || coalesce(jsonb_array_length(case when jsonb_typeof(r.\"ReportJson\"::jsonb #> '{review,open}') = 'array'
