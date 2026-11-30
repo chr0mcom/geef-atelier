@@ -37,7 +37,6 @@ public sealed class ShippedResearchSettingsTests
         Assert.Empty(research.ModeOverrides);
         Assert.Equal((4, 3, 6_000, 12, 50, 20), (research.MaxSearches, research.ResultsPerSearch, research.RawCharsPerPage, research.MaxEntries, research.DailyOrderCap, research.DailyOrderCapPerUser));
         Assert.Equal((TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(60)), (research.SearchTimeout, research.CondenseTimeout));
-        Assert.True(string.IsNullOrEmpty(research.AuditDirectory));
     }
 
     [Fact]
@@ -108,7 +107,6 @@ public sealed class ShippedResearchSettingsTests
             var options = provider.GetRequiredService<IOptions<ResearchOptions>>().Value;
             Assert.Equal(ResearchMode.On, options.Mode);
             Assert.Equal(ResearchMode.Off, Assert.Single(options.ModeOverrides, o => o.Key.Equals(user, StringComparison.OrdinalIgnoreCase)).Value);
-            Assert.True(string.IsNullOrEmpty(options.AuditDirectory));
 
             await using var scope = provider.CreateAsyncScope();
             var research = scope.ServiceProvider.GetRequiredService<IOrderResearchService>();
@@ -129,7 +127,7 @@ public sealed class ShippedResearchSettingsTests
     {
         Id = Guid.NewGuid(), CreatedByUser = user, RequestText = "Schreib einen Aushang zum neuen Mindestlohn.",
         State = OrderState.Ready, Entry = OrderEntry.Web, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
-        ClarifyJson = IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m", BriefMode.AppendAnswers) with { ResearchTopics = ["Mindestlohn 2027 Höhe"], ResearchAllowed = true }),
+        ClarifyJson = IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m") with { ResearchTopics = ["Mindestlohn 2027 Höhe"], ResearchAllowed = true }),
     };
 
     private static int Count(string text, string part) => text.Split(part).Length - 1;

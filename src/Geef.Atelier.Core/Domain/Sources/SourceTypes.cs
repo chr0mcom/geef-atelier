@@ -7,7 +7,7 @@ public enum SourceKind { Pdf = 0, Docx = 1, Text = 2, Markdown = 3 }
 public enum SourceQuality { Good = 0, Partial = 1, Poor = 2, Unreadable = 3 }
 
 /// <summary>How a file reached the service.</summary>
-public enum SourceOrigin { WebUpload = 0, McpAttachment = 1, Pasted = 2 }
+public enum SourceOrigin { WebUpload = 0, McpAttachment = 1 }
 
 /// <summary>What a file is for within an order.</summary>
 public enum SourceRole { Facts = 0, Background = 1, StyleReference = 2, TemplateToRevise = 3 }

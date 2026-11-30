@@ -73,9 +73,6 @@ internal sealed class InMemoryOrderRepository : IOrderRepository
         return Task.FromResult(false);
     }
 
-    public Task<int> CountResearchSinceAsync(DateTimeOffset since, CancellationToken ct = default) =>
-        Task.FromResult(_orders.Values.Count(o => o.ResearchAt is { } at && at >= since));
-
     public Task<bool> TryReserveResearchAsync(Guid orderId, string? user, DateTimeOffset at, DateTimeOffset since, int dailyCap, int userCap, CancellationToken ct = default)
     {
         lock (_orders)

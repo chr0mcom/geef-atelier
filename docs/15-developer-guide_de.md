@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](15-developer-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-29 (D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: das Filmprojekt der Startseite; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg, Direktweg als Rückweg; davor 2026-11-27: D-092: eine Baseline-Migration und der Startschutz; zweiter Zusatz zu D-087: eine Aufstellung, „Extra careful“ entfernt; D-091: Stufe 8d, ein Pipeline-Assembler, zehn MCP-Werkzeuge und fünf Stummel, Altdaten und spätere Datenbankbereinigung; davor Recherche für alle eingeschaltet und ihre Sperren, Zusatz zu D-074; About me am Ergebnis, D-083)*
+*Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-29: D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: das Filmprojekt der Startseite; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat als ausgelieferter Weg, Direktweg als Rückweg; davor 2026-11-27: D-092: eine Baseline-Migration und der Startschutz; zweiter Zusatz zu D-087: eine Aufstellung, „Extra careful“ entfernt; D-091: Stufe 8d, ein Pipeline-Assembler, zehn MCP-Werkzeuge und fünf Stummel, Altdaten und spätere Datenbankbereinigung; davor Recherche für alle eingeschaltet und ihre Sperren, Zusatz zu D-074; About me am Ergebnis, D-083)*
 
 Dieser Leitfaden ist für Entwicklerinnen und Entwickler und für alle, die Atelier selbst betreiben. Er gibt die Karte des heutigen
 Systems und verweist auf die ausführlichen Dokumente. Die Einrichtungsbefehle stehen im [README](../README_de.md); die Gründe
@@ -83,9 +83,6 @@ schreibt eine Warnung ins Log, und die Recherche endet dann ohne Suche.
 
 Der Server bietet `submit_order`, `answer_order`, `get_order_status`, `get_order_result`, `list_orders`, `cancel_order`,
 `revise_order`, `export_order` und `profile` an sowie `prepare_attachment`, solange `Uploads:Tickets` `On` ist (`McpToolCatalog`).
-`Mcp/Tools/RetiredTools.cs` behält `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` und
-`get_run_details` für eine Version: optionale Parameter, eine Beschreibung, die mit „Removed: use … instead.“ beginnt, und jeder
-Aufruf scheitert mit einer Fehlermeldung, die den Nachfolger nennt.
 
 ## Datenbank und Migrationen
 
@@ -144,7 +141,7 @@ die Seite auf.
   `tools/ResearchEval` (Recherche). Eine Änderung an Prompt oder Schema von Klärer, Faktenprüfer oder Stellenauswahl macht die
   gespeicherte Messung ungültig; für Klärer und Faktenprüfer werden Tests mit Eingabe-Hashes rot, bis neu gemessen ist.
 - **Drift-Schutz für die Doku:** Die Werkzeugtabelle in [13-ai-assistant-guide_de.md](13-ai-assistant-guide_de.md) und ihrer
-  englischen Fassung wird mit den Werkzeugen verglichen, die der Server anbietet, ohne die Stummel; jeder Leitfaden muss in beiden Sprachen existieren und für `/docs`
+  englischen Fassung wird mit den Werkzeugen verglichen, die der Server anbietet; jeder Leitfaden muss in beiden Sprachen existieren und für `/docs`
   eingetragen sein. Jedes unter `/docs` ausgelieferte Dokument wird in einem Test gerendert: Mermaid-Blöcke und HTML-Kommentare
   fallen weg (GitHub zeichnet die Diagramme), Links auf freigegebene Dokumente führen nach `/docs/…`, Links auf andere Dateien des
   Repositorys zu GitHub, und Links in die nicht veröffentlichten Arbeitsordner werden zu reinem Text.

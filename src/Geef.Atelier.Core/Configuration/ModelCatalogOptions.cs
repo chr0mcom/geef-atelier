@@ -22,13 +22,6 @@ public sealed class ModelCatalogOptions
     public int InteractiveTimeoutSeconds { get; set; } = 5;
 
     /// <summary>
-    /// Per-attempt budget for a user-triggered refresh. Larger than the interactive budget because a
-    /// refresh deliberately asks the gateway to re-resolve instead of serving its cache, and that
-    /// costs real CLI probes; smaller than the warm-up budget because someone is waiting.
-    /// </summary>
-    public int RefreshTimeoutSeconds { get; set; } = 30;
-
-    /// <summary>
     /// Per-attempt budget for the nightly warm-up. Must stay clear of the gateway's own probe
     /// timeout plus its queueing time, or the sweep times out exactly when it has work to do.
     /// </summary>

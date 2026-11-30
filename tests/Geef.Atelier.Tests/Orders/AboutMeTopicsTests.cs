@@ -29,7 +29,7 @@ public sealed class AboutMeTopicsTests
 
     private static IntakeRecord Record(QuestionGateResult gate, ClarifierOutput output) =>
         new(IntakeRecord.CurrentSchemaVersion, IntakeRecordStatus.Ok, "m", 1, null, output, gate.Trace, gate.Questions, gate.Assumptions,
-            gate.FromMemory, gate.ResearchTopics, null, BriefMode.AppendAnswers, gate.HeldBack);
+            gate.FromMemory, gate.ResearchTopics, null, gate.HeldBack);
 
     private static (IntakeRecord Record, QuestionGateResult Gate) Read(UserProfileEntity? profile, params IntakeGap[] gaps)
     {
@@ -96,7 +96,7 @@ public sealed class AboutMeTopicsTests
     public void Without_a_reading_of_the_request_nothing_is_offered()
     {
         Assert.Empty(AboutMeTopics.Missing(null, [], null));
-        Assert.Empty(AboutMeTopics.Missing(IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 1, null, BriefMode.AppendAnswers), [], null));
+        Assert.Empty(AboutMeTopics.Missing(IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 1, null), [], null));
         var (record, _) = Read(null, QuestionGateTests.Gap(GapTopic.Tone, GapResolution.Assume, "Freundlich"), QuestionGateTests.Gap(GapTopic.Facts, GapResolution.Assume, "Zweiter Stock"));
         Assert.Empty(AboutMeTopics.Missing(record, [], null));
     }

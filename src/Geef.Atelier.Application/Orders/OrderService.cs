@@ -16,7 +16,6 @@ using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Domain.Warnings;
 using Geef.Atelier.Core.Notifications;
 using Geef.Atelier.Core.Persistence;
-using Geef.Atelier.Core.Persistence.Intake;
 using Geef.Atelier.Core.Persistence.Orders;
 using Geef.Atelier.Core.Persistence.Profiles;
 using Geef.Atelier.Core.Persistence.Sources;
@@ -41,7 +40,6 @@ internal sealed class OrderService(
     TimeProvider time,
     IOrderRunStarter runStarter,
     IUserProfileRepository profiles,
-    IIntakeShadowRepository shadows,
     IOptions<IntakeOptions> intakeOptions,
     IOptions<ReviewOptions> reviewOptions,
     IOrderIntakeSignal? intakeSignal = null,
@@ -113,8 +111,6 @@ internal sealed class OrderService(
         await CreateAsync(() => orders.CreateWithFirstRunAsync(order, links, run, ct));
 
         await warningSink.ReportAssignmentWarningsAsync(run.Id, resolved.Warnings);
-        if (route == OrderIntakeRoute.StartNowWithShadow)
-            await AddShadowAsync(order.Id, now, ct);
         await NotifyAsync(order.Id);
 
         return new OrderSubmission(order.Id, OrderDisplayState.Queued, run.Id, notices);
@@ -498,19 +494,6 @@ internal sealed class OrderService(
         catch (OrderSourceMissingException)
         {
             throw new OrderSubmissionException(MissingSourceMessage);
-        }
-    }
-
-    private async Task AddShadowAsync(Guid orderId, DateTimeOffset at, CancellationToken ct)
-    {
-        try
-        {
-            await shadows.AddPendingAsync(orderId, at, ct);
-            intakeSignal?.Wake();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "The shadow intake of order {OrderId} could not be queued.", orderId);
         }
     }
 

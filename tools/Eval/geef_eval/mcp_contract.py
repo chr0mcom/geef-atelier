@@ -71,11 +71,6 @@ ORDER_TOOLS = ("submit_order", "answer_order", "get_order_status", "get_order_re
                "revise_order", "export_order", "cancel_order", "list_orders", "profile")
 #: Offered beside the order tools only while ``Uploads:Tickets`` is ``On``.
 TICKET_TOOLS = ("prepare_attachment",)
-#: Stubs of removed older tools, listed for one version, each with the order tool its description names (D-091).
-RETIRED_TOOLS = {"submit_request": "submit_order", "submit_auto_crew_request": "submit_order",
-                 "get_run_status": "get_order_status", "get_run_result": "get_order_result",
-                 "get_run_details": "get_order_result"}
-RETIRED_PREFIX = "Removed: use "
 #: The values ``profile`` saves while ``Orders:TellOnce`` is not ``Off``; without saving it has no parameter.
 PROFILE_SAVING_PARAMETERS = frozenset({"name", "signature", "formality", "language"})
 LIST_ORDER_FIELDS = ("orderId", "title", "state", "version", "updatedAt", "wordCount")
@@ -359,7 +354,7 @@ def _properties(tool: dict) -> tuple[dict, list]:
 
 def check_tool_list(tools: list[dict]) -> list[str]:
     """
-    What differs from the tool list the server offers: the order tools, the five stubs of removed tools and, with upload
+    What differs from the tool list the server offers: the order tools and, with upload
     tickets, ``prepare_attachment``, with the parameters of contract 4.4; empty when it matches.
     """
     problems: list[str] = []
@@ -369,7 +364,7 @@ def check_tool_list(tools: list[dict]) -> list[str]:
         if name in by_name:
             problems.append(f"Werkzeug doppelt: {name}")
         by_name[name] = tool
-    expected = set(ORDER_TOOLS) | set(RETIRED_TOOLS)
+    expected = set(ORDER_TOOLS)
     if missing := sorted(expected - set(by_name)):
         problems.append(f"Werkzeuge fehlen: {', '.join(missing)}")
     if extra := sorted(set(by_name) - expected - set(TICKET_TOOLS)):
@@ -416,10 +411,6 @@ def check_tool_list(tools: list[dict]) -> list[str]:
             problems.append(f"profile: hat unbekannte Parameter {', '.join(unknown)}")
         if "About me" not in str(by_name["profile"].get("description") or ""):
             problems.append("profile: Beschreibung nennt „About me“ nicht als Ort zum Ändern")
-    for old, new in RETIRED_TOOLS.items():
-        description = str(by_name.get(old, {}).get("description") or "")
-        if old in by_name and not description.startswith(f"{RETIRED_PREFIX}{new} instead."):
-            problems.append(f"{old}: Beschreibung beginnt nicht mit „{RETIRED_PREFIX}{new} instead.“")
     return problems
 
 

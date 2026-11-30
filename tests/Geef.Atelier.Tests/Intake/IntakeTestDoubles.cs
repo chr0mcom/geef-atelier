@@ -6,7 +6,6 @@ using Geef.Atelier.Core.Domain.Intake;
 using Geef.Atelier.Core.Domain.Orders;
 using Geef.Atelier.Core.Domain.Sources;
 using Geef.Atelier.Core.Notifications;
-using Geef.Atelier.Core.Persistence.Intake;
 using Geef.Atelier.Core.Persistence.Orders;
 
 namespace Geef.Atelier.Tests.Intake;
@@ -105,45 +104,7 @@ internal sealed class IntakeOrders : IOrderRepository
     public Task TouchAsync(Guid orderId, DateTimeOffset at, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<bool> DeleteAsync(Guid orderId, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<bool> TrySetResearchAsync(Guid orderId, string researchJson, DateTimeOffset? at, CancellationToken ct = default) => throw new NotSupportedException("The intake never does research.");
-    public Task<int> CountResearchSinceAsync(DateTimeOffset since, CancellationToken ct = default) => throw new NotSupportedException("The intake never does research.");
     public Task<bool> TryReserveResearchAsync(Guid orderId, string? user, DateTimeOffset at, DateTimeOffset since, int dailyCap, int userCap, CancellationToken ct = default) => throw new NotSupportedException("The intake never does research.");
-}
-
-/// <summary>Shadow rows in memory.</summary>
-internal sealed class IntakeShadows : IIntakeShadowRepository
-{
-    public List<Guid> Pending { get; } = [];
-    public int CompletedToday { get; set; }
-    public ConcurrentQueue<(Guid OrderId, string Status, int? DurationMs, int? QuestionCount, string? RecordJson)> Completed { get; } = new();
-    public ConcurrentQueue<DateTimeOffset> CountQueries { get; } = new();
-    public int Lists { get; private set; }
-
-    public Task AddPendingAsync(Guid orderId, DateTimeOffset at, CancellationToken ct = default) => throw new NotSupportedException();
-
-    public Task<IReadOnlyList<Guid>> ListPendingAsync(DateTimeOffset staleBefore, int maxAttempts, int limit, CancellationToken ct = default)
-    {
-        Lists++;
-        lock (Pending)
-            return Task.FromResult<IReadOnlyList<Guid>>(Pending.Take(limit).ToList());
-    }
-
-    public Task<bool> TryClaimAsync(Guid orderId, DateTimeOffset now, DateTimeOffset staleBefore, int maxAttempts, CancellationToken ct = default)
-    {
-        lock (Pending)
-            return Task.FromResult(Pending.Remove(orderId));
-    }
-
-    public Task CompleteAsync(Guid orderId, string status, int? durationMs, int? questionCount, string? recordJson, DateTimeOffset at, CancellationToken ct = default)
-    {
-        Completed.Enqueue((orderId, status, durationMs, questionCount, recordJson));
-        return Task.CompletedTask;
-    }
-
-    public Task<int> CountCompletedSinceAsync(DateTimeOffset since, CancellationToken ct = default)
-    {
-        CountQueries.Enqueue(since);
-        return Task.FromResult(CompletedToday);
-    }
 }
 
 /// <summary>Returns queued clarifier results (default: the configured one) and records every request.</summary>

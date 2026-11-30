@@ -18,13 +18,9 @@ Checks per entry, the first failing one is reported:
 Usage (from ``tools/Eval``)::
 
     python3 -m geef_eval.research_verify --results run-holdout.jsonl [--results run-dev.jsonl ...] --out verify.json
-    python3 -m geef_eval.research_verify --audit <audit directory or file> [--audit ...] --out verify.json
 
-``--results`` reads the JSON lines of ``ResearchEval run`` (snake_case). ``--audit`` reads the audit files the research service of
-Atelier writes for the acceptance (``Research:AuditDirectory``, contract stage 4, 4.8 and 9.1): one JSON object per research with
-``orderId``, ``pages[{id, topic, url, title, rawText, rawSha256}]`` and ``entries[{id, quote, url, rawSha256, start, length, …}]``
-(camelCase); a directory stands for all its ``*.json`` files. Both kinds are checked by the same rules. The report names every file
-it read by the SHA-256 of its bytes; ``ResearchEval evaluate`` accepts it only for exactly the files it evaluates. Exit codes: 0 every entry found, 1 at least one violation, 2 wrong usage or unreadable file, 4 no entry at all (nothing
+``--results`` reads the JSON lines of ``ResearchEval run`` (snake_case). The report names every file it read by the SHA-256 of its
+bytes; ``ResearchEval evaluate`` accepts it only for exactly the files it evaluates. Exit codes: 0 every entry found, 1 at least one violation, 2 wrong usage or unreadable file, 4 no entry at all (nothing
 was verified, never a pass).
 """
 from __future__ import annotations
@@ -126,31 +122,6 @@ def check_entry(entry: dict, pages: list[dict]) -> str | None:
     return None
 
 
-AUDIT_PAGE_KEYS = {"raw_text": "rawText", "raw_sha256": "rawSha256"}
-AUDIT_ENTRY_KEYS = {"raw_sha256": "rawSha256"}
-
-
-def _renamed(item: object, keys: dict[str, str]) -> object:
-    """``item`` with the camelCase keys of an audit file under the names of a result line; other keys stay."""
-    if not isinstance(item, dict):
-        return item
-    renamed = dict(item)
-    for line_key, audit_key in keys.items():
-        if line_key not in renamed and audit_key in renamed:
-            renamed[line_key] = renamed[audit_key]
-    return renamed
-
-
-def audit_as_line(audit: dict) -> dict:
-    """An audit file of the research service in the shape of a result line (``id``, ``pages``, ``entries``)."""
-    return {
-        "id": audit.get("orderId"),
-        "status": audit.get("status"),
-        "pages": [_renamed(p, AUDIT_PAGE_KEYS) for p in audit.get("pages") or []],
-        "entries": [_renamed(e, AUDIT_ENTRY_KEYS) for e in audit.get("entries") or []],
-    }
-
-
 def _result_lines(path: Path, data: bytes) -> list[tuple[int, dict]]:
     lines = []
     for number, text in enumerate(data.decode("utf-8").splitlines(), start=1):
@@ -166,35 +137,13 @@ def _result_lines(path: Path, data: bytes) -> list[tuple[int, dict]]:
     return lines
 
 
-def _audit_lines(path: Path, data: bytes) -> list[tuple[int, dict]]:
-    try:
-        audit = json.loads(data.decode("utf-8"))
-    except json.JSONDecodeError as error:
-        raise ValueError(f"{path} is no JSON: {error}") from error
-    if not isinstance(audit, dict) or not isinstance(audit.get("pages"), list) or not isinstance(audit.get("entries"), list):
-        raise ValueError(f"{path} is no audit file of the research (object with pages and entries)")
-    return [(1, audit_as_line(audit))]
-
-
-def audit_files(paths: list[Path]) -> list[Path]:
-    """The audit files named by ``paths``: a file stands for itself, a directory for its ``*.json`` files in name order."""
-    found: list[Path] = []
-    for path in paths:
-        found.extend(sorted(path.glob("*.json")) if path.is_dir() else [path])
-    return found
-
-
-def verify_files(paths: list[Path], audits: list[Path] | None = None) -> dict:
-    """
-    Checks every entry of every line of the result files ``paths`` and of every audit file ``audits``; raises ValueError for a
-    line or file that is not what it should be.
-    """
+def verify_files(paths: list[Path]) -> dict:
+    """Checks every entry of every line of the result files ``paths``; raises ValueError for a line that is not what it should be."""
     files, violations, total = [], [], 0
-    sources = [(p, "results") for p in paths] + [(p, "audit") for p in audits or []]
-    for path, kind in sources:
+    for path in paths:
         data = path.read_bytes()
         lines = entries = 0
-        for number, line in (_result_lines(path, data) if kind == "results" else _audit_lines(path, data)):
+        for number, line in _result_lines(path, data):
             lines += 1
             pages = [p for p in line.get("pages") or [] if isinstance(p, dict)]
             for entry in line.get("entries") or []:
@@ -204,34 +153,25 @@ def verify_files(paths: list[Path], audits: list[Path] | None = None) -> dict:
                     violations.append({"file": str(path), "line": number, "order": line.get("id"),
                                        "entry": entry.get("id") if isinstance(entry, dict) else None, "reason": reason})
         total += entries
-        record = {"path": str(path), "sha256": hashlib.sha256(data).hexdigest(), "lines": lines, "entries": entries}
-        if kind == "audit":
-            record["kind"] = "audit"
-        files.append(record)
+        files.append({"path": str(path), "sha256": hashlib.sha256(data).hexdigest(), "lines": lines, "entries": entries})
     return {"tool": TOOL, "version": VERSION, "files": files, "entries": total, "violations": violations}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="research_verify", description=__doc__.split("\n\n")[0])
     parser.add_argument("--results", action="append", default=[], type=Path, help="result file of ResearchEval run (repeatable)")
-    parser.add_argument("--audit", action="append", default=[], type=Path,
-                        help="audit file or directory of audit files written by Atelier (Research:AuditDirectory, repeatable)")
     parser.add_argument("--out", required=True, type=Path, help="report for ResearchEval evaluate --verification")
     args = parser.parse_args(argv)
 
-    if not args.results and not args.audit:
-        print("name at least one --results or --audit", file=sys.stderr)
+    if not args.results:
+        print("name at least one --results", file=sys.stderr)
         return 2
-    missing = [str(p) for p in args.results if not p.is_file()] + [str(p) for p in args.audit if not p.exists()]
+    missing = [str(p) for p in args.results if not p.is_file()]
     if missing:
         print(f"missing files: {', '.join(missing)}", file=sys.stderr)
         return 2
-    audits = audit_files(args.audit)
-    if args.audit and not audits:
-        print("the audit directories hold no *.json file: nothing was verified (not evaluable)", file=sys.stderr)
-        return 4
     try:
-        report = verify_files(args.results, audits)
+        report = verify_files(args.results)
     except (ValueError, UnicodeDecodeError) as error:
         print(str(error), file=sys.stderr)
         return 2

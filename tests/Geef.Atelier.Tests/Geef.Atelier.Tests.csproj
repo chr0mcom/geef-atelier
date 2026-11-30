@@ -21,7 +21,6 @@
     <Compile Include="..\..\tools\IntakeEval\EvalResult.cs" Link="Intake\IntakeEval\EvalResult.cs" />
     <Compile Include="..\..\tools\IntakeEval\EntryMapping.cs" Link="Intake\IntakeEval\EntryMapping.cs" />
     <Compile Include="..\..\tools\IntakeEval\CorpusEvaluation.cs" Link="Intake\IntakeEval\CorpusEvaluation.cs" />
-    <Compile Include="..\..\tools\IntakeEval\ShadowEvaluation.cs" Link="Intake\IntakeEval\ShadowEvaluation.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -6,7 +6,6 @@ using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Crew.Models;
 using Geef.Atelier.Core.Domain.Profiles;
 using Geef.Atelier.Core.Notifications;
-using Geef.Atelier.Core.Persistence.Intake;
 using Geef.Atelier.Core.Persistence.Orders;
 using Geef.Atelier.Core.Persistence.Profiles;
 using Geef.Atelier.Core.Persistence.Sources;
@@ -50,7 +49,6 @@ public sealed class IntakeRegistrationTests
         services.Configure<OrderOptions>(_ => { });
         services.AddScoped<IOrderRepository, IntakeOrders>();
         services.AddScoped<ISourceRepository, InMemorySourceRepository>();
-        services.AddScoped<IIntakeShadowRepository, IntakeShadows>();
         services.AddScoped<IUserProfileRepository, NoProfiles>();
         services.AddScoped<IOrderRunStarter, RecordingRunStarter>();
         services.AddSingleton<IOrderNotifier, RecordingOrderNotifier>();

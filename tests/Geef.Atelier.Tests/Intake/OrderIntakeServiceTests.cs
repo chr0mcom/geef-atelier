@@ -16,7 +16,6 @@ public sealed class OrderIntakeServiceTests
 
     private readonly IntakeOrders _orders = new();
     private readonly InMemorySourceRepository _sources = new();
-    private readonly IntakeShadows _shadows = new();
     private readonly ScriptedClarifier _clarifier = new();
     private readonly RecordingRunStarter _starter = new();
     private readonly RecordingOrderNotifier _notifier = new();
@@ -28,7 +27,7 @@ public sealed class OrderIntakeServiceTests
     public OrderIntakeServiceTests() => _deferrals = new IntakeSweepDeferrals(_time);
 
     private OrderIntakeService Service() => new(
-        _orders, _sources, _shadows, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
+        _orders, _sources, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
         NullLogger<OrderIntakeService>.Instance, _time, _deferrals);
 
     private static ClarifierOutput OutputWith(params IntakeGap[] gaps) => QuestionGateTests.Output(gaps);
@@ -50,7 +49,6 @@ public sealed class OrderIntakeServiceTests
         Assert.Equal("Locker", Assert.Single(start.Record.Assumptions).Text);
         Assert.Equal("claude-sonnet-latest", start.Record.Model);
         Assert.Equal(1234, start.Record.DurationMs);
-        Assert.Equal(_options.BriefMode, start.Record.BriefMode);
         Assert.Empty(_orders.SavedQuestions);
     }
 
@@ -106,7 +104,7 @@ public sealed class OrderIntakeServiceTests
         var order = _orders.Add("Schreib eine Einladung.");
         _clarifier.Delay = TimeSpan.FromSeconds(30);
         var service = new OrderIntakeService(
-            _orders, _sources, _shadows, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
+            _orders, _sources, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
             NullLogger<OrderIntakeService>.Instance, TimeProvider.System, new IntakeSweepDeferrals(TimeProvider.System));
 
         var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -214,55 +212,6 @@ public sealed class OrderIntakeServiceTests
     }
 
     [Fact]
-    public async Task Shadow_records_only_the_shadow_row_and_never_touches_the_order()
-    {
-        var order = _orders.Add("Schreib eine Einladung.", OrderState.Ready);
-        _clarifier.Enqueue(OutputWith(QuestionGateTests.Ask(GapTopic.Audience)));
-
-        var result = await Service().ProcessShadowAsync(order.Id, CancellationToken.None);
-
-        Assert.Equal(IntakeProcessResult.ShadowRecorded, result);
-        var row = Assert.Single(_shadows.Completed);
-        Assert.Equal((order.Id, IntakeShadowStatuses.Done, 1234, (int?)1), (row.OrderId, row.Status, row.DurationMs, row.QuestionCount));
-        Assert.Equal("q1", Assert.Single(IntakeRecordJson.TryParse(row.RecordJson)!.Questions).Id);
-        Assert.Empty(_starter.Requests);
-        Assert.Empty(_orders.SavedQuestions);
-        Assert.Empty(_notifier.Notified);
-        Assert.Equal(order, await _orders.GetAsync(order.Id));
-    }
-
-    [Theory]
-    [InlineData(IntakeRecordStatus.TimedOut, IntakeShadowStatuses.TimedOut)]
-    [InlineData(IntakeRecordStatus.Failed, IntakeShadowStatuses.Failed)]
-    [InlineData(IntakeRecordStatus.Invalid, IntakeShadowStatuses.Failed)]
-    public async Task Shadow_failures_are_recorded_with_their_status(IntakeRecordStatus status, string expected)
-    {
-        var order = _orders.Add("Schreib eine Einladung.", OrderState.Ready);
-        _clarifier.Enqueue(new ClarifierCallResult(status, null, null, 500, "x"));
-
-        await Service().ProcessShadowAsync(order.Id, CancellationToken.None);
-
-        var row = Assert.Single(_shadows.Completed);
-        Assert.Equal((expected, (int?)null), (row.Status, row.QuestionCount));
-        Assert.Empty(_starter.Requests);
-    }
-
-    [Fact]
-    public async Task Shadow_stops_at_the_daily_cap()
-    {
-        _options = new IntakeOptions { ShadowDailyCap = 3 };
-        _shadows.CompletedToday = 3;
-        var order = _orders.Add("Schreib eine Einladung.", OrderState.Ready);
-
-        var result = await Service().ProcessShadowAsync(order.Id, CancellationToken.None);
-
-        Assert.Equal(IntakeProcessResult.ShadowSkipped, result);
-        Assert.Equal(IntakeShadowStatuses.SkippedCap, Assert.Single(_shadows.Completed).Status);
-        Assert.Empty(_clarifier.Requests);
-        Assert.Equal(new DateTimeOffset(2026, 11, 25, 0, 0, 0, TimeSpan.Zero), Assert.Single(_shadows.CountQueries));
-    }
-
-    [Fact]
     public async Task When_the_profile_cannot_be_loaded_the_order_still_starts_with_the_request_as_written()
     {
         var order = _orders.Add("Schreib eine Einladung.");
@@ -286,7 +235,7 @@ public sealed class OrderIntakeServiceTests
             CreatedAt = Now, UpdatedAt = Now,
         };
         var memory = new ProfileMemoryResolution(new SingleProfile(profile));
-        var service = new OrderIntakeService(_orders, _sources, _shadows, memory, _clarifier, _starter, _notifier, Options.Create(_options),
+        var service = new OrderIntakeService(_orders, _sources, memory, _clarifier, _starter, _notifier, Options.Create(_options),
             NullLogger<OrderIntakeService>.Instance, _time, _deferrals);
         var order = _orders.Add("Schreib eine Einladung zum Sommerfest, etwa 150 Wörter.");
         _clarifier.Enqueue(OutputWith(QuestionGateTests.Ask(GapTopic.Formality, "Sollen die Gäste geduzt werden?", ["Ja", "Nein"])));
@@ -306,7 +255,7 @@ public sealed class OrderIntakeServiceTests
             Username = "intake-user", Organization = "Kranichsteiner GmbH", CreatedAt = Now, UpdatedAt = Now,
         };
         var memory = new ProfileMemoryResolution(new SingleProfile(profile));
-        var service = new OrderIntakeService(_orders, _sources, _shadows, memory, _clarifier, _starter, _notifier, Options.Create(_options),
+        var service = new OrderIntakeService(_orders, _sources, memory, _clarifier, _starter, _notifier, Options.Create(_options),
             NullLogger<OrderIntakeService>.Instance, _time, _deferrals);
         var order = _orders.Add("Schreib einen Aushang zum neuen Mindestlohn, etwa 150 Wörter.");
         _clarifier.Enqueue(OutputWith() with { ResearchTopics = ["Kranichsteiner Mindestlohn Tarif", "Mindestlohn 2027 Höhe"] });
@@ -324,7 +273,7 @@ public sealed class OrderIntakeServiceTests
     [InlineData(ResearchMode.Off, false)]
     public async Task The_record_says_whether_research_was_switched_on_for_the_person_when_the_request_was_read(ResearchMode mode, bool allowed)
     {
-        var service = new OrderIntakeService(_orders, _sources, _shadows, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
+        var service = new OrderIntakeService(_orders, _sources, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
             NullLogger<OrderIntakeService>.Instance, _time, _deferrals, Options.Create(new ResearchOptions { Mode = mode }));
         var order = _orders.Add("Schreib einen Aushang zum neuen Mindestlohn, etwa 150 Wörter.");
         _clarifier.Enqueue(OutputWith() with { ResearchTopics = ["Mindestlohn 2027 Höhe"] });
@@ -340,7 +289,7 @@ public sealed class OrderIntakeServiceTests
     public async Task An_exception_per_person_at_the_time_of_reading_decides_the_record()
     {
         var research = new ResearchOptions { Mode = ResearchMode.On, ModeOverrides = new(StringComparer.OrdinalIgnoreCase) { ["intake-user"] = ResearchMode.Off } };
-        var service = new OrderIntakeService(_orders, _sources, _shadows, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
+        var service = new OrderIntakeService(_orders, _sources, _memory, _clarifier, _starter, _notifier, Options.Create(_options),
             NullLogger<OrderIntakeService>.Instance, _time, _deferrals, Options.Create(research));
         var order = _orders.Add("Schreib einen Aushang zum neuen Mindestlohn, etwa 150 Wörter.");
         _clarifier.Enqueue(OutputWith() with { ResearchTopics = ["Mindestlohn 2027 Höhe"] });
@@ -465,7 +414,7 @@ public sealed class OrderIntakeServiceTests
         public Task<int> RunAsync(CancellationToken ct)
         {
             var starter = new ThrowingCancelStarter();
-            var service = new OrderIntakeService(test._orders, test._sources, test._shadows, test._memory, test._clarifier, starter, test._notifier,
+            var service = new OrderIntakeService(test._orders, test._sources, test._memory, test._clarifier, starter, test._notifier,
                 Options.Create(test._options), NullLogger<OrderIntakeService>.Instance, test._time, test._deferrals);
             return service.StartStuckAsync(Now, ct);
         }
@@ -511,7 +460,7 @@ public sealed class OrderIntakeServiceTests
     public async Task Unanswered_orders_start_after_the_deadline_with_their_record()
     {
         var record = new IntakeRecord(1, IntakeRecordStatus.Ok, "m", 1, null, OutputWith(), [], [QuestionTemplates.Length("de", LengthScale.Standard)],
-            [], [], [], null, BriefMode.AppendAnswers);
+            [], [], [], null);
         var order = _orders.Add("A", OrderState.NeedsInput, clarifyJson: IntakeRecordJson.Serialize(record));
         var started = _orders.Add("B", OrderState.Ready);
         _orders.Unanswered.AddRange([order.Id, started.Id]);

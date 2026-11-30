@@ -90,7 +90,7 @@ public sealed class McpOrderContractEndToEndTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Tools_list_as_shipped_has_the_ten_order_tools_and_the_stubs_and_a_stub_names_its_replacement()
+    public async Task Tools_list_as_shipped_has_the_ten_order_tools()
     {
         await using var host = await StartAsync();
 
@@ -105,16 +105,11 @@ public sealed class McpOrderContractEndToEndTests(PostgresFixture postgres)
 
         Assert.Equal(new[]
         {
-            "answer_order", "cancel_order", "export_order", "get_order_result", "get_order_status", "get_run_details", "get_run_result", "get_run_status",
-            "list_orders", "prepare_attachment", "profile", "revise_order", "submit_auto_crew_request", "submit_order", "submit_request",
+            "answer_order", "cancel_order", "export_order", "get_order_result", "get_order_status",
+            "list_orders", "prepare_attachment", "profile", "revise_order", "submit_order",
         }, tools.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal("Removed: use submit_order instead. Every call returns an error that names it.", tools["submit_request"]);
         Assert.Contains("max 50", tools["get_order_status"], StringComparison.Ordinal);
         Assert.DoesNotContain("submit_request", instructions, StringComparison.Ordinal);
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => host.CallMcpToolAsync("submit_request", new { briefingText = "Write a note.", crewTemplate = "klassik" }));
-        Assert.Contains("This tool was removed. To get a text written, call submit_order", refused.Message, StringComparison.Ordinal);
-        var status = await Assert.ThrowsAsync<InvalidOperationException>(() => host.CallMcpToolAsync("get_run_status", new { runId = Guid.NewGuid().ToString() }));
-        Assert.Contains("This tool was removed. Call get_order_status with the orderId", status.Message, StringComparison.Ordinal);
         Assert.Equal(0, await host.QueryAsync(db => db.Orders.CountAsync()));
     }
 

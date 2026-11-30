@@ -86,8 +86,7 @@ public static class AnswerOrderTool
             string.IsNullOrWhiteSpace(answer.OptionId) ? null : answer.OptionId.Trim(),
             string.IsNullOrWhiteSpace(answer.FreeText) ? null : answer.FreeText.Trim(),
             answer.DecideForMe,
-            origin,
-            RememberChoice.No);
+            origin);
     }
 
     private static string OriginMessage(string questionId, string? origin) =>

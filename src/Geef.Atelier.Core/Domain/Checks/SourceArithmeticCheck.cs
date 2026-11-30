@@ -209,9 +209,6 @@ public static partial class SourceArithmeticCheck
         return words;
     }
 
-    /// <summary>Written calculations (<c>a + b = c</c>) in <paramref name="text"/> whose result is wrong.</summary>
-    public static IReadOnlyList<SourceArithmeticIssue> CheckExpressions(string text) => ExpressionsIn(text).Issues;
-
     /// <summary>
     /// Written calculations in <paramref name="text"/>: how many were recalculated and which of them are clearly wrong. A
     /// calculation whose reading is not clear (more figures or a plus word right before it, only single digits, part of a longer

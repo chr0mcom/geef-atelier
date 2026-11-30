@@ -7,24 +7,23 @@ namespace Geef.Atelier.Tests.Intake;
 /// <summary>
 /// Holds the intake settings that ship in <c>src/Geef.Atelier.Web/appsettings.json</c>. The intake goes live (<c>On</c>) only
 /// after the measuring gates of contract 6.6 passed on the corpus; it replaced the shadow gate by an independent check of the
-/// questions (decision log D-072). Change the expected values here only together with a new measurement and the decision log;
+/// questions (decision log D-072); the shadow mode itself was removed in D-096. Change the expected values here only together with a new measurement and the decision log;
 /// after a change of the clarifier prompt or schema the stored results stop being evaluable and have to be measured again.
 /// </summary>
 public sealed class ShippedIntakeSettingsTests
 {
     [Fact]
-    public void The_shipped_settings_ask_before_the_run_and_append_the_answers()
+    public void The_shipped_settings_ask_before_the_run_and_the_code_default_is_the_shipped_value()
     {
         var configuration = new ConfigurationBuilder()
             .AddJsonFile(Path.Combine(RepoRoot(), "src", "Geef.Atelier.Web", "appsettings.json"), optional: false, reloadOnChange: false)
             .Build();
 
         var orders = configuration.GetSection("Orders").Get<OrderOptions>() ?? new OrderOptions();
-        var intake = configuration.GetSection("Intake").Get<IntakeOptions>() ?? new IntakeOptions();
 
         Assert.Equal(IntakeMode.On, orders.IntakeMode);
         Assert.Equal("On", configuration["Orders:IntakeMode"]);
-        Assert.Equal(BriefMode.AppendAnswers, intake.BriefMode);
+        Assert.Equal(IntakeMode.On, new OrderOptions().IntakeMode);
     }
 
     [Fact]

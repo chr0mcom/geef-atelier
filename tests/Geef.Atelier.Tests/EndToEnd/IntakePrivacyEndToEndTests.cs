@@ -93,7 +93,7 @@ public sealed class IntakePrivacyEndToEndTests(PostgresFixture postgres)
         await using var host = await StartAsync(IntakeMode.On, withWorker: false);
         var user = AtelierEndToEndHost.McpTokenUser;
         await SaveProfileAsync(host, user);
-        var record = IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 10, null, BriefMode.AppendAnswers) with
+        var record = IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 10, null) with
         {
             Output = new ClarifierOutput("Pressemitteilung", "de", "Eine Pressemitteilung.", false, null, LengthScale.Standard, [], []),
             Assumptions = [new IntakeAssumption("a1", GapTopic.Date, AssumptionMarker, AssumptionConfidence.Unsure)],

@@ -10,7 +10,7 @@ public sealed class IntakeConstraintsTests
         QuestionGateTests.Output([], language),
         [],
         withLengthQuestion ? [QuestionTemplates.Length(language, LengthScale.Standard)] : [],
-        [], [], [], null, BriefMode.AppendAnswers);
+        [], [], [], null);
 
     private static readonly OrderAnswer Short = new("length", "short", null, false, AnswerOrigin.User);
 

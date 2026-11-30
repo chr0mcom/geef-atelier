@@ -77,7 +77,7 @@ public sealed class QuestionGateReviewRound3Tests
         var result = Apply(request, "de", QuestionGateTests.Ask(GapTopic.Length, "", []));
         var record = new IntakeRecord(
             IntakeRecord.CurrentSchemaVersion, IntakeRecordStatus.Ok, "model", 1000, null, QuestionGateTests.Output([], "de"),
-            result.Trace, result.Questions, result.Assumptions, result.FromMemory, result.ResearchTopics, null, BriefMode.AppendAnswers);
+            result.Trace, result.Questions, result.Assumptions, result.FromMemory, result.ResearchTopics, null);
         var answer = new OrderAnswer(QuestionTemplates.LengthQuestionId, "short", null, false, AnswerOrigin.User);
 
         var constraints = IntakeConstraints.WithAnswers(RequestConstraintExtractor.Extract(request), record, [answer]);

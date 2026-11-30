@@ -21,23 +21,22 @@ public sealed class BriefingSectionsParseTests
         Username = "user-a", DisplayName = "Anna Beispiel", Signature = "Viele Grüße\nAnna", NoGos = "Keine Emojis", CreatedAt = T0, UpdatedAt = T0,
     };
 
-    public static TheoryData<BriefMode, ContentAssumptionMode, bool, int, bool> Combinations()
+    public static TheoryData<ContentAssumptionMode, bool, int, bool> Combinations()
     {
-        var data = new TheoryData<BriefMode, ContentAssumptionMode, bool, int, bool>();
-        foreach (var mode in Enum.GetValues<BriefMode>())
-            foreach (var content in Enum.GetValues<ContentAssumptionMode>())
-                foreach (var shown in new[] { false, true })
-                    foreach (var answers in new[] { 0, 1, 2 })
-                        foreach (var profile in new[] { false, true })
-                            data.Add(mode, content, shown, answers, profile);
+        var data = new TheoryData<ContentAssumptionMode, bool, int, bool>();
+        foreach (var content in Enum.GetValues<ContentAssumptionMode>())
+            foreach (var shown in new[] { false, true })
+                foreach (var answers in new[] { 0, 1, 2 })
+                    foreach (var profile in new[] { false, true })
+                        data.Add(content, shown, answers, profile);
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Combinations))]
-    public void Every_composed_briefing_splits_back_into_its_parts(BriefMode mode, ContentAssumptionMode content, bool shown, int answerSet, bool withProfile)
+    public void Every_composed_briefing_splits_back_into_its_parts(ContentAssumptionMode content, bool shown, int answerSet, bool withProfile)
     {
-        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { BriefMode = mode, ContentAssumptions = content }));
+        var composer = new IntakeBriefComposer(Options.Create(new IntakeOptions { ContentAssumptions = content }));
         IReadOnlyList<OrderAnswer> answers = answerSet switch
         {
             1 => [new("length", "short", null, false, AnswerOrigin.User), new("q1", "o2", "Bitte mit Grill", false, AnswerOrigin.Client)],

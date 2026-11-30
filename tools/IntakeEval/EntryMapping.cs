@@ -34,7 +34,7 @@ internal static class EntryMapping
                 Id = Guid.NewGuid(), OwnerUsername = "intake-eval", FileName = file.Name, ContentType = "text/plain", Kind = Kind(file.Kind),
                 SizeBytes = file.Text.Length, Sha256 = new string('0', 64), ExtractedText = file.Text, PageCount = file.Pages,
                 CharCount = file.Text.Length, WordCount = file.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length,
-                Quality = SourceQuality.Good, Warnings = [], Origin = SourceOrigin.Pasted, CreatedAt = DateTimeOffset.UnixEpoch,
+                Quality = SourceQuality.Good, Warnings = [], Origin = SourceOrigin.WebUpload, CreatedAt = DateTimeOffset.UnixEpoch,
             };
             var link = new OrderSourceEntity { OrderId = orderId, SourceId = source.Id, Role = SourceRole.Facts, Position = index, AddedAt = DateTimeOffset.UnixEpoch };
             return new OrderSourceItem(link, source);

@@ -6,7 +6,7 @@ namespace Geef.Atelier.Core.Domain.Crew.Profiles;
 /// </summary>
 /// <param name="Name">
 /// Unique kebab-case identifier (e.g. <c>"default-executor"</c>). System profiles use stable
-/// short slugs; user-created profiles are auto-prefixed with <c>"custom-"</c> to prevent collisions.
+/// short slugs.
 /// </param>
 /// <param name="DisplayName">Human-readable name surfaced in the UI.</param>
 /// <param name="Description">One- or two-sentence summary of the executor's role.</param>
@@ -15,8 +15,8 @@ namespace Geef.Atelier.Core.Domain.Crew.Profiles;
 /// <param name="Model">Bare model identifier passed to the provider.</param>
 /// <param name="MaxTokens">Optional per-profile token cap; falls back to <c>LlmOptions.DefaultMaxTokens</c> when null.</param>
 /// <param name="IsSystem">
-/// True for profiles defined as code constants in <see cref="SystemCrew"/>; false for user-created
-/// profiles persisted in the database. System profiles are read-only at runtime.
+/// True for profiles defined as code constants in <see cref="SystemCrew"/>; all profiles are, since profiles are not
+/// editable or stored any more. System profiles are read-only at runtime.
 /// </param>
 /// <param name="ModelSlot">
 /// Role in the model matrix (D-066). When set, the model is assigned from <see cref="Models.ModelMatrix"/> at run

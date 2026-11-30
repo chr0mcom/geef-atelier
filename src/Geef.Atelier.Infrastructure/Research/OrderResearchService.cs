@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using Geef.Atelier.Application.Research;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Intake;
@@ -47,8 +44,6 @@ internal sealed class OrderResearchService(
     /// <summary>Error code of an unexpected failure of the research itself (for example the daily count could not be read).</summary>
     public const string ErrorCode = "error";
 
-    private static readonly JsonSerializerOptions AuditJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-
     /// <summary>Error code of research that ran but could not be stored; the run goes on without it.</summary>
     public const string NotStoredCode = "not_stored";
 
@@ -80,7 +75,7 @@ internal sealed class OrderResearchService(
         if (run is null)
             return null;
 
-        var (research, pages, skipped) = run.Value;
+        var (research, skipped) = run.Value;
         var stored = await StoreAsync(order.Id, research, ct);
         Log(order.Id, research, skipped, stored);
         if (stored == false)
@@ -88,8 +83,6 @@ internal sealed class OrderResearchService(
         if (stored is null)
             return Unstored(research);
 
-        if (HasAudit(settings, order.CreatedByUser))
-            WriteAudit(settings.AuditDirectory!, order.Id, research, pages);
         return research;
     }
 
@@ -134,7 +127,7 @@ internal sealed class OrderResearchService(
     private static OrderResearch Unstored(OrderResearch research) =>
         research with { Status = ResearchStatus.Failed, Entries = [], ErrorCode = NotStoredCode };
 
-    private async Task<(OrderResearch Research, IReadOnlyList<ResearchPage> Pages, int Skipped)?> ResearchAsync(
+    private async Task<(OrderResearch Research, int Skipped)?> ResearchAsync(
         OrderEntity order, IReadOnlyList<string> topics, int withheldAtIntake, string? profileText, string? orderLanguage, ResearchOptions settings, CancellationToken ct)
     {
         var started = time.GetTimestamp();
@@ -146,12 +139,12 @@ internal sealed class OrderResearchService(
         try
         {
             if (selection.Sent.Count == 0)
-                return selection.Withheld > 0 ? (state.End(ResearchStatus.AllWithheld, null, time, started), [], 0) : null;
+                return selection.Withheld > 0 ? (state.End(ResearchStatus.AllWithheld, null, time, started), 0) : null;
 
             var now = time.GetUtcNow();
             var dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
             if (!await orders.TryReserveResearchAsync(order.Id, order.CreatedByUser, now, dayStart, settings.DailyOrderCap, settings.DailyOrderCapPerUser, ct))
-                return (state.End(ResearchStatus.DailyLimit, null, time, started), [], 0);
+                return (state.End(ResearchStatus.DailyLimit, null, time, started), 0);
 
             var outcomes = await Task.WhenAll(selection.Sent.Select(topic => SearchOnceAsync(topic, settings.ResultsPerSearch, ct)));
             var attempted = selection.Sent.Where((_, i) => outcomes[i].ErrorCode != NoKeyCode).ToList();
@@ -160,25 +153,25 @@ internal sealed class OrderResearchService(
             state.SearchesFailed = outcomes.Count(o => o.ErrorCode is not null and not NoKeyCode);
             var skipped = outcomes.Sum(o => o.Skipped);
             if (outcomes.All(o => o.ErrorCode is not null))
-                return (state.End(ResearchStatus.Failed, SearchCode(outcomes), time, started), [], skipped);
+                return (state.End(ResearchStatus.Failed, SearchCode(outcomes), time, started), skipped);
 
             var retrievedAt = time.GetUtcNow();
             var pages = outcomes.Select(o => o.Hits).ToList().ToResearchPages();
             state.Pages = pages.Count;
             if (pages.Count == 0)
-                return (state.End(ResearchStatus.NothingFound, null, time, started), pages, skipped);
+                return (state.End(ResearchStatus.NothingFound, null, time, started), skipped);
 
             var condensed = await CondenseOnceAsync(selection.Sent, pages, ct);
             state.Model = condensed.Model;
             if (condensed.ErrorCode is { } code)
-                return (state.End(ResearchStatus.Failed, code == TimeoutCode ? TimeoutCode : CondenseFailedCode, time, started), pages, skipped);
+                return (state.End(ResearchStatus.Failed, code == TimeoutCode ? TimeoutCode : CondenseFailedCode, time, started), skipped);
 
             state.Proposed = condensed.Passages.Count + condensed.ParserDropped.Values.Sum();
             var (entries, dropped) = DossierBuilder.Build(condensed.Passages, pages, order.RequestText, settings.MaxEntries, retrievedAt);
             state.Add(condensed.ParserDropped);
             state.Add(dropped);
             state.Entries = entries;
-            return (state.End(entries.Count > 0 ? ResearchStatus.Found : ResearchStatus.NothingFound, null, time, started), pages, skipped);
+            return (state.End(entries.Count > 0 ? ResearchStatus.Found : ResearchStatus.NothingFound, null, time, started), skipped);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -187,7 +180,7 @@ internal sealed class OrderResearchService(
         catch (Exception ex)
         {
             logger.LogWarning("Research failed unexpectedly: {Error}", ex.GetType().Name);
-            return (state.End(ResearchStatus.Failed, ErrorCode, time, started), [], 0);
+            return (state.End(ResearchStatus.Failed, ErrorCode, time, started), 0);
         }
     }
 
@@ -284,41 +277,6 @@ internal sealed class OrderResearchService(
     }
 
     private static ResearchMode ModeFor(ResearchOptions settings, string? user) => settings.ModeFor(user);
-
-    private static bool HasAudit(ResearchOptions settings, string? user) =>
-        !string.IsNullOrWhiteSpace(settings.AuditDirectory) && user is not null && settings.ModeOverrides.ContainsKey(user);
-
-    private void WriteAudit(string directory, Guid orderId, OrderResearch research, IReadOnlyList<ResearchPage> pages)
-    {
-        try
-        {
-            if (OperatingSystem.IsWindows())
-                Directory.CreateDirectory(directory);
-            else
-                Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-
-            var record = new AuditRecord(orderId, research.At, research.Status, research.TopicsSent,
-                pages.Select(p => new AuditPage(p.Id, p.Topic, p.Url, p.Title, p.RawText, Sha256(p.RawText))).ToList(),
-                research.Entries, research.Dropped);
-            var path = Path.Combine(directory, $"{orderId:N}-{research.At.UtcDateTime:yyyyMMddHHmmssfff}.json");
-            var stream = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
-            if (!OperatingSystem.IsWindows())
-                stream.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-            using var file = new FileStream(path, stream);
-            JsonSerializer.Serialize(file, record, AuditJson);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning("Research audit of order {OrderId} could not be written ({Error}).", orderId, ex.GetType().Name);
-        }
-    }
-
-    private static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-
-    private sealed record AuditPage(string Id, int Topic, string Url, string Title, string RawText, string RawSha256);
-
-    private sealed record AuditRecord(Guid OrderId, DateTimeOffset At, ResearchStatus Status, IReadOnlyList<string> TopicsSent,
-        IReadOnlyList<AuditPage> Pages, IReadOnlyList<ResearchEntry> Entries, IReadOnlyDictionary<ResearchDropReason, int> Dropped);
 
     private sealed class State(QuerySelection selection)
     {

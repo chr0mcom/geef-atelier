@@ -20,7 +20,7 @@ public sealed class GetOrderResultVersionsTests
     private const string V1Text = "Liebe Eltern, der Elternabend ist am 12. Mai um 19 Uhr.";
 
     private static readonly OrderChecksView ReviewChecks = new(
-        [OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, OrderCheckLines.FactsChecked], [], OrderCheckLines.ToReviewOpenPoints, OrderCheckLines.Limits);
+        [OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, ExpectedCheckLines.FactsChecked], [], OrderCheckLines.ToReviewOpenPoints, OrderCheckLines.Limits);
 
     private readonly FakeOrderService _orders = new();
     private readonly FakeUser _alice = new("alice");

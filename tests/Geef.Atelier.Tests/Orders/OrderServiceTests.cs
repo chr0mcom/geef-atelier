@@ -292,8 +292,9 @@ public sealed class OrderServiceTests(PostgresFixture postgres)
 
     private static async Task<Guid> IntakeAsync(AtelierEndToEndHost host, string user, string name, string text)
     {
+        var bytes = Encoding.UTF8.GetBytes(text);
         var receipt = await host.WithScopeAsync(sp => sp.GetRequiredService<ISourceIntakeService>()
-            .IntakeTextAsync(name, text, user, SourceOrigin.WebUpload));
+            .IntakeAsync(new SourceUpload(name, "text/plain", bytes.Length, new MemoryStream(bytes, writable: false)), user, SourceOrigin.WebUpload));
         Assert.True(receipt.Usable, receipt.Reason);
         return receipt.SourceId!.Value;
     }

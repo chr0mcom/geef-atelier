@@ -154,9 +154,6 @@ internal sealed class ResearchOrders : IOrderRepository
         return Task.FromResult(false);
     }
 
-    public Task<int> CountResearchSinceAsync(DateTimeOffset since, CancellationToken ct = default) =>
-        Task.FromResult(ExtraCount + _orders.Values.Count(o => o.ResearchAt is { } at && at >= since));
-
     public Task<bool> TryReserveResearchAsync(Guid orderId, string? user, DateTimeOffset at, DateTimeOffset since, int dailyCap, int userCap, CancellationToken ct = default)
     {
         Interlocked.Increment(ref Counts);

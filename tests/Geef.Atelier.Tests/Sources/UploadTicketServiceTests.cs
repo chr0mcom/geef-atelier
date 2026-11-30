@@ -917,9 +917,6 @@ public sealed class UploadTicketServiceTests(PostgresFixture fixture)
         public Task<SourceReceipt> IntakeAsync(SourceUpload upload, string ownerUsername, SourceOrigin origin, CancellationToken ct = default, RefusalPath path = RefusalPath.Web) =>
             inner.IntakeAsync(upload, ownerUsername, origin, ct, path);
 
-        public Task<SourceReceipt> IntakeTextAsync(string title, string text, string ownerUsername, SourceOrigin origin, CancellationToken ct = default) =>
-            inner.IntakeTextAsync(title, text, ownerUsername, origin, ct);
-
         public Task<SourceReceipt?> GetReceiptAsync(Guid sourceId, string? requestingUsername, CancellationToken ct = default) =>
             inner.GetReceiptAsync(sourceId, requestingUsername, ct);
 

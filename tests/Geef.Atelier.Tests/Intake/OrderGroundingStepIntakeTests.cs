@@ -17,7 +17,7 @@ public sealed class OrderGroundingStepIntakeTests
 {
     private static string ClarifyJson(string language = "de") => IntakeRecordJson.Serialize(new IntakeRecord(
         IntakeRecord.CurrentSchemaVersion, IntakeRecordStatus.Ok, "m", 1, null, QuestionGateTests.Output([], language), [],
-        [QuestionTemplates.Length(language, LengthScale.Standard)], [], [], [], null, BriefMode.AppendAnswers));
+        [QuestionTemplates.Length(language, LengthScale.Standard)], [], [], [], null));
 
     private static string Answers(params OrderAnswer[] answers) => IntakeRecordJson.SerializeAnswers(answers);
 

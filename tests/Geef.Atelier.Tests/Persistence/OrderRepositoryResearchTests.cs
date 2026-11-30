@@ -7,8 +7,8 @@ namespace Geef.Atelier.Tests.Persistence;
 
 /// <summary>
 /// The research methods of <see cref="OrderRepository"/> against real Postgres: the research of an order is stored once (the first
-/// writer wins, a second call changes nothing), the daily count covers exactly the orders reserved at or after its start, and a
-/// reservation never passes the daily limit or the limit per account, also when reservations come at the same time.
+/// writer wins, a second call changes nothing), and a reservation never passes the daily limit or the limit per account, also when
+/// reservations come at the same time.
 /// </summary>
 [Collection("Postgres")]
 [Trait("Category", "Integration")]
@@ -71,41 +71,6 @@ public sealed class OrderRepositoryResearchTests(PostgresFixture fixture)
     }
 
     [Fact]
-    public async Task The_count_covers_the_orders_stored_from_the_start_of_the_day_on()
-    {
-        var day = new DateTimeOffset(2031, 1, 1, 0, 0, 0, TimeSpan.Zero).AddDays(Random.Shared.Next(0, 3_000));
-        var yesterday = await AddAsync(Order(NewUser()));
-        var atMidnight = await AddAsync(Order(NewUser()));
-        var laterToday = await AddAsync(Order(NewUser()));
-        var withoutResearch = await AddAsync(Order(NewUser()));
-        await using var db = fixture.NewContext();
-        var repository = new OrderRepository(db);
-
-        Assert.True(await repository.TrySetResearchAsync(yesterday.Id, First, day.AddTicks(-TimeSpan.TicksPerMillisecond)));
-        Assert.True(await repository.TrySetResearchAsync(atMidnight.Id, First, day));
-        Assert.True(await repository.TrySetResearchAsync(laterToday.Id, First, day.AddHours(23)));
-
-        var after = await repository.CountResearchSinceAsync(day.AddDays(1));
-        Assert.Equal(2, await repository.CountResearchSinceAsync(day) - after);
-        Assert.Equal(1, await repository.CountResearchSinceAsync(day.AddHours(1)) - after);
-        Assert.Equal(3, await repository.CountResearchSinceAsync(day.AddDays(-1)) - after);
-        Assert.Null((await LoadAsync(withoutResearch.Id)).ResearchAt);
-    }
-
-    [Fact]
-    public async Task The_count_reads_an_offset_as_the_same_instant()
-    {
-        var day = new DateTimeOffset(2041, 1, 1, 0, 0, 0, TimeSpan.Zero).AddDays(Random.Shared.Next(0, 3_000));
-        var order = await AddAsync(Order(NewUser()));
-        await using var db = fixture.NewContext();
-        var repository = new OrderRepository(db);
-
-        Assert.True(await repository.TrySetResearchAsync(order.Id, First, day.ToOffset(TimeSpan.FromHours(2))));
-
-        Assert.Equal(1, await repository.CountResearchSinceAsync(day) - await repository.CountResearchSinceAsync(day.AddTicks(TimeSpan.TicksPerMillisecond)));
-    }
-
-    [Fact]
     public async Task Simultaneous_reservations_never_pass_the_daily_limit()
     {
         var day = FarDay(2051);
@@ -121,8 +86,7 @@ public sealed class OrderRepositoryResearchTests(PostgresFixture fixture)
 
         Assert.Equal(4, results.Count(r => r));
         await using var check = fixture.NewContext();
-        var repository = new OrderRepository(check);
-        Assert.Equal(4, await repository.CountResearchSinceAsync(day) - await repository.CountResearchSinceAsync(day.AddDays(1)));
+        Assert.Equal(4, await check.CountResearchSinceAsync(day) - await check.CountResearchSinceAsync(day.AddDays(1)));
     }
 
     [Fact]
@@ -159,7 +123,7 @@ public sealed class OrderRepositoryResearchTests(PostgresFixture fixture)
         Assert.True(await repository.TryReserveResearchAsync(order.Id, order.CreatedByUser, reservedAt.AddMinutes(1), day, 1, 1));
         Assert.False(await repository.TryReserveResearchAsync(stored.Id, stored.CreatedByUser, reservedAt, day, 100, 100));
         Assert.False(await repository.TryReserveResearchAsync(Guid.NewGuid(), null, reservedAt, day, 100, 100));
-        Assert.Equal(1, await repository.CountResearchSinceAsync(day) - await repository.CountResearchSinceAsync(day.AddDays(1)));
+        Assert.Equal(1, await db.CountResearchSinceAsync(day) - await db.CountResearchSinceAsync(day.AddDays(1)));
 
         Assert.True(await repository.TrySetResearchAsync(order.Id, First, null));
         Assert.Equal(reservedAt.AddMinutes(1), (await LoadAsync(order.Id)).ResearchAt!.Value, TimeSpan.FromMilliseconds(1));

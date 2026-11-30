@@ -3,7 +3,6 @@ using Geef.Atelier.Application.Intake;
 using Geef.Atelier.Core.Configuration;
 using Geef.Atelier.Core.Domain.Intake;
 using Geef.Atelier.Core.Domain.Warnings;
-using Geef.Atelier.Core.Persistence.Intake;
 using Geef.Atelier.Core.Persistence.Orders;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -14,14 +13,12 @@ namespace Geef.Atelier.Infrastructure.Intake;
 
 /// <summary>
 /// Works the intake queue (contract stage 2, 4.1): claims orders in <c>Analyzing</c> atomically and clarifies at most
-/// <see cref="IntakeOptions.MaxConcurrent"/> at a time, starts stuck and unanswered orders once a minute, and in shadow mode
-/// clarifies shadow rows only while the live queue is empty. A claim made before this process started counts as abandoned
-/// at once; other claims after <see cref="IntakeOptions.ClaimLease"/>.
+/// <see cref="IntakeOptions.MaxConcurrent"/> at a time, and starts stuck and unanswered orders once a minute. A claim made before this process started
+/// counts as abandoned at once; other claims after <see cref="IntakeOptions.ClaimLease"/>.
 /// </summary>
 internal sealed class OrderIntakeWorker(
     IServiceScopeFactory scopes,
     IOrderIntakeSignal signal,
-    IOptions<OrderOptions> orderOptions,
     IOptions<IntakeOptions> options,
     ILogger<OrderIntakeWorker> logger,
     TimeProvider time) : BackgroundService
@@ -80,26 +77,23 @@ internal sealed class OrderIntakeWorker(
         }
     }
 
-    /// <summary>One pass: live queue, then the sweeps when due, then shadow rows when the live queue is empty.</summary>
+    /// <summary>One pass: live queue, then the sweeps when due.</summary>
     internal async Task RunOnceAsync(CancellationToken ct)
     {
         var settings = options.Value;
         var now = time.GetUtcNow();
         var staleBefore = StaleBefore(now);
 
-        var liveWaiting = await StartLiveAsync(settings, now, staleBefore, ct);
+        await StartLiveAsync(settings, now, staleBefore, ct);
 
         if (now >= _nextSweep)
         {
             _nextSweep = now + SweepInterval;
             await SweepAsync(now, ct);
         }
-
-        if (!liveWaiting && orderOptions.Value.IntakeMode == IntakeMode.Shadow)
-            await StartShadowAsync(settings, now, staleBefore, ct);
     }
 
-    private async Task<bool> StartLiveAsync(IntakeOptions settings, DateTimeOffset now, DateTimeOffset staleBefore, CancellationToken ct)
+    private async Task StartLiveAsync(IntakeOptions settings, DateTimeOffset now, DateTimeOffset staleBefore, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();
         var orders = scope.ServiceProvider.GetRequiredService<IOrderRepository>();
@@ -112,23 +106,6 @@ internal sealed class OrderIntakeWorker(
             await ClaimAndLaunchAsync(
                 () => orders.TryClaimForIntakeAsync(orderId, now, staleBefore, settings.MaxAttempts, ct),
                 orderId, (service, token) => service.ProcessAsync(orderId, token), ct);
-        }
-        return candidates.Count > 0;
-    }
-
-    private async Task StartShadowAsync(IntakeOptions settings, DateTimeOffset now, DateTimeOffset staleBefore, CancellationToken ct)
-    {
-        if (_slots.CurrentCount == 0)
-            return;
-        await using var scope = scopes.CreateAsyncScope();
-        var shadows = scope.ServiceProvider.GetRequiredService<IIntakeShadowRepository>();
-        foreach (var orderId in await shadows.ListPendingAsync(staleBefore, settings.MaxAttempts, _slots.CurrentCount, ct))
-        {
-            if (_inFlight.ContainsKey(orderId) || !await _slots.WaitAsync(0, ct))
-                continue;
-            await ClaimAndLaunchAsync(
-                () => shadows.TryClaimAsync(orderId, now, staleBefore, settings.MaxAttempts, ct),
-                orderId, (service, token) => service.ProcessShadowAsync(orderId, token), ct);
         }
     }
 

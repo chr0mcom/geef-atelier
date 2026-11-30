@@ -49,7 +49,6 @@ public sealed class McpOrderEndpointTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Contains("submit_order", tools.Keys);
         Assert.Contains("get_order_status", tools.Keys);
         Assert.Contains("get_order_result", tools.Keys);
-        Assert.Contains("submit_request", tools.Keys);
         Assert.Contains("in their own words", tools["submit_order"]);
         Assert.Contains("max 50", tools["get_order_status"]);
         Assert.DoesNotContain("list_learnings", tools.Keys);

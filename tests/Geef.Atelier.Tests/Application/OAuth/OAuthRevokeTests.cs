@@ -56,7 +56,7 @@ public sealed class OAuthRevokeTests
 
         await svc.RevokeAllUserTokensAsync("user-1", CancellationToken.None);
 
-        var active = await svc.GetActiveTokensForUserAsync("user-1", CancellationToken.None);
+        var active = await svc.GetConnectedClientsAsync("user-1", CancellationToken.None);
         Assert.Empty(active);
 
         var v1 = await svc.ValidateAccessTokenAsync(accessToken1, CancellationToken.None);

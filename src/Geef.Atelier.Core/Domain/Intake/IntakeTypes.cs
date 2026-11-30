@@ -1,10 +1,7 @@
 namespace Geef.Atelier.Core.Domain.Intake;
 
 /// <summary>Whether orders are clarified before their first run (<c>Orders:IntakeMode</c>).</summary>
-public enum IntakeMode { Off = 0, Shadow = 1, On = 2 }
-
-/// <summary>How the briefing of a clarified order is built (<c>Intake:BriefMode</c>).</summary>
-public enum BriefMode { AppendAnswers = 0, PreparedBrief = 1 }
+public enum IntakeMode { Off = 0, On = 1 }
 
 /// <summary>Topic of a gap in the request; at most one question per topic. Values are only ever appended.</summary>
 public enum GapTopic { Length = 0, Audience = 1, Purpose = 2, Tone = 3, Formality = 4, Language = 5, Sender = 6, Signature = 7, Facts = 8, Format = 9, Date = 10, Scope = 11, Other = 12 }
@@ -27,9 +24,6 @@ public enum LengthScale { ShortForm = 0, Standard = 1, LongForm = 2 }
 /// person, because Atelier built the form itself and only offered its own options.
 /// </summary>
 public enum AnswerOrigin { User = 0, Client = 1, Memory = 2, Form = 3 }
-
-/// <summary>Whether an answer should be remembered (stage 7; always <see cref="No"/> in stage 2).</summary>
-public enum RememberChoice { No = 0, Always = 1, TextType = 2 }
 
 /// <summary>How the intake of an order ended (<c>Orders.IntakeOutcome</c>).</summary>
 public enum IntakeOutcome { Clarified = 0, Asked = 1, Answered = 2, Skipped = 3, AutoStarted = 4, Failed = 5 }
@@ -82,7 +76,7 @@ public sealed record ClarifyQuestion(
 public sealed record IntakeAssumption(string Id, GapTopic Topic, string Text, AssumptionConfidence Confidence);
 
 /// <summary>
-/// An answer (wire: <c>{question_id, option_id?, free_text?, decide_for_me, origin, remember}</c>). <see cref="QuestionId"/>
+/// An answer (wire: <c>{question_id, option_id?, free_text?, decide_for_me, origin}</c>). <see cref="QuestionId"/>
 /// names a question (<c>q1…</c>, <c>length</c>), an assumption (<c>a1…</c>, then <see cref="FreeText"/> is the correction)
 /// or the revision guess (<c>revision</c>, option <c>yes</c>/<c>no</c>).
 /// </summary>
@@ -91,8 +85,7 @@ public sealed record OrderAnswer(
     string? OptionId,
     string? FreeText,
     bool DecideForMe,
-    AnswerOrigin Origin,
-    RememberChoice Remember = RememberChoice.No);
+    AnswerOrigin Origin);
 
 /// <summary>Fixed ids of the answer to the revision guess: question <see cref="QuestionId"/>, options <see cref="Yes"/> and <see cref="No"/>.</summary>
 public static class RevisionAnswer
@@ -124,7 +117,7 @@ public enum GateDecision
 public sealed record GateTrace(int GapIndex, GapTopic Topic, GateDecision Decision);
 
 /// <summary>
-/// Everything the intake step decided; stored as <c>Orders.ClarifyJson</c> and <c>OrderIntakeShadows.RecordJson</c>.
+/// Everything the intake step decided; stored as <c>Orders.ClarifyJson</c>.
 /// <see cref="HeldBack"/> are the questions about a possible decision of the person that the gate did not ask
 /// (<see cref="QuestionGateResult.HeldBack"/>); <c>null</c> when there are none and for records written before they existed.
 /// <see cref="ResearchWithheld"/> counts the research topics left out of <see cref="ResearchTopics"/> because they hold a word of the
@@ -147,7 +140,6 @@ public sealed record IntakeRecord(
     IReadOnlyList<MemoryAnswer> FromMemory,
     IReadOnlyList<string> ResearchTopics,
     Guid? RevisionSourceId,
-    BriefMode BriefMode,
     IReadOnlyList<string>? HeldBack = null,
     int? ResearchWithheld = null,
     bool? ResearchAllowed = null)
@@ -159,7 +151,7 @@ public sealed record IntakeRecord(
     public const string NotCheckedAssumption = "The request was not checked for missing details; the writer works from it as written.";
 
     /// <summary>Record of a failed or skipped intake: no questions, one assumption "not checked".</summary>
-    public static IntakeRecord Fallback(IntakeRecordStatus status, string? errorCode, int durationMs, string? model, BriefMode briefMode) =>
+    public static IntakeRecord Fallback(IntakeRecordStatus status, string? errorCode, int durationMs, string? model) =>
         new(
             CurrentSchemaVersion,
             status,
@@ -172,6 +164,5 @@ public sealed record IntakeRecord(
             [new IntakeAssumption("a1", GapTopic.Other, NotCheckedAssumption, AssumptionConfidence.Unsure)],
             [],
             [],
-            null,
-            briefMode);
+            null);
 }

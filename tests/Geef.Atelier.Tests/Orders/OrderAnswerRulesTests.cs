@@ -54,7 +54,7 @@ public sealed class OrderAnswerRulesTests
         var result = OrderAnswerRules.Normalize(TheRecord,
         [
             new OrderAnswer("revision", "no", null, false, AnswerOrigin.User),
-            new OrderAnswer("a2", " ", " Am 12. Juli ", false, AnswerOrigin.User, RememberChoice.Always),
+            new OrderAnswer("a2", " ", " Am 12. Juli ", false, AnswerOrigin.User),
             new OrderAnswer(" q1 ", "o2", "", false, AnswerOrigin.User),
         ], 500);
 

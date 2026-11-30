@@ -19,8 +19,8 @@ public sealed record OrderBriefInput(OrderEntity Order, IntakeRecord? Record, IR
 public sealed record IntakeBrief(string Text, IReadOnlyList<string> Sections);
 
 /// <summary>
-/// Builds the run briefing from an order. Stage 1: the request verbatim. Stage 2 (<c>Intake:BriefMode</c>): request plus answers,
-/// corrections and the assumptions of the intake (as defaults, never as checks), or a prepared brief. Stage 3
+/// Builds the run briefing from an order. Stage 1: the request verbatim. Stage 2: request plus answers,
+/// corrections and the assumptions of the intake (as defaults, never as checks). Stage 3
 /// (<c>Intake:ContentAssumptions</c>): assumptions about facts of the case are listed as not given by the person instead of as
 /// defaults. The assumptions are called shown to the person only when the card was really shown
 /// (<see cref="OrderBriefInput.AssumptionsShown"/>). The request always comes first and unchanged; everything else follows after
@@ -38,7 +38,6 @@ public interface IOrderBriefComposer
 internal sealed class IntakeBriefComposer(IOptions<IntakeOptions> options) : IOrderBriefComposer
 {
     public const string RequestSection = "request";
-    public const string UnderstandingSection = "understanding";
     public const string AnswersSection = "answers";
     public const string CorrectionsSection = "corrections";
     public const string AssumptionsSection = "assumptions";
@@ -79,7 +78,6 @@ internal sealed class IntakeBriefComposer(IOptions<IntakeOptions> options) : IOr
     public const string RevisionYes = "Yes, improve that file";
     public const string RevisionNo = "No, write something new and use the file only as material";
     public const string ProfileHeading = "About the person (use only where it fits the text; never invent anything beyond it):";
-    public const string UnderstandingLead = "What will be written: ";
     public const string LeftToYou = "left to you";
     public const string ByAssistant = " (answered by the assistant)";
 
@@ -88,19 +86,10 @@ internal sealed class IntakeBriefComposer(IOptions<IntakeOptions> options) : IOr
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(input.Order);
 
-        var prepared = options.Value.BriefMode == BriefMode.PreparedBrief;
         var record = input.Record;
         var answers = (input.Answers ?? []).GroupBy(a => a.QuestionId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var sections = new List<string> { RequestSection };
         var intake = new List<string>();
-
-        if (prepared && record?.Output is { } output && !string.IsNullOrWhiteSpace(output.Understanding))
-        {
-            intake.Add(UnderstandingLead + OneLine(output.Understanding));
-            if (!string.IsNullOrWhiteSpace(output.TextType))
-                intake.Add("Text type: " + OneLine(output.TextType));
-            sections.Add(UnderstandingSection);
-        }
 
         var questions = record?.Questions ?? [];
         var openQuestions = questions.Where(q => q.IsLeftOpen(answers)).ToList();

@@ -178,17 +178,10 @@ public sealed class SourceIntakeServiceTests(PostgresFixture fixture) : IDisposa
     }
 
     [Fact]
-    public async Task PastedTextAndWordFilesAreAccepted()
+    public async Task WordFilesAreAccepted()
     {
         await using var provider = Build();
         var user = NewUser();
-        await using var scope = provider.CreateAsyncScope();
-        var intake = scope.ServiceProvider.GetRequiredService<ISourceIntakeService>();
-
-        var pasted = await intake.IntakeTextAsync("Brief", "We need a friendly reminder. " + Guid.NewGuid(), user, SourceOrigin.Pasted);
-        Assert.True(pasted.Usable);
-        Assert.Equal("Brief.txt", pasted.FileName);
-        Assert.Equal(SourceKind.Text, pasted.Kind);
 
         var docx = await IntakeAsync(provider, user, "offer.docx", SyntheticDocuments.Docx(["# Offer", "Text " + Guid.NewGuid()]));
         Assert.True(docx.Usable, docx.Reason);
@@ -583,30 +576,6 @@ public sealed class SourceIntakeServiceTests(PostgresFixture fixture) : IDisposa
         second.Release.SetResult();
         Assert.All(await Task.WhenAll(running), r => Assert.True(r.Usable, r.Reason));
         Assert.True((await IntakeAsync(provider, busy, "3.txt", Encoding.UTF8.GetBytes("Third " + Guid.NewGuid()))).Usable);
-    }
-
-    [Fact]
-    public async Task PastedTextNeedsNoUploadSlot()
-    {
-        await using var provider = Build(o =>
-        {
-            o.MaxConcurrentIntakes = 1;
-            o.MaxConcurrentUploadsPerUser = 1;
-            o.ExtractionQueueTimeout = TimeSpan.FromMilliseconds(300);
-        });
-        var user = NewUser();
-        var slow = new HeldStream(Encoding.UTF8.GetBytes("Slow upload " + Guid.NewGuid()));
-
-        await using var scope = provider.CreateAsyncScope();
-        var intake = scope.ServiceProvider.GetRequiredService<ISourceIntakeService>();
-        var held = intake.IntakeAsync(new SourceUpload("slow.txt", null, 0, slow), user, SourceOrigin.WebUpload);
-        await slow.Reading.Task.WaitAsync(TimeSpan.FromSeconds(10));
-
-        var pasted = await intake.IntakeTextAsync("Brief", "Pasted while a file is uploading. " + Guid.NewGuid(), user, SourceOrigin.Pasted);
-
-        Assert.True(pasted.Usable, pasted.Reason);
-        slow.Release.SetResult();
-        Assert.True((await held).Usable);
     }
 
     [Fact]

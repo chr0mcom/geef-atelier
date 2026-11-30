@@ -22,7 +22,7 @@ public sealed class GetOrderResultHonestyTests
     private static readonly OrderChecksView OpenChecksView = new(
         [
             OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd,
-            string.Format(OrderCheckLines.FactsOpenPointsFormat, 2),
+            string.Format(ExpectedCheckLines.FactsOpenPointsFormat, 2),
             OrderCheckLines.TotalsSearchedOne,
             OrderCheckLines.Contradictions,
         ],
@@ -31,7 +31,7 @@ public sealed class GetOrderResultHonestyTests
         OrderCheckLines.Limits);
 
     private static readonly OrderChecksView CleanChecksView = new(
-        [OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, OrderCheckLines.FactsChecked],
+        [OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, ExpectedCheckLines.FactsChecked],
         [],
         OrderCheckLines.ToReviewNothing,
         OrderCheckLines.Limits);
@@ -111,7 +111,7 @@ public sealed class GetOrderResultHonestyTests
         var dto = await GetOrderResultTool.GetOrderResult(_orders, _alice, id.ToString());
 
         Assert.Equal(OrderCheckLines.ToReviewNothing, dto.Checks!.ToReview);
-        Assert.Equal([OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, OrderCheckLines.FactsChecked], dto.Checks.Checked);
+        Assert.Equal([OrderCheckLines.AutomaticLead + OrderCheckLines.AutomaticEnd, ExpectedCheckLines.FactsChecked], dto.Checks.Checked);
         Assert.Empty(dto.Checks.Changed);
         Assert.Equal(OrderCheckLines.Limits, dto.Checks.Limits);
         Assert.Empty(dto.UnbackedPassages!);

@@ -184,32 +184,4 @@ public sealed class IntakeEndToEndTests(PostgresFixture postgres)
         var order = await host.QueryAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == submission.OrderId));
         Assert.Equal(IntakeRecordStatus.TimedOut, IntakeRecordJson.TryParse(order.ClarifyJson)!.Status);
     }
-
-    [Fact]
-    public async Task Shadow_mode_starts_at_once_and_only_records_the_shadow_row()
-    {
-        await using var host = await StartAsync(postgres, IntakeMode.Shadow, directPath: true);
-        host.Script.EnqueueClarifierJson(Clarify(AskLength));
-        host.Script.ExecutorText = Words(150);
-
-        var submission = await host.SubmitOrderAsync(new SubmitOrderRequest("Schreib eine Einladung zum Sommerfest.", "e2e-intake", OrderEntry.Web));
-        Assert.NotNull(submission.RunId);
-        await host.WaitForOrderFinishedAsync(submission.OrderId);
-
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-        OrderIntakeShadowEntity? shadow = null;
-        while (DateTimeOffset.UtcNow < deadline && shadow?.Status != IntakeShadowStatuses.Done)
-        {
-            shadow = await host.QueryAsync(db => db.OrderIntakeShadows.AsNoTracking().SingleOrDefaultAsync(s => s.OrderId == submission.OrderId));
-            await Task.Delay(100);
-        }
-        Assert.Equal(IntakeShadowStatuses.Done, shadow?.Status);
-        Assert.Equal(1, shadow!.QuestionCount);
-
-        var order = await host.QueryAsync(db => db.Orders.AsNoTracking().SingleAsync(o => o.Id == submission.OrderId));
-        Assert.Null(order.ClarifyJson);
-        Assert.Null(order.IntakeOutcome);
-        Assert.DoesNotContain(AnswerBlock, Assert.Single(host.Llm.CallsFor(LlmRole.Executor)).Messages.Last(m => m.Role == "user").Content);
-    }
-
 }

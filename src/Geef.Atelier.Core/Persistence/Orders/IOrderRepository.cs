@@ -124,7 +124,4 @@ public interface IOrderRepository
     /// the search is cancelled, so cancelled searches count; a second reservation of the same order does not count it twice.
     /// </summary>
     Task<bool> TryReserveResearchAsync(Guid orderId, string? user, DateTimeOffset at, DateTimeOffset since, int dailyCap, int userCap, CancellationToken ct = default);
-
-    /// <summary>Number of orders with a reservation (<c>ResearchAt</c>) at or after <paramref name="since"/>.</summary>
-    Task<int> CountResearchSinceAsync(DateTimeOffset since, CancellationToken ct = default);
 }

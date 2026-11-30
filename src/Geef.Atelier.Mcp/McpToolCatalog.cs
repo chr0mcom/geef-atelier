@@ -10,9 +10,8 @@ using ModelContextProtocol.Server;
 namespace Geef.Atelier.Mcp;
 
 /// <summary>
-/// The tools the server offers, registered one by one: the order tools and the stubs of the removed older tools always, the
-/// ticket tools only while <see cref="UploadOptions.Tickets"/> is <c>On</c>. Every tool type of this assembly is in exactly one
-/// of the three lists.
+/// The tools the server offers, registered one by one: the order tools always, the ticket tools only while
+/// <see cref="UploadOptions.Tickets"/> is <c>On</c>. Every tool type of this assembly is in exactly one of the two lists.
 /// </summary>
 public static class McpToolCatalog
 {
@@ -25,9 +24,6 @@ public static class McpToolCatalog
 
     /// <summary>The tools of the upload ticket, offered beside the order tools while <c>Uploads:Tickets</c> is <c>On</c>.</summary>
     public static IReadOnlyList<Type> TicketTools { get; } = [typeof(PrepareAttachmentTool)];
-
-    /// <summary>The stubs of the removed older tools, offered for one version beside the order tools (D-091).</summary>
-    public static IReadOnlyList<Type> RetiredTools { get; } = [typeof(Tools.RetiredTools)];
 
     /// <summary>The tool methods of <paramref name="toolTypes"/>, as <c>WithTools</c> would find them.</summary>
     public static IReadOnlyList<MethodInfo> ToolMethods(this IEnumerable<Type> toolTypes) =>

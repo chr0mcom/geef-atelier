@@ -15,7 +15,7 @@ namespace Geef.Atelier.Infrastructure.Sources;
 /// through <see cref="ISourceExtractionRunner"/>, refuses text beyond <see cref="SourceOptions.MaxExtractedChars"/> before
 /// copying it, prepares it in one pass (line ends, page-marker look-alikes, long lines, counts) and stores it with the
 /// original under the per-user quota of unattached sources (files, bytes and characters, checked again under a lock).
-/// Pasted text needs no upload place or slot. Every refused upload carries its code (<see cref="SourceRefusalCodes"/>) and is
+/// Every refused upload carries its code (<see cref="SourceRefusalCodes"/>) and is
 /// counted through <see cref="ISourceRefusalLog"/>; counting never changes the receipt.
 /// </summary>
 internal sealed class SourceIntakeService(
@@ -40,7 +40,7 @@ internal sealed class SourceIntakeService(
 
     public async Task<SourceReceipt> IntakeAsync(SourceUpload upload, string ownerUsername, SourceOrigin origin, CancellationToken ct = default, RefusalPath path = RefusalPath.Web)
     {
-        var receipt = await IntakeCoreAsync(upload, ownerUsername, origin, limited: true, ct);
+        var receipt = await IntakeCoreAsync(upload, ownerUsername, origin, ct);
         if (!receipt.Usable)
             await refusals.RecordAsync(ToRefusalRecord(receipt, upload, ownerUsername, path), CancellationToken.None);
         return receipt;
@@ -54,7 +54,7 @@ internal sealed class SourceIntakeService(
             SourceRefusalCodes.ExtensionOf(upload.FileName), SourceRefusalCodes.DeclaredTypeOf(upload.DeclaredContentType), size);
     }
 
-    private async Task<SourceReceipt> IntakeCoreAsync(SourceUpload upload, string ownerUsername, SourceOrigin origin, bool limited, CancellationToken ct)
+    private async Task<SourceReceipt> IntakeCoreAsync(SourceUpload upload, string ownerUsername, SourceOrigin origin, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(upload);
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerUsername);
@@ -66,12 +66,12 @@ internal sealed class SourceIntakeService(
         if (declared > opts.MaxFileBytes || announced > opts.MaxFileBytes)
             return Refused(fileName, Math.Max(declared, announced ?? 0), TooLargeReason(opts), SourceRefusalCodes.TooLarge, refusal: SourceRefusal.TooLarge);
 
-        using var place = limited ? limiter.TryEnterUser(ownerUsername) : null;
-        if (limited && place is null)
+        using var place = limiter.TryEnterUser(ownerUsername);
+        if (place is null)
             return Refused(fileName, declared, limiter.UserBusyReason, SourceRefusalCodes.UserBusy, refusal: SourceRefusal.TooManyUploads);
 
-        using var slot = limited ? await limiter.EnterIntakeAsync(ct) : null;
-        if (limited && slot is null)
+        using var slot = await limiter.EnterIntakeAsync(ct);
+        if (slot is null)
         {
             logger.LogWarning("An upload was refused because all upload slots stayed busy.");
             return Refused(fileName, declared, SourceIntakeLimiter.BusyReason, SourceRefusalCodes.Busy, refusal: SourceRefusal.Busy);
@@ -236,16 +236,6 @@ internal sealed class SourceIntakeService(
                 $"Your files that are not used in an order yet would take more than {opts.MaxUnattachedBytesPerUser / 1_048_576.0:0.#} MB. Please try again later or contact an administrator.");
         return string.Create(CultureInfo.InvariantCulture,
             $"Your files that are not used in an order yet would hold more than {opts.MaxUnattachedCharsPerUser:N0} characters of text. Please try again later or contact an administrator.");
-    }
-
-    public Task<SourceReceipt> IntakeTextAsync(string title, string text, string ownerUsername, SourceOrigin origin, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        var name = SourceFileNames.Sanitize(string.IsNullOrWhiteSpace(title) ? "Pasted text" : title);
-        if (Path.GetExtension(name).Length == 0)
-            name += ".txt";
-        var bytes = System.Text.Encoding.UTF8.GetBytes(text);
-        return IntakeCoreAsync(new SourceUpload(name, "text/plain", bytes.Length, new MemoryStream(bytes, writable: false)), ownerUsername, origin, limited: false, ct);
     }
 
     public async Task<SourceReceipt?> GetReceiptAsync(Guid sourceId, string? requestingUsername, CancellationToken ct = default)

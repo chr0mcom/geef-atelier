@@ -17,12 +17,6 @@ internal sealed class PassThroughModelCatalog : IModelCatalog
     public Task<IReadOnlyList<string>?> ListReportedModelIdsAsync(string providerName, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<string>?>(null);
 
-    public Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string providerName, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
-
-    public Task<IReadOnlyList<ModelInfo>> RefreshAsync(string providerName, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
-
     public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string providerName, CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
 
@@ -50,12 +44,6 @@ internal sealed class ResolvingModelCatalog(
 
     /// <summary>Every model id this catalog was asked to resolve, in call order.</summary>
     public List<string> ResolveCalls { get; } = [];
-
-    public Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string providerName, CancellationToken ct = default)
-        => Task.FromResult(_models);
-
-    public Task<IReadOnlyList<ModelInfo>> RefreshAsync(string providerName, CancellationToken ct = default)
-        => Task.FromResult(_models);
 
     public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string providerName, CancellationToken ct = default)
         => Task.FromResult(_models);

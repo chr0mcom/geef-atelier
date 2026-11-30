@@ -16,12 +16,6 @@ public static class OrderTimeLines
     /// <summary>Usual upper end for a short text with review rounds, in minutes.</summary>
     public const int ShortTextToMinutes = 10;
 
-    /// <summary>Longest time a long text with files can take with the shipped limits, in minutes ("about an hour").</summary>
-    public const int LongTextUpToMinutes = 60;
-
-    /// <summary>How long an AI assistant keeps checking before it leaves the rest to the person, in minutes.</summary>
-    public const int AssistantKeepsCheckingMinutes = 45;
-
     /// <summary>Under the progress steps of an order without review rounds.</summary>
     public const string DirectProgress = "Usually about 5 minutes.";
 

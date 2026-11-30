@@ -247,10 +247,10 @@ public sealed class ReviseOrderToolTests
     [Fact]
     public void Every_quick_button_has_a_wire_name()
     {
-        Assert.Equal(["shorter", "more_formal", "friendlier", "simpler"], OrderWireNames.QuickNames);
-        Assert.Equal(RevisionQuickText.Offered.Select(q => q.ToWire()), OrderWireNames.QuickNames);
+        var offered = RevisionQuickText.Offered.Select(q => q.ToWire()).ToList();
+        Assert.Equal(["shorter", "more_formal", "friendlier", "simpler"], offered);
         Assert.Equal("longer", RevisionQuick.Longer.ToWire());
-        Assert.All(OrderWireNames.QuickNames, name => Assert.Contains(name, ReviseOrderTool.UnknownQuickFormat, StringComparison.Ordinal));
+        Assert.All(offered, name => Assert.Contains(name, ReviseOrderTool.UnknownQuickFormat, StringComparison.Ordinal));
     }
 
     private Guid Owned(string owner)

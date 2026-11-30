@@ -46,7 +46,7 @@ public sealed class OrderCheckLinesTests
     {
         var view = OrderCheckLines.Build(Report(factCheck: Facts(FactCheckState.Checked)), hasOpenPoints: false);
 
-        Assert.Equal(["Checked automatically: the text is not empty, starts with the text itself, not with a remark to the reader.", OrderCheckLines.FactsChecked, OrderCheckLines.Contradictions], view.Checked);
+        Assert.Equal(["Checked automatically: the text is not empty, starts with the text itself, not with a remark to the reader.", ExpectedCheckLines.FactsChecked, OrderCheckLines.Contradictions], view.Checked);
         Assert.Empty(view.Changed);
         Assert.Equal(OrderCheckLines.ToReviewNothing, view.ToReview);
         Assert.Equal(OrderCheckLines.Limits, view.Limits);
@@ -123,7 +123,7 @@ public sealed class OrderCheckLinesTests
     [InlineData(FactCheckState.NotShown, FactCheckMode.Shadow, OrderCheckLines.FactsNotChecked)]
     [InlineData(FactCheckState.NotCompleted, FactCheckMode.Report, OrderCheckLines.FactsNotCompleted)]
     [InlineData(FactCheckState.VersionNotChecked, FactCheckMode.Report, OrderCheckLines.FactsVersionNotChecked)]
-    [InlineData(FactCheckState.Checked, FactCheckMode.On, OrderCheckLines.FactsChecked)]
+    [InlineData(FactCheckState.Checked, FactCheckMode.On, ExpectedCheckLines.FactsChecked)]
     public void The_fact_line_follows_the_state(FactCheckState state, FactCheckMode mode, string expected)
     {
         var view = OrderCheckLines.Build(Report(factCheck: Facts(state, mode: mode)), false);
@@ -135,9 +135,9 @@ public sealed class OrderCheckLinesTests
     [Fact]
     public void Open_passages_are_counted()
     {
-        Assert.Equal(string.Format(OrderCheckLines.FactsOpenPointsFormat, 2),
+        Assert.Equal(string.Format(ExpectedCheckLines.FactsOpenPointsFormat, 2),
             OrderCheckLines.Build(Report(factCheck: Facts(FactCheckState.OpenPoints, open: [Unbacked, Hint])), true).Checked[1]);
-        Assert.Equal(OrderCheckLines.FactsOpenPointOne,
+        Assert.Equal(ExpectedCheckLines.FactsOpenPointOne,
             OrderCheckLines.Build(Report(factCheck: Facts(FactCheckState.OpenPoints, open: [Unbacked, Conflict])), true).Checked[1]);
     }
 
@@ -146,9 +146,9 @@ public sealed class OrderCheckLinesTests
     {
         var view = OrderCheckLines.Build(Report(sources: [], factCheck: Facts(FactCheckState.Checked)), false);
 
-        Assert.Equal(OrderCheckLines.FactsCheckedNoFiles, view.Checked[1]);
+        Assert.Equal(ExpectedCheckLines.FactsCheckedNoFiles, view.Checked[1]);
         Assert.DoesNotContain(OrderCheckLines.Contradictions, view.Checked);
-        Assert.Equal(OrderCheckLines.FactsOpenPointOneNoFiles,
+        Assert.Equal(ExpectedCheckLines.FactsOpenPointOneNoFiles,
             OrderCheckLines.Build(Report(sources: [], factCheck: Facts(FactCheckState.OpenPoints, open: [Unbacked])), true).Checked[1]);
     }
 
@@ -184,7 +184,7 @@ public sealed class OrderCheckLinesTests
 
         Assert.Equal(OrderCheckLines.FactsComparedLead + string.Format(OrderCheckLines.FactsNotShownOnlyFormat, 2), view.Checked[1]);
         Assert.Equal(OrderCheckLines.ToReviewFactsNotFullyChecked, view.ToReview);
-        Assert.Equal(string.Format(OrderCheckLines.FactsOpenPointsFormat, 8) + OrderCheckLines.FactsNotShownOne,
+        Assert.Equal(string.Format(ExpectedCheckLines.FactsOpenPointsFormat, 8) + OrderCheckLines.FactsNotShownOne,
             OrderCheckLines.Build(Report(factCheck: Facts(FactCheckState.OpenPoints, open: Enumerable.Repeat(Unbacked, 8).ToArray()) with { NotShown = 1 }), true).Checked[1]);
     }
 

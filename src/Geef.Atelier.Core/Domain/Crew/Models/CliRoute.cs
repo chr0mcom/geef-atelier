@@ -1,9 +1,8 @@
 namespace Geef.Atelier.Core.Domain.Crew.Models;
 
 /// <summary>
-/// Enforces the CLI-route rule (D-066): Claude models run through <see cref="ModelMatrix.ClaudeCli"/>, OpenAI
-/// models through <see cref="ModelMatrix.CodexCli"/>. Also identifies vendor families and compares model ids
-/// across vendor-prefixed and dotted/dashed spellings.
+/// Identifies vendor families (Claude models run through <see cref="ModelMatrix.ClaudeCli"/>, OpenAI models through
+/// <see cref="ModelMatrix.CodexCli"/>, D-066) and compares model ids across vendor-prefixed and dotted/dashed spellings.
 /// </summary>
 public static class CliRoute
 {
@@ -14,7 +13,7 @@ public static class CliRoute
     /// Vendor family of the model <paramref name="model"/> served by <paramref name="provider"/>. An unambiguous model id
     /// (<c>claude…</c>/<c>anthropic/…</c>, <c>gpt-…</c>/<c>openai/…</c>/o-series, <c>gemini…</c>/<c>google/…</c>) decides;
     /// the provider only decides for ids that name no vendor. A contradictory binding such as
-    /// <c>claude-cli/gpt-6.2-sol</c> therefore counts as OpenAI and is rerouted to codex.
+    /// <c>claude-cli/gpt-6.2-sol</c> therefore counts as OpenAI.
     /// </summary>
     public static VendorFamily FamilyOf(string provider, string model)
     {
@@ -39,42 +38,6 @@ public static class CliRoute
     /// <summary>True for OpenAI open-weight models (<c>gpt-oss</c>), which no subscription CLI serves.</summary>
     public static bool IsOpenWeight(string model) =>
         (model ?? string.Empty).Contains("gpt-oss", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>True when a Claude or OpenAI model is bound to a provider other than its subscription CLI.</summary>
-    public static bool IsNonCliRoute(string provider, string model)
-    {
-        var normalized = Normalize(provider, model);
-        return !string.Equals(normalized.Provider, provider?.Trim(), StringComparison.OrdinalIgnoreCase)
-               || !string.Equals(normalized.Model, model?.Trim(), StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// Rewrites a Claude/OpenAI binding onto its subscription CLI. A retired codex id (<see cref="IsRetiredCodexModel"/>)
-    /// moves to the always-latest alias of its line (Sol, Terra) or to <see cref="ModelMatrix.RetiredOpenAiReplacement"/>;
-    /// any other OpenAI id keeps its (lower-cased, unprefixed) name. Open-weight <c>gpt-oss</c> models and everything
-    /// else are returned unchanged.
-    /// </summary>
-    public static ModelCandidate Normalize(string provider, string model)
-    {
-        var p = (provider ?? string.Empty).Trim();
-        var m = (model ?? string.Empty).Trim();
-        if (p.Length == 0 || m.Length == 0)
-            return new ModelCandidate(p, m);
-
-        switch (FamilyOf(p, m))
-        {
-            case VendorFamily.Anthropic when !string.Equals(p, ModelMatrix.ClaudeCli, StringComparison.OrdinalIgnoreCase):
-                return new ModelCandidate(ModelMatrix.ClaudeCli, ClaudeAlias(m));
-            case VendorFamily.OpenAi when !IsOpenWeight(m):
-                var bare = StripVendorPrefix(m).ToLowerInvariant();
-                var onCodex = string.Equals(p, ModelMatrix.CodexCli, StringComparison.OrdinalIgnoreCase);
-                if (onCodex && !IsRetiredCodexModel(bare))
-                    return new ModelCandidate(p, m);
-                return new ModelCandidate(ModelMatrix.CodexCli, IsRetiredCodexModel(bare) ? ReplacementFor(bare) : bare);
-            default:
-                return new ModelCandidate(p, m);
-        }
-    }
 
     /// <summary>Lower-cased id without vendor prefix and with dots replaced by dashes.</summary>
     public static string CanonicalId(string model) =>
@@ -113,29 +76,6 @@ public static class CliRoute
         var last = segments[^1] == "latest" && segments.Length > 2 ? segments[^2] : segments[^1];
         return last.Length > 0 && char.IsLetter(last[0]) ? $"gpt:{last}" : null;
     }
-
-    private static string ReplacementFor(string retiredBareModel) =>
-        retiredBareModel.EndsWith("-sol", StringComparison.Ordinal) ? ModelMatrix.CodexSolAlias
-        : retiredBareModel.EndsWith("-terra", StringComparison.Ordinal) ? ModelMatrix.CodexTerraAlias
-        : ModelMatrix.RetiredOpenAiReplacement;
-
-    private static string ClaudeAlias(string model)
-    {
-        var lower = model.ToLowerInvariant();
-        var family = ClaudeFamilies.FirstOrDefault(f => lower.Contains(f, StringComparison.Ordinal)) ?? "opus";
-        return $"claude-{family}-latest";
-    }
-
-    /// <summary>
-    /// True for a codex id the subscription no longer serves: gpt-4 and gpt-5 generations, the Luna line, <c>-mini</c>
-    /// variants and the o-series. Expects the lower-cased id without vendor prefix.
-    /// </summary>
-    public static bool IsRetiredCodexModel(string bareModel) =>
-        bareModel.StartsWith("gpt-4", StringComparison.Ordinal)
-        || bareModel.StartsWith("gpt-5", StringComparison.Ordinal)
-        || bareModel.Contains("luna", StringComparison.Ordinal)
-        || bareModel.Contains("-mini", StringComparison.Ordinal)
-        || IsOSeries(bareModel);
 
     private static bool IsOSeries(string model)
     {

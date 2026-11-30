@@ -2,7 +2,7 @@
 
 ***Deutsch** · [English](13-ai-assistant-guide.md)*
 
-*Letzte Aktualisierung: 2026-11-28 (Prüfrunden und Abschluss-Lektorat: `review` im Ergebnis, Wartezeiten, D-093; davor 2026-11-27: `extraCareful` entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Werkzeuge entfernt, fünf Stummel für eine Version; davor Websuche für alle eingeschaltet, Zusatz zu D-074; `profile` speichert vier About-me-Angaben, D-083)*
+*Letzte Aktualisierung: 2026-11-30 (D-097: Sätze an den Assistenten bleiben aus dem Auftrag; davor am selben Tag: D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28: Prüfrunden und Abschluss-Lektorat: `review` im Ergebnis, Wartezeiten, D-093; davor 2026-11-27: `extraCareful` entfernt, zweiter Zusatz zu D-087; D-091: Stufe 8d, ältere Werkzeuge entfernt, fünf Stummel für eine Version; davor Websuche für alle eingeschaltet, Zusatz zu D-074; `profile` speichert vier About-me-Angaben, D-083)*
 
 Dieser Leitfaden ist für alle, die Atelier aus einem KI-Assistenten wie Claude Code nutzen wollen. Assistenten verbinden sich über **MCP** (Model Context Protocol), einen verbreiteten Weg, auf dem Assistenten
 fremde Werkzeuge benutzen. Den technischen Vertrag jedes Werkzeugs beschreiben [04-mcp-integration_de.md](04-mcp-integration_de.md)
@@ -14,7 +14,8 @@ Du bittest deinen Assistenten in normalen Worten, zum Beispiel: „Lass Atelier 
 Der Assistent
 
 1. gibt deinen Auftrag **wörtlich** weiter (die Serveranweisungen sagen ihm, ihn nicht umzuschreiben, zusammenzufassen oder zu
-   übersetzen),
+   übersetzen); nur Sätze, die den Assistenten selbst um etwas neben dem Text bitten, etwa „zeig mir danach das Ergebnis“, bleiben
+   draußen (D-097),
 2. lädt deine Dateien hoch, wenn du ihm welche gibst,
 3. stellt dir die Fragen von Atelier (höchstens drei, mit Antwortmöglichkeiten; Überspringen ist in Ordnung),
 4. wartet auf den Text,
@@ -93,14 +94,11 @@ vergleicht diese Tabelle mit dem Werkzeugkatalog des Servers, sie kann also nich
 
 Ohne Upload-Ticket gehen Dateien als Base64 in `attachments`, was nur für kleine Dateien funktioniert.
 
-**Ältere Werkzeuge.** Die Werkzeuge der älteren Arbeitsweise wurden in Stufe 8d entfernt (D-091). Für eine Version bleiben fünf
-Namen als Stummel gelistet, weil Clients Werkzeuglisten zwischenspeichern: `submit_request`, `submit_auto_crew_request`,
-`get_run_status`, `get_run_result` und `get_run_details`. Alle ihre Parameter sind optional, ihre Beschreibung beginnt mit
-„Removed: use … instead.“, und jeder Aufruf scheitert mit einer Fehlermeldung, die den Nachfolger nennt (`submit_order`,
-`get_order_status`, `get_order_result`). Alle anderen alten Werkzeugnamen gibt es nicht mehr. Aufträge aus der Zeit vor dem
-Aufräumen der Datenbank (D-092) gibt es nicht mehr. Den Parameter `extraCareful` hat `submit_order` nicht mehr (zweiter
-Zusatz zu D-087); ein Aufruf mit `extraCareful=true` aus einer gespeicherten
-alten Werkzeugliste wird mit einem klaren Satz abgelehnt, und es entsteht kein Auftrag.
+**Ältere Werkzeuge.** Die Werkzeuge der älteren Arbeitsweise wurden in Stufe 8d entfernt (D-091); die fünf Stummel, die für eine
+Version ihre Namen behielten (`submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result`, `get_run_details`),
+sind ebenfalls weg (D-096). Ein Client mit einer zwischengespeicherten älteren Werkzeugliste bekommt den Fehler eines unbekannten
+Werkzeugs und nimmt die Werkzeuge der Tabelle oben. Aufträge aus der Zeit vor dem Aufräumen der Datenbank (D-092) gibt es nicht
+mehr. `submit_order` hat keinen Parameter `extraCareful` (zweiter Zusatz zu D-087, D-096).
 
 ## Dateien
 

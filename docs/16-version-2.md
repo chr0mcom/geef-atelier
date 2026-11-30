@@ -2,7 +2,7 @@
 
 *[Deutsch](16-version-2_de.md) · **English***
 
-*Last updated: 2026-11-28*
+*Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-28)*
 
 **Version 2.0.0 is a major update.** The configurable crews are gone. Instead of putting together who writes and who reviews,
 you say what you need, answer at most three questions and get a text with a report. Almost every page, most MCP tools and the
@@ -160,9 +160,7 @@ providers over the command line, the model matrix, the list of runs and the gate
 | `list_crew_templates`, `list_reviewer_profiles`, `list_advisor_profiles`, `list_grounding_provider_profiles`, `list_providers`, `get_provider_models`, `list_knowledge_documents`, `list_learnings`, `analyze_template_proposal`, `materialize_template_proposal` | removed |
 | | new: `answer_order`, `revise_order`, `prepare_attachment`, `profile` |
 
-For one version, `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and `get_run_details` still
-exist as placeholders: every call fails with a message that names the successor. A cached `submit_order` call with
-`extraCareful=true` is refused. Details: [guide for AI assistants](13-ai-assistant-guide.md) and
+The version 1 names in the left column are not registered any more (D-096); they stayed as placeholders for one version. Details: [guide for AI assistants](13-ai-assistant-guide.md) and
 [MCP integration](04-mcp-integration.md). Version 2.1 keeps these tools and their names; `get_order_result` additionally returns
 `review` with the review rounds and the final style edit.
 

@@ -67,7 +67,6 @@ internal sealed class ModelCatalog(
     private enum FetchBudget
     {
         Interactive,
-        Refresh,
         WarmUp,
     }
 
@@ -78,18 +77,17 @@ internal sealed class ModelCatalog(
 
     private static string CacheKey(string providerName) => $"model-catalog:{providerName}";
 
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string providerName, CancellationToken ct = default)
+    /// <summary>
+    /// Returns the available models for <paramref name="providerName"/>, serving a cached list when one is present. Uses the short
+    /// interactive budget, so a cold backend degrades to the static list instead of blocking the caller.
+    /// </summary>
+    internal async Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string providerName, CancellationToken ct = default)
     {
         if (cache.TryGetValue(CacheKey(providerName), out IReadOnlyList<ModelInfo>? cached) && cached is not null)
             return cached;
 
         return await FetchAndCacheAsync(providerName, FetchBudget.Interactive, bypassBackendCache: false, ct);
     }
-
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<ModelInfo>> RefreshAsync(string providerName, CancellationToken ct = default) =>
-        await FetchAndCacheAsync(providerName, FetchBudget.Refresh, bypassBackendCache: true, ct);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string providerName, CancellationToken ct = default) =>
@@ -160,7 +158,7 @@ internal sealed class ModelCatalog(
     /// One deadline covers the whole call. A single linked token carries it into queueing for the
     /// provider lock, loading the provider and the lookup itself, so no stage — not even a hanging
     /// database — can outlive the configured budget, and an interactive caller can neither inherit
-    /// the far larger budget a refresh or warm-up holds the lock for nor spend its own twice over.
+    /// the far larger budget a warm-up holds the lock for nor spend its own twice over.
     /// Running out of budget is the absence of a result, not a failed lookup: it serves what is
     /// already known and deliberately leaves the recorded provenance untouched, so a slow neighbour
     /// cannot make the picker claim the provider is unreachable.
@@ -259,7 +257,6 @@ internal sealed class ModelCatalog(
         return budget switch
         {
             FetchBudget.WarmUp  => TimeSpan.FromSeconds(Math.Max(1, opts.WarmUpTimeoutSeconds)),
-            FetchBudget.Refresh => TimeSpan.FromSeconds(Math.Max(1, opts.RefreshTimeoutSeconds)),
             _                   => TimeSpan.FromSeconds(Math.Max(1, opts.InteractiveTimeoutSeconds)),
         };
     }
@@ -427,8 +424,7 @@ internal sealed class ModelCatalog(
     /// <summary>
     /// Appends the curated ids that the backend did not report, rather than letting its answer
     /// replace the list. A curated model that briefly drops out must not silently disappear from the
-    /// picker — the composer filters its preferred models against this catalog — and the recommended
-    /// group must never end up empty.
+    /// picker and the recommended group must never end up empty.
     /// </summary>
     private static IReadOnlyList<string> MergeWithKnownIds(IReadOnlyList<string> liveIds, string providerName)
     {

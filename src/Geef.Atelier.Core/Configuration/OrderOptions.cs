@@ -19,8 +19,8 @@ public sealed class OrderOptions
     /// <summary>Configuration section name.</summary>
     public const string SectionName = "Orders";
 
-    /// <summary>Whether orders from the start page and submit_order are clarified first (stage 2). Replaces the unused IntakeEnabled.</summary>
-    public IntakeMode IntakeMode { get; set; } = IntakeMode.Shadow;
+    /// <summary>Whether orders from the start page and submit_order are clarified first (stage 2).</summary>
+    public IntakeMode IntakeMode { get; set; } = IntakeMode.On;
 
     /// <summary>Longest accepted request, in characters.</summary>
     public int RequestMaxChars { get; set; } = 50_000;

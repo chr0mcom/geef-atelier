@@ -60,8 +60,7 @@ public sealed class OrderResearchServicePostgresTests(PostgresFixture fixture)
     {
         await using var probe = fixture.NewContext();
         var today = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
-        var repository = new OrderRepository(probe);
-        var already = await repository.CountResearchSinceAsync(today) - await repository.CountResearchSinceAsync(today.AddDays(1));
+        var already = await probe.CountResearchSinceAsync(today) - await probe.CountResearchSinceAsync(today.AddDays(1));
         var options = new ResearchOptions { Mode = ResearchMode.On, DailyOrderCap = already + 1 };
 
         var first = await AddAsync(Order(NewUser()) with { ClarifyJson = Clarify(Topic) });
@@ -79,7 +78,7 @@ public sealed class OrderResearchServicePostgresTests(PostgresFixture fixture)
     }
 
     private static string Clarify(string topic) =>
-        IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m", BriefMode.AppendAnswers) with { ResearchTopics = [topic], ResearchAllowed = true });
+        IntakeRecordJson.Serialize(IntakeRecord.Fallback(IntakeRecordStatus.Ok, null, 1, "m") with { ResearchTopics = [topic], ResearchAllowed = true });
 
     private async Task<OrderEntity> AddAsync(OrderEntity order)
     {

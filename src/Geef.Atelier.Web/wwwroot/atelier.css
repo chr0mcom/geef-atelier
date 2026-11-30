@@ -1488,15 +1488,6 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
 .order-result-sheet .md th, .order-result-sheet .md td, .order-result-sheet .md hr { border-color: var(--paper-rule); }
 .order-result-sheet .md code, .order-result-sheet .md pre { background: var(--paper-2); color: var(--paper-ink); border-color: var(--paper-rule); }
 .order-result-sheet .md pre code { background: none; }
-.manuscript .drop {
-  float: left;
-  font-family: var(--font-display);
-  font-size: 64px;
-  line-height: 0.85;
-  font-weight: 400;
-  padding: 6px 10px 0 0;
-  color: var(--hero-deep);
-}
 /* --- Reconnect modal --- */
 #blazor-error-ui { display: none; }
 .reconnect {
@@ -1616,8 +1607,8 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
     border-radius: 12px;
     padding: 1.5rem 1.5rem 0.5rem;
 }
-/* …unless the editor already groups its content into .edit-section cards,
-   in which case the form is transparent and the sections are the cards. */
+/* …unless the editor already groups its content into section cards (.template-meta-section,
+   .pipeline-stage-section), in which case the form is transparent and the sections are the cards. */
 .crew-editor form:has(.template-meta-section) {
     background: transparent;
     border: none;
@@ -1688,7 +1679,7 @@ html.palette-vellum .ink-pool span { mix-blend-mode: multiply; opacity: 0.35; }
 
 /* ── Pipeline-Stage Sections (CrewTemplateEditor) ───────────── */
 
-/* Shared card base for both meta and pipeline sections — same as .edit-section */
+/* Shared card base for both meta and pipeline sections */
 .template-meta-section,
 .pipeline-stage-section {
     border: 1px solid var(--hairline);
@@ -3691,12 +3682,6 @@ li[data-verdict="violated"] .review-verdict { border-color: var(--sv-major); col
   gap: 8px;
 }
 
-.reviewer .name    { flex: 1; font-size: 13px; color: var(--ink-1); }
-.reviewer .pass    { font-size: 11px; color: color-mix(in oklch, var(--hero) 80%, var(--ink-2)); }
-.reviewer .fill    { flex: 1; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
-.reviewer .fill span { display: block; height: 100%; background: var(--hero); border-radius: 3px; }
-
-.empty  { font-size: 13px; color: var(--ink-3); }
 .t-mono { font-family: var(--font-mono); }
 
 /* The checks step by step: folded, because the result and the open points matter first. */

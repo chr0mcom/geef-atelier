@@ -41,9 +41,6 @@ public sealed class ResearchOptions
 
     /// <summary>Orders of one account that may search per UTC day, within <see cref="DailyOrderCap"/>.</summary>
     public int DailyOrderCapPerUser { get; set; } = 20;
-
-    /// <summary>Local directory for raw texts and entries during the acceptance; empty writes nothing.</summary>
-    public string? AuditDirectory { get; set; }
 }
 
 /// <summary>Helpers on <see cref="ResearchOptions"/>.</summary>

@@ -7,7 +7,7 @@ namespace Geef.Atelier.Infrastructure.Pipeline;
 
 internal static class ConvergencePolicyBuilder
 {
-    /// <summary>The severity from which a finding blocks approval of a review round; also the threshold of the D-085 safeguards.</summary>
+    /// <summary>The severity from which a finding blocks approval of a review round.</summary>
     public const FindingSeverity BlockingSeverity = FindingSeverity.Error;
 
     public static DefaultConvergencePolicy Build(ConvergenceOptions defaults, ConvergencePolicyOverride? overridePolicy)

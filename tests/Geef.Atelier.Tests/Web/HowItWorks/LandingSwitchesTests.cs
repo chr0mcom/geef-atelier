@@ -76,7 +76,7 @@ public sealed class LandingSwitchesTests : TestContext
     {
         this.AddTestAuthorization().SetNotAuthorized();
         Services.Configure<ReviewOptions>(o => o.Mode = ReviewMode.Off);
-        Services.Configure<OrderOptions>(o => { o.IntakeMode = IntakeMode.Shadow; o.Revise = ReviseMode.Off; });
+        Services.Configure<OrderOptions>(o => { o.IntakeMode = IntakeMode.Off; o.Revise = ReviseMode.Off; });
         Services.Configure<DirectOptions>(o => o.FactCheckMode = FactCheckMode.Off);
 
         var cut = RenderComponent<Landing>();

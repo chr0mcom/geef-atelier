@@ -32,7 +32,6 @@ internal static class OrderAnswerRules
                 QuestionId = id,
                 OptionId = string.IsNullOrWhiteSpace(raw.OptionId) ? null : raw.OptionId.Trim(),
                 FreeText = string.IsNullOrWhiteSpace(raw.FreeText) ? null : raw.FreeText.Trim(),
-                Remember = RememberChoice.No,
             };
             if (answer.FreeText is { Length: var length } && length > maxFreeTextChars)
                 throw new OrderAnswerException(string.Create(CultureInfo.InvariantCulture,

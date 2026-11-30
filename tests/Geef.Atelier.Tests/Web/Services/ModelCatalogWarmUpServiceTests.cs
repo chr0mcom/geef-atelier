@@ -91,12 +91,6 @@ public sealed class ModelCatalogWarmUpServiceTests
         public List<string> WarmedProviders { get; } = [];
         public string? FailFor { get; init; }
 
-        public Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string providerName, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
-
-        public Task<IReadOnlyList<ModelInfo>> RefreshAsync(string providerName, CancellationToken ct = default)
-            => Task.FromResult<IReadOnlyList<ModelInfo>>([]);
-
         public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string providerName, CancellationToken ct = default)
         {
             if (providerName == FailFor)

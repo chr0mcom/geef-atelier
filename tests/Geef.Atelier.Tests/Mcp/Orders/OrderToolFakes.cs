@@ -271,9 +271,6 @@ internal sealed class FakeSourceIntake : ISourceIntakeService
             Usable: true, Duplicate: duplicate, SourceBudgetClass.FullText, "preview", warnings, null);
     }
 
-    public Task<SourceReceipt> IntakeTextAsync(string title, string text, string ownerUsername, SourceOrigin origin, CancellationToken ct = default) =>
-        throw new NotSupportedException();
-
     public Task<SourceReceipt?> GetReceiptAsync(Guid sourceId, string? requestingUsername, CancellationToken ct = default) =>
         Task.FromResult<SourceReceipt?>(null);
 

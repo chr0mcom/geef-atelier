@@ -33,8 +33,6 @@ def contract_tools(tickets=False):
     ]
     tools[4]["inputSchema"]["properties"]["quick"] = {"type": "array", "items": {"type": "string"}}
     tools[5]["inputSchema"]["properties"]["format"] = {"type": "string", "enum": ["md", "docx", "pdf"]}
-    tools.extend(tool(name, description=f"{mc.RETIRED_PREFIX}{new} instead. Every call returns an error that names it.")
-                 for name, new in mc.RETIRED_TOOLS.items())
     if tickets:
         tools.append(tool("prepare_attachment", ("fileName",)))
     return tools
@@ -237,10 +235,8 @@ def test_tool_list_of_the_contract_passes_with_and_without_upload_tickets():
     assert mc.check_tool_list(contract_tools(tickets=True)) == []
 
 
-def test_the_expected_tools_are_the_ten_order_tools_and_five_stubs():
+def test_the_expected_tools_are_the_ten_order_tools():
     assert len(mc.ORDER_TOOLS + mc.TICKET_TOOLS) == 10
-    assert sorted(mc.RETIRED_TOOLS) == ["get_run_details", "get_run_result", "get_run_status", "submit_auto_crew_request",
-                                        "submit_request"]
 
 
 def test_profile_may_offer_exactly_the_saving_parameters():
@@ -259,11 +255,7 @@ def test_tool_list_differences_are_named():
     by_name["revise_order"]["inputSchema"]["required"] = ["orderId", "change"]
     by_name["profile"]["inputSchema"]["properties"]["displayName"] = {"type": "string"}
     by_name["export_order"]["inputSchema"]["properties"]["format"]["enum"] = ["md", "html"]
-    by_name["get_run_status"]["description"] = "Lists the status."
-    by_name["get_run_result"]["description"] = f"{mc.RETIRED_PREFIX}get_order_status instead."
     problems = mc.check_tool_list(broken)
-    assert any(p.startswith("get_run_status: Beschreibung") for p in problems)
-    assert any(p.startswith("get_run_result: Beschreibung") for p in problems)
     assert any(p.startswith("revise_order: Pflichtparameter") for p in problems)
     assert any(p.startswith("profile: hat unbekannte Parameter displayName") for p in problems)
     assert any(p.startswith("export_order: format") for p in problems)
@@ -338,7 +330,7 @@ def test_gate_m_needs_claude_code_and_a_tool_list():
 
 
 def test_gate_m_fails_on_a_wrong_tool_list():
-    report = mc.evaluate_gate_m([t for t in contract_tools() if t["name"] != "submit_request"], gate_m_calls())
+    report = mc.evaluate_gate_m([t for t in contract_tools() if t["name"] != "submit_order"], gate_m_calls())
     assert report["verdict"] == "failed"
     assert any(f.startswith("Werkzeugliste:") for f in report["failures"])
 
@@ -423,7 +415,7 @@ def test_main_tools_import_evaluate_and_vmcp(tmp_path):
     lines = []
     assert mc.main(["tools", "--out", str(tmp_path / "tools.json")], connector=lambda _: Client(), echo=lines.append) == 0
     stored = json.loads((tmp_path / "tools.json").read_text(encoding="utf-8"))
-    assert len(stored["tools"]) == len(mc.ORDER_TOOLS) + len(mc.RETIRED_TOOLS)
+    assert len(stored["tools"]) == len(mc.ORDER_TOOLS)
 
     session = tmp_path / "sitzung.jsonl"
     session.write_text("\n".join(session_lines()) + "\n", encoding="utf-8")

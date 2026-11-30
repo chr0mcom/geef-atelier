@@ -27,7 +27,6 @@ public sealed class IntakeRecordJsonTests
         Assert.Equal(record.FromMemory, parsed.FromMemory);
         Assert.Equal(record.Trace, parsed.Trace);
         Assert.Equal(RevisionSource, parsed.RevisionSourceId);
-        Assert.Equal(BriefMode.PreparedBrief, parsed.BriefMode);
     }
 
     [Fact]
@@ -39,8 +38,17 @@ public sealed class IntakeRecordJsonTests
         Assert.Contains("\"status\":\"Ok\"", json, StringComparison.Ordinal);
         Assert.Contains("\"allowFreeText\":true", json, StringComparison.Ordinal);
         Assert.Contains("\"topic\":\"Length\"", json, StringComparison.Ordinal);
-        Assert.Contains("\"briefMode\":\"PreparedBrief\"", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"Status\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_record_stored_with_the_removed_fields_brief_mode_and_remember_still_reads()
+    {
+        var parsed = IntakeRecordJson.TryParse("""{"schemaVersion":1,"status":"Ok","durationMs":12,"briefMode":"AppendAnswers","questions":[]}""");
+        var answers = IntakeRecordJson.ParseAnswers("""[{"questionId":"q1","decideForMe":true,"origin":"User","remember":"No"}]""");
+
+        Assert.Equal(IntakeRecordStatus.Ok, parsed!.Status);
+        Assert.Equal("q1", Assert.Single(answers).QuestionId);
     }
 
     [Theory]
@@ -66,7 +74,6 @@ public sealed class IntakeRecordJsonTests
         Assert.Empty(parsed.Output!.Gaps);
         Assert.Empty(parsed.Output.ResearchTopics);
         Assert.Empty(parsed.Questions[0].Options);
-        Assert.Equal(BriefMode.AppendAnswers, parsed.BriefMode);
     }
 
     [Fact]
@@ -77,7 +84,7 @@ public sealed class IntakeRecordJsonTests
             new("length", "short", null, false, AnswerOrigin.User),
             new("q1", null, "Für das Team", false, AnswerOrigin.Client),
             new("q2", null, null, true, AnswerOrigin.User),
-            new("a1", null, "Lieber förmlich", false, AnswerOrigin.User, RememberChoice.No),
+            new("a1", null, "Lieber förmlich", false, AnswerOrigin.User),
         ];
 
         var json = IntakeRecordJson.SerializeAnswers(answers);
@@ -95,7 +102,7 @@ public sealed class IntakeRecordJsonTests
     [Fact]
     public void The_fallback_record_has_no_questions_and_one_assumption()
     {
-        var record = IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 40_000, "claude-sonnet-latest", BriefMode.AppendAnswers);
+        var record = IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 40_000, "claude-sonnet-latest");
 
         Assert.Equal(IntakeRecord.CurrentSchemaVersion, record.SchemaVersion);
         Assert.Equal(IntakeRecordStatus.TimedOut, record.Status);
@@ -109,7 +116,7 @@ public sealed class IntakeRecordJsonTests
         Assert.Null(record.RevisionSourceId);
         var assumption = Assert.Single(record.Assumptions);
         Assert.Equal(("a1", IntakeRecord.NotCheckedAssumption, AssumptionConfidence.Unsure), (assumption.Id, assumption.Text, assumption.Confidence));
-        Assert.Equal(0, IntakeRecord.Fallback(IntakeRecordStatus.Failed, null, -5, null, BriefMode.AppendAnswers).DurationMs);
+        Assert.Equal(0, IntakeRecord.Fallback(IntakeRecordStatus.Failed, null, -5, null).DurationMs);
         Assert.NotNull(IntakeRecordJson.TryParse(IntakeRecordJson.Serialize(record)));
     }
 
@@ -141,6 +148,5 @@ public sealed class IntakeRecordJsonTests
         [new IntakeAssumption("a1", GapTopic.Tone, "Locker und herzlich", AssumptionConfidence.Unsure), new IntakeAssumption("a2", GapTopic.Date, "Datum als Platzhalter", AssumptionConfidence.Sure)],
         [new MemoryAnswer(GapTopic.Sender, "Anna Beispiel", "profile")],
         ["Sommerfest Ideen"],
-        RevisionSource,
-        BriefMode.PreparedBrief);
+        RevisionSource);
 }

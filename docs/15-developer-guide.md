@@ -2,7 +2,7 @@
 
 *[Deutsch](15-developer-guide_de.md) · **English***
 
-*Last updated: 2026-11-29 (D-095: recordings and films are not part of the repository; before that on the same day: D-094: the film project of the start page; before that 2026-11-28: D-093: review rounds with advisors and the final style edit as the shipped way, direct path as the way back; before that 2026-11-27: D-092: one baseline migration and the start guard; second addendum to D-087: one setup, "Extra careful" removed; D-091: stage 8d, one pipeline assembler, ten MCP tools and five stubs, old data and later database cleanup; before that research on for everyone and its guards, addendum to D-074; About me on the result, D-083)*
+*Last updated: 2026-11-30 (D-096: dead code removed, MCP stubs gone, shadow mode and measurement switches removed; before that 2026-11-29: D-095: recordings and films are not part of the repository; before that on the same day: D-094: the film project of the start page; before that 2026-11-28: D-093: review rounds with advisors and the final style edit as the shipped way, direct path as the way back; before that 2026-11-27: D-092: one baseline migration and the start guard; second addendum to D-087: one setup, "Extra careful" removed; D-091: stage 8d, one pipeline assembler, ten MCP tools and five stubs, old data and later database cleanup; before that research on for everyone and its guards, addendum to D-074; About me on the result, D-083)*
 
 This guide is for developers and for people who host Atelier. It gives the map of the current system and points to the detailed
 documents. Setup commands are in the [README](../README.md); the reasons behind every rule are in the
@@ -82,9 +82,6 @@ A run none accepts fails with "This task was set up in a way this version cannot
 
 The server offers `submit_order`, `answer_order`, `get_order_status`, `get_order_result`, `list_orders`, `cancel_order`,
 `revise_order`, `export_order` and `profile`, and `prepare_attachment` while `Uploads:Tickets` is `On` (`McpToolCatalog`).
-`Mcp/Tools/RetiredTools.cs` keeps `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` and
-`get_run_details` for one version: optional parameters, a description starting with "Removed: use … instead.", and every call fails
-with an error that names the successor.
 
 ## Database and migrations
 
@@ -139,7 +136,7 @@ When you add a switch that changes what a person can do, add it to `HowItWorksFe
   `tools/ResearchEval` (research). Changing the prompt or schema of the clarifier, the fact check or the passage picker makes the
   stored measurement invalid; for the clarifier and the fact check, tests with input hashes turn red until it is measured again.
 - **Drift guards for the documentation:** the tool table in [13-ai-assistant-guide.md](13-ai-assistant-guide.md) and its German
-  version is compared with the tools the server offers, without the stubs; every guide must exist in both languages and be listed for `/docs`. Every document
+  version is compared with the tools the server offers; every guide must exist in both languages and be listed for `/docs`. Every document
   served under `/docs` is rendered in a test: Mermaid blocks and HTML comments are left out (GitHub draws the diagrams), links to
   allow-listed documents go to `/docs/…`, links to other files of the repository go to GitHub, and links into the unpublished
   working folders become plain text.

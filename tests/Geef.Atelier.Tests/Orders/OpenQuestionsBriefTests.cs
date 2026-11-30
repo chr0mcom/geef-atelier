@@ -216,7 +216,7 @@ public sealed class OpenQuestionsBriefTests
     [Fact]
     public void An_unchecked_start_of_an_intake_order_gets_the_general_rule_and_nothing_else()
     {
-        foreach (var record in new[] { null, IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 40_000, null, BriefMode.AppendAnswers) })
+        foreach (var record in new[] { null, IntakeRecord.Fallback(IntakeRecordStatus.TimedOut, "timeout", 40_000, null) })
         {
             var brief = Composer().Compose(new OrderBriefInput(TheOrder, record, [], null, NotChecked: true));
 
@@ -285,7 +285,7 @@ public sealed class OpenQuestionsBriefTests
         Assert.False(question.IsLeftOpen(Answers(new OrderAnswer("q1", null, "Nein", false, AnswerOrigin.Client))));
     }
 
-    private static IntakeBriefComposer Composer() => new(Options.Create(new IntakeOptions { BriefMode = BriefMode.AppendAnswers }));
+    private static IntakeBriefComposer Composer() => new(Options.Create(new IntakeOptions()));
 
     private static string Compose(IntakeRecord record, IReadOnlyList<OrderAnswer> answers, bool shown = true) =>
         Composer().Compose(new OrderBriefInput(TheOrder, record, answers, null, AssumptionsShown: shown)).Text;
@@ -307,5 +307,5 @@ public sealed class OpenQuestionsBriefTests
 
     private static IntakeRecord Record(QuestionGateResult gate, ClarifierOutput output) =>
         new(IntakeRecord.CurrentSchemaVersion, IntakeRecordStatus.Ok, "test-model", 1_000, null, output, gate.Trace,
-            gate.Questions, gate.Assumptions, gate.FromMemory, gate.ResearchTopics, null, BriefMode.AppendAnswers, gate.HeldBack);
+            gate.Questions, gate.Assumptions, gate.FromMemory, gate.ResearchTopics, null, gate.HeldBack);
 }

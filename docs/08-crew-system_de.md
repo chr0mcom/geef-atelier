@@ -2,7 +2,7 @@
 
 *[English](08-crew-system.md) · **Deutsch***
 
-Letzte Aktualisierung: 2026-11-28 (D-093: die Zusammenstellung `reviewed` mit Beratern, Prüfrunden und Abschluss-Lektorat; zwei Zusammenstellungen; davor 2026-11-27: zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Aufstellung; D-091: Stufe 8d, neu geschrieben auf den heutigen Stand: die Aufstellung im Code, Crew-Snapshot, Modellmatrix, Prüfer des Direktwegs, alte Läufe; die entfernten Teile stehen am Ende; zuvor 2026-11-26 Hinweis, wo das Crew-System steht, D-076: Dateien über das Upload-Ticket; 2026-11-25, D-075 Teil B: Nachbesserungslauf, D-074: Recherche im Grounding-Schritt; 2026-11-24, D-067: strenges Lesen des Snapshots; ältere Vermerke stehen in der Git-Historie)
+Letzte Aktualisierung: 2026-11-30 (D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28: D-093: die Zusammenstellung `reviewed` mit Beratern, Prüfrunden und Abschluss-Lektorat; zwei Zusammenstellungen; davor 2026-11-27: zweiter Zusatz zu D-087: „Extra careful“ entfernt, eine Aufstellung; D-091: Stufe 8d, neu geschrieben auf den heutigen Stand: die Aufstellung im Code, Crew-Snapshot, Modellmatrix, Prüfer des Direktwegs, alte Läufe; die entfernten Teile stehen am Ende; zuvor 2026-11-26 Hinweis, wo das Crew-System steht, D-076: Dateien über das Upload-Ticket; 2026-11-25, D-075 Teil B: Nachbesserungslauf, D-074: Recherche im Grounding-Schritt; 2026-11-24, D-067: strenges Lesen des Snapshots; ältere Vermerke stehen in der Git-Historie)
 
 ## Überblick
 
@@ -77,8 +77,8 @@ nach diesen Regeln beste Fassung, gefolgt vom Abschluss-Lektorat, wo es lief und
 
 ## EvaluationStrategies
 
-Das Enum `EvaluationStrategy` hat `Parallel` (0), `Sequential` (1), `FailFast` (2), `Priority` (3) und `Staged` (4); die Zahlen
-stehen in Snapshots. `direct` nutzt `Parallel`: Alle Prüfungen laufen, alle Befunde werden gesammelt. `reviewed` nutzt `Staged`
+Das Enum `EvaluationStrategy` hat `Parallel` (0) und `Staged` (4); die Zahlen stehen in Snapshots (die Werte 1 bis 3, die keine
+Aufstellung nutzte, entfielen in D-096). `direct` nutzt `Parallel`: Alle Prüfungen laufen, alle Befunde werden gesammelt. `reviewed` nutzt `Staged`
 (`StagedEvaluationStrategy`): In einer Prüfrunde laufen alle Prüfungen gleichzeitig, dann wird die Runde bewertet; in der Runde
 des Lektorats läuft zuerst der Wächter, dann der Inhaltsvergleich.
 
@@ -192,8 +192,7 @@ dieselbe Anwendung in einem **eigenen Prozess**, damit eine bösartige Datei den
    `Sources:MaxConcurrentIntakes` Uploads gleichzeitig; wer keinen Platz bekommt, wartet bis
    `Sources:ExtractionQueueTimeout`, sonst kommt HTTP 503 mit `Retry-After: 30` und der Quittung „The service is busy
    with other uploads. Please try again in a minute.“ (die Karte bietet „Try again“ an). Beide Plätze werden **vor** dem Lesen des Request-Bodys belegt: `POST /api/sources` liest den
-   Multipart-Body als Strom (kein Formularpuffer) und nimmt das Antiforgery-Token nur aus dem Header. Eingefügter Text
-   braucht keinen der Plätze, weil er schon im Speicher liegt.
+   Multipart-Body als Strom (kein Formularpuffer) und nimmt das Antiforgery-Token nur aus dem Header.
 2. **Streamen und Zeit.** Der Upload wird nach `<StorageRoot>/.incoming/<id>/upload.part` geschrieben (Verzeichnis
    0700, Datei 0600), unterwegs gehasht und bei `Sources:MaxFileBytes` begrenzt. Im Speicher bleiben nur die ersten
    8 KiB für die Typerkennung. Die Anfrage endet nach `Sources:UploadTimeout` (5 Minuten, HTTP 408 „The upload took too

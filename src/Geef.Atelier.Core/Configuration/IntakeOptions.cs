@@ -8,9 +8,6 @@ public sealed class IntakeOptions
     /// <summary>Configuration section name.</summary>
     public const string SectionName = "Intake";
 
-    /// <summary>How the briefing of a clarified order is built.</summary>
-    public BriefMode BriefMode { get; set; } = BriefMode.AppendAnswers;
-
     /// <summary>Hard limit of the clarifier call.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(40);
 
@@ -20,7 +17,7 @@ public sealed class IntakeOptions
     /// <summary>A claim older than this counts as abandoned.</summary>
     public TimeSpan ClaimLease { get; set; } = TimeSpan.FromSeconds(90);
 
-    /// <summary>Most claims per order (and per shadow row).</summary>
+    /// <summary>Most claims per order.</summary>
     public int MaxAttempts { get; set; } = 2;
 
     /// <summary>Most clarifier calls at the same time.</summary>
@@ -66,9 +63,6 @@ public sealed class IntakeOptions
     /// with the same model may answer (<c>x-cli-proxy-failover: same-model</c>).
     /// </summary>
     public bool AllowFailover { get; set; } = true;
-
-    /// <summary>Most shadow clarifications per UTC day.</summary>
-    public int ShadowDailyCap { get; set; } = 50;
 
     /// <summary>Longest free-text answer or assumption correction.</summary>
     public int MaxFreeTextChars { get; set; } = 500;

@@ -262,15 +262,6 @@ public sealed class SourceArithmeticCheckTests
     }
 
     [Fact]
-    public void Check_expressions_in_a_text()
-    {
-        Assert.Empty(SourceArithmeticCheck.CheckExpressions("Drei Pakete: 3 × 24 € = 72 €."));
-        var issue = Assert.Single(SourceArithmeticCheck.CheckExpressions("Die Posten 22 + 31 + 19 = 62 ergeben die Summe."));
-        Assert.Equal("72", issue.Computed);
-        Assert.Empty(SourceArithmeticCheck.CheckExpressions("Kein einziger Rechenweg, nur 22 Kinder und 31 Eltern, zusammen 62."));
-    }
-
-    [Fact]
     public void Draft_check_blocks_a_wrong_written_calculation()
     {
         var result = Assert.Single(DraftCheckEvaluator.Evaluate("Die Kosten: 22 + 31 + 19 = 62 Euro.", OrderConstraints.None),
@@ -377,7 +368,6 @@ public sealed class SourceArithmeticCheckTests
     [InlineData("Bus 300 €, Eintritt 150 € + 20 € = 470 €")]
     public void A_written_calculation_with_more_figures_before_it_is_not_judged_and_never_blocks(string text)
     {
-        Assert.Empty(SourceArithmeticCheck.CheckExpressions(text));
         Assert.DoesNotContain(DraftCheckEvaluator.Evaluate(text, OrderConstraints.None), c => c.Code == DraftCheckCodes.Arithmetic);
     }
 
@@ -390,10 +380,9 @@ public sealed class SourceArithmeticCheckTests
     {
         var text = "2 × 10 € = 20 €\n" + line;
 
-        var issue = Assert.Single(SourceArithmeticCheck.CheckExpressions(text));
         var check = Assert.Single(DraftCheckEvaluator.Evaluate(text, OrderConstraints.None), c => c.Code == DraftCheckCodes.Arithmetic);
 
-        Assert.Equal(computed, issue.Computed);
+        Assert.Contains("= " + computed, check.Message, StringComparison.Ordinal);
         Assert.Equal((DraftCheckCodes.Arithmetic, false, true), (check.Code, check.Passed, check.Blocking));
     }
 

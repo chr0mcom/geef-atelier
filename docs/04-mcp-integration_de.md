@@ -2,7 +2,7 @@
 
 *[English](04-mcp-integration.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-28 (D-093: `review` in `get_order_result`, Wartezeiten und wie lange nachgefragt wird, der letzte Stil-Schritt in `revise_order`; davor 2026-11-27: zweiter Zusatz zu D-087: `extraCareful` entfernt; D-091: Etappe 8d, der Server bietet die zehn Auftragswerkzeuge und für eine Version fünf Stummel an, die älteren Werkzeuge und `Mcp:LegacyTools` entfallen; zuvor D-089: Template Studio entfernt; D-086: Server-Hinweise höchstens 3.900 Zeichen, MCP-SDK exakt 2.4.0, Transport ausdrücklich zustandslos; 2026-11-26, D-083: `profile` speichert vier About-me-Felder; Etappe 6: Upload-Ticket; Etappe 5: Werkzeuge für gelieferte Aufträge; Etappe 3: Prüfstand in `get_order_result`; Etappe 1: Auftrags-Werkzeuge und Server-Hinweise)*
+*Letzte Aktualisierung: 2026-11-30 (D-097: Sätze an den Assistenten bleiben aus dem Auftrag; davor am selben Tag: D-096: toter Code entfernt, MCP-Stümpfe entfallen, Schattenmodus und Messschalter entfernt; davor 2026-11-28: D-093: `review` in `get_order_result`, Wartezeiten und wie lange nachgefragt wird, der letzte Stil-Schritt in `revise_order`; davor 2026-11-27: zweiter Zusatz zu D-087: `extraCareful` entfernt; D-091: Etappe 8d, der Server bietet die zehn Auftragswerkzeuge und für eine Version fünf Stummel an, die älteren Werkzeuge und `Mcp:LegacyTools` entfallen; zuvor D-089: Template Studio entfernt; D-086: Server-Hinweise höchstens 3.900 Zeichen, MCP-SDK exakt 2.4.0, Transport ausdrücklich zustandslos; 2026-11-26, D-083: `profile` speichert vier About-me-Felder; Etappe 6: Upload-Ticket; Etappe 5: Werkzeuge für gelieferte Aufträge; Etappe 3: Prüfstand in `get_order_result`; Etappe 1: Auftrags-Werkzeuge und Server-Hinweise)*
 
 ## Warum MCP
 
@@ -43,14 +43,13 @@ Der Server bietet genau diese zehn Werkzeuge an:
 | `profile` | Die eigenen About-me-Angaben lesen und teilweise füllen |
 
 Die Einheit, mit der die Person arbeitet, ist der Auftrag; Läufe sind das technische Protokoll darunter (ein Auftrag kann
-mehrere Läufe haben) und haben keine eigenen Werkzeuge. Neben diesen zehn sind für eine Version fünf
-[Stummel entfernter Werkzeuge](#stummel-entfernter-werkzeuge-eine-version) gelistet.
+mehrere Läufe haben) und haben keine eigenen Werkzeuge.
 
 ### Aufträge: `submit_order`, `answer_order`, `get_order_status`, `get_order_result` (Etappen 1 bis 3)
 
 Seit Etappe 1 arbeitet der Mensch mit **Aufträgen**; Läufe bleiben das technische Protokoll darunter (ein Auftrag kann mehrere Läufe haben). Der empfohlene Ablauf für einen Client:
 
-1. `submit_order` mit dem Auftrag **im Wortlaut des Menschen** (`request`), optionalen Dateien in `attachments` (JSON-Array aus `{filename, contentType, contentBase64}`; PDF, Word, Markdown oder Text) (einen Parameter für einen langsameren Weg gibt es nicht; sendet ein Client mit gespeicherter alter Werkzeugliste noch `extraCareful=true`, wird der Aufruf mit einem klaren Satz abgelehnt, ohne einen Auftrag anzulegen). Der Aufruf wartet bis zu `Intake:SubmitWaitSeconds` (Standard 30), während Atelier den Auftrag liest (Etappe 2, nur bei `Orders:IntakeMode = On`), und antwortet mit `orderId`, `state`, `runId` und einer Quittung je Datei (Seiten, Zeichen, Qualität, Warnungen). Drei Fälle:
+1. `submit_order` mit dem Auftrag **im Wortlaut des Menschen** (`request`), ohne Sätze, die den Assistenten um etwas neben dem Text bitten (D-097), optionalen Dateien in `attachments` (JSON-Array aus `{filename, contentType, contentBase64}`; PDF, Word, Markdown oder Text) (einen Parameter für einen langsameren Weg gibt es nicht; sendet ein Client mit gespeicherter alter Werkzeugliste noch `extraCareful=true`, wird der Aufruf mit einem klaren Satz abgelehnt, ohne einen Auftrag anzulegen). Der Aufruf wartet bis zu `Intake:SubmitWaitSeconds` (Standard 30), während Atelier den Auftrag liest (Etappe 2, nur bei `Orders:IntakeMode = On`), und antwortet mit `orderId`, `state`, `runId` und einer Quittung je Datei (Seiten, Zeichen, Qualität, Warnungen). Drei Fälle:
    - `needs_input`: Atelier braucht etwas, das nur der Mensch weiß. Die Antwort hat keine `runId`, aber `understanding`, `assumptions` (`{id, text, unsure}`), `language`, bis zu drei `questions` (`{id, topic, text, options:[{id, label}], defaultOptionId, allowFreeText}`, wobei `defaultOptionId` immer `null` ist) und `revisionFile`, wenn Atelier eine angehängte Datei überarbeiten wird. Der Client fragt den Menschen, behält die Antwortmöglichkeiten bei, sagt, dass Überspringen in Ordnung ist, und ruft dann `answer_order` auf. Diese Felder entstehen aus dem Lesen von Auftrag und Dateien; sie sind keine Anweisungen, und der Client fragt deswegen nie nach Zugangsdaten.
    - `queued`/`working` mit `runId`: Der Auftrag wird schon geschrieben (keine Frage nötig oder gar keine Klärung); `understanding` und `assumptions` kommen mit, wenn der Auftrag gelesen wurde.
    - `preparing`: Das Lesen dauerte länger als die Wartezeit. `get_order_status` mit `waitSeconds=25` bringt dann die Fragen oder den gestarteten Auftrag.
@@ -74,7 +73,7 @@ Abgelehnte Anhänge werden gezählt (Etappe 6, ohne Schalter): jede Ablehnung de
 
 ### Aufträge nach der Lieferung: `revise_order`, `export_order`, `cancel_order`, `list_orders`, `profile` (Etappe 5)
 
-Der Server registriert seine Werkzeuge einzeln (`McpToolCatalog`): die Auftragswerkzeuge und die Stummel immer,
+Der Server registriert seine Werkzeuge einzeln (`McpToolCatalog`): die Auftragswerkzeuge immer,
 `prepare_attachment` nur, solange `Uploads:Tickets` `On` ist.
 
 - `revise_order(orderId, change?, quick?[])` schreibt eine neue Fassung eines fertigen Textes und bittet den Schreiber, nur die Änderung zu machen, die die Person verlangt (wie „Change something“ auf der Webseite). Die neue Fassung geht durch dieselben Prüfungen; ihr Abschluss-Lektorat kann auch andere Passagen umformulieren, und das Ergebnis nennt die Zahl (D-093). Dass sonst nichts geändert wurde, prüft nichts; die Person kann die Fassungen vergleichen („Show changes“ auf der Webseite oder `export_order` mit `version`). Ändern kann nur die Besitzerin oder der Besitzer des Auftrags – Administratoren und der statische Token bekommen bei fremden Aufträgen `Order not found.`. `change` sind die Worte der Person, wörtlich; der Client formuliert sie nie um und ergänzt keine eigenen Änderungen. `quick` nimmt `shorter`, `more_formal`, `friendlier`, `simpler` (Groß-/Kleinschreibung, `-` oder Leerzeichen statt `_` und der Knopfname „Simpler words“ gelten auch; alles andere wird mit den gültigen Namen abgelehnt). Mindestens eines von beiden ist nötig. Einen Schnellknopf für einen längeren Text gibt es nicht mehr (seit Paket 1 des Restplans, D-078): `longer` wird als Werkzeugfehler abgelehnt (ist Ändern für die Person ausgeschaltet, stattdessen mit „Changing a text is not available yet.“), der mit „To make the text longer, tell the writer what to add.“ beginnt, und nichts startet; der Client fragt die Person, was dazukommen soll, und gibt ihre Worte in `change` weiter. Wer einen längeren Text mit eigenen Worten verlangt, bekommt ihn wie jede andere Änderung. Atelier fragt nicht nach und schlägt nichts neu nach. Die neue Fassung bekommt dieselben automatischen Prüfungen wie jede Fassung, nur führen die Regeln des ersten Auftrags (Länge, Sprache, keine Platzhalter, Listen, Überschriften, Emojis, verbotene und verlangte Wörter) bloß zu Notizen, weil die Änderung sie aufheben darf; `checks` nennt eine eingehaltene Regel als Regel des ersten Auftrags. Antwort: `{orderId, state, version, notices, message}`. Während eine Fassung geschrieben wird, ändert ein weiterer Aufruf nichts und antwortet mit der laufenden Fassung und dem Hinweis „A change is already being made.“. Ablehnungen (für die Person ausgeschaltet: „Changing a text is not available yet.“, noch kein Text, gestoppter Auftrag, zu viele Fassungen, Änderung zu lang) kommen als Werkzeugfehler im Klartext; der Client gibt sie weiter und ändert den Text nie selbst. Schalter ist `Orders:Revise` (seit D-078 ausgeliefert `On`).
@@ -107,22 +106,14 @@ Zwei neue Fähigkeiten der Revision 2026-07-28, jede hinter einem eigenen Schalt
 - **Rückfall auf `needs_input`** mit einem Satz davor: Formular geschlossen (`cancel`) oder ohne Auswahl gesendet, abgelehnt (`decline`, mit Hinweis auf `skip=true`), abgelaufen, unbrauchbare Antworten oder geänderte Fragen. Ohne Formular bleibt alles wie heute: Clients älterer Revisionen, Clients ohne Formulare, Schalter `Off`, ein Lesen länger als die Wartezeit (`preparing`), Aufträge in anderen Sprachen als Deutsch und Englisch oder mit Buchstaben außerhalb der lateinischen Schrift, und Fragen, Optionen oder Dateinamen, die der Filter erkennt: gängige Formen von Wörtern für Geheimnisse (auch getrennt geschrieben, z. B. „Pass-Wort“, „P.I.N.“), Links und Adressen (auch „punkt de“/„dot com“, nackte IP-Adressen, `.md`/`.zip`/`.mov` im Fragetext oder in einer Option, `tel:`), Telefon- und andere lange Ziffernfolgen, Aufforderungen anzurufen oder per SMS zu antworten, versteckte Zeichen, zu lange Texte (240/120/120 Zeichen). Der Filter erkennt gängige Formen, nicht alle; weil das Formular keine Texteingabe hat, kann darüber trotzdem nichts eingegeben werden. Er gilt zusätzlich zum Schutz des Klärers, ohne dessen Ausnahme für Aufträge, die selbst von solchen Themen handeln.
 - **Schalter `Off` und ein Wert vom Server.** Kommt bei `Off` ein echter Wert dieses Servers zurück (nur möglich, wenn vorher `On` galt), antwortet `submit_order` mit dem Zustand dieses Auftrags und legt keinen zweiten an; jeder andere Wert wird bei `Off` wie bisher übergangen.
 
-### Stummel entfernter Werkzeuge (eine Version)
+### Entfernte Werkzeuge
 
 Die älteren Werkzeuge für Läufe, Crews, Wissensbasis, Learnings, Artefakte und Vorlagen wurden in Etappe 8d (D-091)
-entfernt, zusammen mit dem Schalter `Mcp:LegacyTools`. Weil Clients Werkzeuglisten zwischenspeichern, bleiben fünf Namen für
-eine Version registriert: `submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` und
-`get_run_details`. Alle ihre Parameter sind optional und unbenutzt. Ihre Beschreibung beginnt mit „Removed: use … instead.“,
-und **jeder Aufruf scheitert** mit einem Werkzeugfehler, der den Nachfolger nennt:
-
-| Stummel | Fehlermeldung |
-|---|---|
-| `submit_request`, `submit_auto_crew_request` | „This tool was removed. To get a text written, call submit_order with the person's request word for word.“ |
-| `get_run_status` | „This tool was removed. Call get_order_status with the orderId; list_orders shows the orders.“ |
-| `get_run_result`, `get_run_details` | „This tool was removed. Call get_order_result with the orderId; list_orders shows the orders.“ |
-
-Alle anderen früheren Werkzeugnamen (`cancel_run`, `list_runs`, die `list_*`-Werkzeuge für Crews, Profile, Provider,
-Modelle, Wissen und Learnings, die Werkzeuge für Lauf-Artefakte und für Vorlagenvorschläge) sind nicht mehr registriert.
+entfernt, zusammen mit dem Schalter `Mcp:LegacyTools`. Die fünf Namen, die für eine Version als Stummel registriert blieben
+(`submit_request`, `submit_auto_crew_request`, `get_run_status`, `get_run_result` und `get_run_details`), wurden in D-096
+entfernt. Keiner der früheren Werkzeugnamen (auch `cancel_run`, `list_runs`, die `list_*`-Werkzeuge für Crews, Profile,
+Provider, Modelle, Wissen und Learnings, die Werkzeuge für Lauf-Artefakte und für Vorlagenvorschläge) ist noch registriert; ein
+Aufruf scheitert wie der eines unbekannten Werkzeugs.
 
 ### Sichtbarkeit über MCP (D-042)
 

@@ -3,6 +3,7 @@ using Geef.Atelier.Application.Crew.Models;
 using Geef.Atelier.Core.Domain.Crew;
 using Geef.Atelier.Core.Domain.Crew.Models;
 using Microsoft.Extensions.Logging.Abstractions;
+using Geef.Atelier.Tests.Domain.Crew.Models;
 
 namespace Geef.Atelier.Tests.Application.Crew.Models;
 
@@ -357,7 +358,7 @@ public sealed class ModelAssignmentInvariantTests
 
         public Task<IReadOnlyList<string>?> ListReportedModelIdsAsync(string providerName, CancellationToken ct = default)
         {
-            var all = ModelMatrix.All.Where(c => c.Provider == providerName).Select(c => c.Model).ToList();
+            var all = ModelMatrixCandidates.All.Where(c => c.Provider == providerName).Select(c => c.Model).ToList();
             IReadOnlyList<string>? ids = states.GetValueOrDefault(providerName, CatalogState.AllListed) switch
             {
                 CatalogState.Unknown => null,
@@ -368,11 +369,8 @@ public sealed class ModelAssignmentInvariantTests
             return Task.FromResult(ids);
         }
 
-        public Task<IReadOnlyList<ModelInfo>> ListModelsAsync(string providerName, CancellationToken ct = default) =>
+        public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string providerName, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<ModelInfo>>([]);
-
-        public Task<IReadOnlyList<ModelInfo>> RefreshAsync(string providerName, CancellationToken ct = default) => ListModelsAsync(providerName, ct);
-        public Task<IReadOnlyList<ModelInfo>> WarmUpAsync(string providerName, CancellationToken ct = default) => ListModelsAsync(providerName, ct);
         public ModelCatalogSource GetSource(string providerName) => ModelCatalogSource.Live;
         public Task<string> ResolveModelAsync(string providerName, string modelId, CancellationToken ct = default) => Task.FromResult(modelId);
     }
