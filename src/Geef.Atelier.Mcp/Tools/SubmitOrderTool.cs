@@ -19,7 +19,7 @@ namespace Geef.Atelier.Mcp.Tools;
 public static class SubmitOrderTool
 {
     public const string ToolDescription =
-        "Starts a writing order. Pass the person's request in their own words; do not rewrite or expand it. " +
+        "Starts a writing order. Pass the person's request in their own words, leaving out only sentences asking you for something besides the text; do not rewrite or expand it. " +
         "Optionally attach files (JSON array of {filename, contentType, contentBase64}; PDF, Word, Markdown or text). " +
         "Waits a short while for Atelier to read the request. " +
         "If Atelier needs to know something only the person can tell, the answer has state needs_input and up to three short questions with answer options: " +
@@ -29,7 +29,7 @@ public static class SubmitOrderTool
 
     /// <summary>The description while <c>Uploads:Tickets</c> is <c>On</c>: files go through <c>prepare_attachment</c> and <c>uploadIds</c>, Base64 only for very small text files.</summary>
     public const string TicketToolDescription =
-        "Starts a writing order. Pass the person's request in their own words; do not rewrite or expand it. " +
+        "Starts a writing order. Pass the person's request in their own words, leaving out only sentences asking you for something besides the text; do not rewrite or expand it. " +
         "Files: upload each file first with prepare_attachment and pass the upload IDs in uploadIds; files cannot be added to an order later. " +
         "Only very small text files (a few kilobytes) may go into attachments instead (JSON array of {filename, contentType, contentBase64}). " +
         "Waits a short while for Atelier to read the request. " +
@@ -95,7 +95,7 @@ public static class SubmitOrderTool
         IOptions<IntakeOptions> intakeOptions,
         IOptions<SourceOptions> sourceOptions,
         IOptions<OAuthOptions> oauth,
-        [Description("The person's request, word for word as they wrote or said it. Do not summarise, translate, expand or rewrite it, and do not paste file content here.")] string request,
+        [Description("The person's request, word for word as they wrote or said it. " + McpServerInstructions.LeaveOutAssistantSentences + " Do not summarise, translate, expand or rewrite it, and do not paste file content here.")] string request,
         [Description("Optional files as a JSON array: [{\"filename\":\"offer.pdf\",\"contentType\":\"application/pdf\",\"contentBase64\":\"...\"}]. contentBase64 must be the complete original file. Supported content types: application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, text/markdown, text/plain. Placeholders, summaries or shortened content are rejected.")] string? attachments = null,
         [Description(UploadIdsDescription)] string[]? uploadIds = null,
         CancellationToken cancellationToken = default,

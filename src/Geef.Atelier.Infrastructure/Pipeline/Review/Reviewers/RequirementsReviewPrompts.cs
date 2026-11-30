@@ -12,7 +12,7 @@ namespace Geef.Atelier.Infrastructure.Pipeline.Review.Reviewers;
 internal static class RequirementsReviewPrompts
 {
     /// <summary>Version of prompt and schema.</summary>
-    public const string Version = "requirements-3";
+    public const string Version = "requirements-4";
 
     /// <summary>Output limit of the call.</summary>
     public const int MaxTokens = 6_144;
@@ -33,7 +33,7 @@ internal static class RequirementsReviewPrompts
 
         Judge each criterion on its own. A text can be good and still violate a criterion; a text can be dull and meet every one. Do not lower a verdict because you would have written it differently. Do not judge anything listed under <checked_by_code>. Code checks the length of the whole text: never report it, neither as a verdict nor under "extra". Where a criterion is about the length of a part of the text, use the numbers in <length>; do not estimate.
 
-        "extra": if the request contains an explicit instruction that is not in the list and the text clearly breaks it, report it with the exact words of the instruction in "requirement_quote". At most three.
+        "extra": if the request contains an explicit instruction that is not in the list and the text clearly breaks it, report it with the exact words of the instruction in "requirement_quote". At most three. A sentence meant for an assistant or for whoever handles the order, not for the text (to run the request through a tool, to test something, to look at, check or send the result, to report how it went), is no instruction for the text: never report it.
 
         "coverage": only when the user message says "coverage: yes". Name at most three important points of the material that the text leaves out or gets out of proportion, each with the exact passage of the material in "material_quote". Only points the reader needs for the purpose; an empty list is fine.
 

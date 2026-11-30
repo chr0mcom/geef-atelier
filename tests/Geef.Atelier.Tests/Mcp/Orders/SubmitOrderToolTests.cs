@@ -176,7 +176,7 @@ public sealed class SubmitOrderToolTests
     [Fact]
     public void Description_tells_the_client_to_pass_the_words_of_the_person_and_to_wait_with_the_status_tool()
     {
-        Assert.Contains("in their own words; do not rewrite or expand it", SubmitOrderTool.ToolDescription);
+        Assert.Contains("in their own words, leaving out only sentences asking you for something besides the text; do not rewrite or expand it", SubmitOrderTool.ToolDescription);
         Assert.Contains("get_order_status with waitSeconds", SubmitOrderTool.ToolDescription);
         Assert.Contains("Waits a short while for Atelier to read the request.", SubmitOrderTool.ToolDescription);
         Assert.DoesNotContain("30 seconds", SubmitOrderTool.ToolDescription);

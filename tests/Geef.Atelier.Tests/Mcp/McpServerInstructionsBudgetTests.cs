@@ -34,6 +34,8 @@ public sealed class McpServerInstructionsBudgetTests
         var served = tools.ToDictionary(t => "tool:" + t.Key, t => t.Value.ProtocolTool.Description ?? string.Empty, StringComparer.Ordinal);
         served[TicketAttachments] = tools["submit_order"].ProtocolTool.InputSchema.GetProperty("properties")
             .GetProperty(Geef.Atelier.Mcp.Tools.SubmitOrderTool.AttachmentsParameter).GetProperty("description").GetString()!;
+        served["tool:submit_order/request"] = tools["submit_order"].ProtocolTool.InputSchema.GetProperty("properties")
+            .GetProperty("request").GetProperty("description").GetString()!;
         served[AboutMeNote] = OrderDtoMappings.AboutMeMissingNote;
         return served;
     });
@@ -121,8 +123,9 @@ public sealed class McpServerInstructionsBudgetTests
     public static TheoryData<string, string, string> Rules() => new()
     {
         { "intro", "Atelier writes finished texts for people", Everywhere },
-        { "1", "Pass the person's request word for word, as they wrote or said it.", Everywhere },
-        { "1", "Do not write your own version of the order, and do not summarise, translate, shorten or expand it.", Everywhere },
+        { "1", "Pass the person's request word for word, leaving out only sentences asking you for something besides the text.", Everywhere },
+        { "1", McpServerInstructions.LeaveOutAssistantSentences, "tool:submit_order/request" },
+        { "1", "Do not rewrite, summarise, translate, shorten or expand it.", Everywhere },
         { "1 (tickets)", "first upload each one with prepare_attachment as step 2 says and then pass their uploadIds to submit_order", WithTickets },
         { "1 (tickets)", "files cannot be added to an order later", WithTickets },
         { "1 (no tickets)", "1. Start with submit_order.", WithoutTickets },

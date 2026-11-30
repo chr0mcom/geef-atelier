@@ -40,15 +40,17 @@ namespace Geef.Atelier.Tests.Mcp;
 /// All four were taken again once more after the review of D-093: <c>get_order_result</c> says that <c>versionsWritten</c> and
 /// <c>deliveredVersion</c> count drafts and asks to say any state of the final edit but <c>applied</c>, <c>revise_order</c> promises the
 /// reworded passages only where a final edit runs, and the times say "usually".
+/// All four were taken again once more for D-097: step 1 of the instructions, the description of <c>submit_order</c> and of its
+/// <c>request</c> parameter say to leave out sentences asking the assistant for something besides the text; nothing else changed.
 /// </summary>
 public sealed class McpTicketsOffBaselineTests
 {
-    private const string ToolsHash = "66f645cf0b2a0752973460827116b4c95557221ffa7964407be6c582de4a280a";
+    private const string ToolsHash = "1063af0249154ebef512c4260f15540fc5a75a9c29e462d8abc537767724931f";
     private const string InstructionsHash = InstructionsWithoutLegacyHash;
-    private const string ToolsBeforeAboutMeHash = "29ca778ada0835dd7a1e7761212d84de78cc66907358518dccaca0a6b7962686";
+    private const string ToolsBeforeAboutMeHash = "fac3b3cb83078afea6547cef84ca567a717639f985183e02747597470dd56b0c";
     private const string InstructionsBeforeAboutMeHash = InstructionsWithoutLegacyBeforeAboutMeHash;
-    private const string InstructionsWithoutLegacyHash = "4c75829e0edc8284b5a1c39be5234cc9e28daf6234b493b09a73897003cdfc51";
-    private const string InstructionsWithoutLegacyBeforeAboutMeHash = "84c364b20a7a018e232e23ff0aaaefe3093010caf65177a73fa785405164cc5a";
+    private const string InstructionsWithoutLegacyHash = "fd730098b540146b80adce0b9063977586b1952af7cb43f1ecb1846e46c2affc";
+    private const string InstructionsWithoutLegacyBeforeAboutMeHash = "bc2515fa65c519d45364a3501d4b3781bb2338ea725a7250fcde3fdedbe67bf5";
 
     [Fact]
     public void Without_tickets_the_tool_list_is_unchanged()

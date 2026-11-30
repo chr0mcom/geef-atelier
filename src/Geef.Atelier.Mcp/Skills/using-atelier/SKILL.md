@@ -20,8 +20,10 @@ say otherwise, follow them.
 
 ## 1. Send the order
 
-Start with submit_order. Pass the person's request word for word, as they wrote or said it. Do not write your own version of
-the order, and do not summarise, translate, shorten or expand it. Never paste file content into the request.
+Start with submit_order. Pass the person's request word for word, leaving out only sentences asking you for something besides the text. Do not rewrite, summarise, translate, shorten or expand it.
+Only leave out sentences that ask you for something besides the text, such as testing Atelier, looking at or sending the
+result, or telling how it went. Keep every sentence that says anything about the text, also when it is addressed to you.
+Never paste file content into the request.
 
 ## 2. Files
 
