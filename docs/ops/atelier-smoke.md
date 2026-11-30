@@ -1,6 +1,6 @@
 # Mini-Lauf nach jedem Deploy (Smoke)
 
-Stand: 2026-11-28 · Skript: `scripts/atelier-smoke.sh` · Tests: `cli-proxy/tests/test_atelier_smoke_script.py`
+Stand: 2026-11-30 · Skript: `scripts/atelier-smoke.sh` · Tests: `cli-proxy/tests/test_atelier_smoke_script.py`
 
 Diese Anleitung beschreibt die Bedienung, nicht einen bestimmten Server. Werte in spitzen Klammern
 (`<smoke-user>`, `<client-name>`, `<repo>`) wählt der Betreiber selbst; Standardwerte stehen im
@@ -13,14 +13,15 @@ Skript und lassen sich per Umgebung überschreiben (Benutzername, Passwort und C
 3. Auftrag über den MCP-Endpunkt `/mcp`, Werkzeug `submit_order` (Standardweg, wie ihn jeder KI-Assistent nutzt): eine kurze Rundmail an einen erfundenen Gartenverein. Der Auftragstext ist selbst wortreich, verlangt aber keinen wortreichen Ton: Ein solcher Wunsch würde zu einem Kriterium, gegen das das Abschluss-Lektorat beim Streichen verstieße. Antwortet Atelier mit Rückfragen (`state` `needs_input`), überspringt das Skript sie einmal mit `answer_order(skip=true)`; Atelier schreibt dann mit seinen Annahmen.
 4. Warten über `get_order_status` mit `waitSeconds` (Standard 25, höchstens 50), bis **`done` und `outcome` gesetzt** sind (Standard höchstens 3.900 Sekunden: mehr als die längste Laufzeit eines Auftrags von 55 Minuten, mit Platz für Klärung und Warteschlange davor). Erst mit `outcome` ist der Text endgültig.
 5. Erst danach Prüfung über `get_order_result`. Bestanden ist der Lauf nur, wenn **alles** gilt: `outcome` `Converged` oder `DeliveredWithOpenPoints`, Text vorhanden, das Ergebnis enthält die Prüfrunden (`review`), das Abschluss-Lektorat wurde angewendet (`review.styleEdit` = `applied`) und der gelieferte Text hat weniger Wörter als der geprüfte vor dem Lektorat (`wordsAfterStyleEdit` < `wordsBeforeStyleEdit`).
-6. Genau eine Ergebniszeile auf stdout mit Zahl der Fassungen, Modellaufrufen und Dauer, dazu der Exit-Code.
+6. Danach die Ergebnisseite `/orders/<id>` mit der Anmeldung aus Schritt 2 abrufen, wie ein Mensch sie öffnet. Bestanden nur bei HTTP 200 mit dem Text auf der Seite. Die Seite wird auf dem Server vorgerendert; ein Fehler beim Aufbau der Seite zeigt sich deshalb schon hier (HTTP 500). Ohne diesen Schritt blieb eine kaputte Ergebnisseite einmal tagelang unbemerkt, weil die Rauchprobe nur die Schnittstelle für KI-Assistenten nutzte.
+7. Genau eine Ergebniszeile auf stdout mit Zahl der Fassungen, Modellaufrufen und Dauer, dazu der Exit-Code.
 
 **Voraussetzungen:** Für das Smoke-Konto gilt `Review:Mode = On` (ein Eintrag in `Review:ModeOverrides` für seinen Benutzernamen hat Vorrang), dazu `StylePass:Mode = On` (gilt für alle Konten) und ein OpenRouter-Schlüssel mit Guthaben. Nach einem Rückweg mit einem dieser Schalter auf `Off` scheitert die Rauchprobe in Schritt 5 mit Ansage („review fehlt“ bzw. „Lektorat not_applied“); Anmeldung, Auftrag und Text sind dann trotzdem geprüft, wenn die Zeile nur diesen Grund nennt.
 
 | Exit-Code | Bedeutung |
 |---|---|
 | 0 | bestanden (`Converged`, oder `DeliveredWithOpenPoints` mit dem Hinweis „offene Punkte“ in der Ergebniszeile; in beiden Fällen mit angewendetem, kürzendem Lektorat) |
-| 1 | Auftrag gescheitert (`outcome` `Failed` oder `Aborted`, kein Text, keine Prüfrunden, Lektorat nicht angewendet oder Text danach nicht kürzer) oder Zeitlimit überschritten; beim Zeitlimit sagt die Zeile, ob der Auftrag noch arbeitete oder schon fertig war, aber noch kein `outcome` hatte |
+| 1 | Auftrag gescheitert (`outcome` `Failed` oder `Aborted`, kein Text, keine Prüfrunden, Lektorat nicht angewendet, Text danach nicht kürzer oder Ergebnisseite kaputt) oder Zeitlimit überschritten; beim Zeitlimit sagt die Zeile, ob der Auftrag noch arbeitete oder schon fertig war, aber noch kein `outcome` hatte |
 | 2 | Smoke-Konto nicht eingerichtet, unvollständig oder unzulässig konfiguriert, zum Beispiel `http://` zu einem nicht lokalen Host (nur `/health` geprüft) |
 | 3 | `/health`, Verbindung, Anmeldung oder MCP-Aufruf gescheitert |
 | 4 | Unerwartete Antwort des Ateliers: HTTP 200, aber nicht das vereinbarte Format (zum Beispiel ein JSON-Array statt eines Objekts vom Token-Endpunkt, eine SSE-Datenzeile, die kein Objekt ist, ein `text`, der kein Text ist, oder ein unbekannter `outcome`-Wert); ebenso ein unerwarteter interner Fehler |

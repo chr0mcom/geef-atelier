@@ -20,7 +20,10 @@
 #      outcome Failed oder Aborted, fehlender Text, fehlende Prüfrunden, ein nicht angewendetes Lektorat oder Zeitlimit
 #      ohne outcome ist gescheitert. Die Rauchprobe setzt also Review:Mode und StylePass:Mode = On für das Smoke-Konto
 #      und einen OpenRouter-Schlüssel mit Guthaben voraus.
-#   6. Eine Ergebniszeile auf stdout mit Fassungen, Modellaufrufen und Dauer, dazu der Exit-Code.
+#   6. Die Ergebnisseite /orders/<id> mit der Anmeldung aus Schritt 2 abrufen, wie ein Mensch sie öffnet: bestanden nur
+#      bei HTTP 200 mit dem Text auf der Seite. Die Seite wird auf dem Server vorgerendert, ein Fehler beim Aufbau
+#      (etwa doppelte Schlüssel) zeigt sich deshalb schon hier als HTTP 500.
+#   7. Eine Ergebniszeile auf stdout mit Fassungen, Modellaufrufen und Dauer, dazu der Exit-Code.
 #
 # Exit-Code: 0 = bestanden, 1 = Lauf gescheitert oder Zeitlimit, 2 = Smoke-Konto fehlt, ist unvollständig oder unzulässig
 #            konfiguriert (nichts geprüft außer /health), 3 = /health, Anmeldung oder MCP-Aufruf gescheitert,
@@ -381,6 +384,15 @@ class Mcp:
         return {k.lower(): v for k, v in data.items()}
 
 
+def check_result_page(order_id):
+    status, _, page = call("GET", f"/orders/{urllib.parse.quote(order_id)}")
+    if status != 200:
+        return f"Ergebnisseite /orders/{order_id} lieferte HTTP {status}"
+    if 'data-testid="order-result"' not in page:
+        return f"Ergebnisseite /orders/{order_id} zeigt den Text nicht"
+    return None
+
+
 def main():
     login()
     mcp = Mcp(access_token())
@@ -435,6 +447,8 @@ def main():
         problems.append("kein Text")
     if not problems:
         problems = review_problems(review)
+    if not problems and (page_problem := check_result_page(order_id)):
+        problems.append(page_problem)
     if problems:
         if note:
             problems.append(f"Hinweis: {note[:160]}")

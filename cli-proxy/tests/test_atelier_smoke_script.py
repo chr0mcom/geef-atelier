@@ -68,6 +68,12 @@ class FakeAtelier(BaseHTTPRequestHandler):
                        {"Set-Cookie": "af=1; Path=/"})
         elif self.path.startswith("/oauth/authorize"):
             self._consent_page()
+        elif self.path == "/orders/order-1":
+            s = self.scenario
+            if "Atelier.Auth=cookie-1" not in (self.headers.get("Cookie") or ""):
+                self._send(302, "", {"Location": "/login"})
+            else:
+                self._send(s.get("page_status", 200), s.get("page_body", '<section data-testid="order-result">Der Smoke-Test läuft.</section>'))
         else:
             self._send(404)
 
@@ -283,6 +289,7 @@ def test_happy_path_one_line_and_no_secrets(sandbox, server):
     assert [c["method"] for c in scenario["calls"]][:2] == ["initialize", "notifications/initialized"]
     assert set(scenario["tools"]) == {"submit_order", "get_order_status", "get_order_result"}
     assert set(scenario["waits"]) == {25}
+    assert ("GET", "/orders/order-1") in scenario["requests"]
     for secret in (PASSWORD, "tok-SECRET", "cookie-1"):
         assert secret not in r.stdout + r.stderr
 
@@ -559,3 +566,16 @@ def test_string_rpc_error_is_reported_as_mcp_failure(sandbox, server):
     assert r.returncode == 3, r.stdout + r.stderr
     assert "FEHLER (mcp): initialize: kaputt" in r.stdout
     assert "Traceback" not in r.stderr
+
+
+@pytest.mark.parametrize("page, expected", [
+    ({"page_status": 500, "page_body": "An error occurred while processing your request."}, "lieferte HTTP 500"),
+    ({"page_body": "<p>Loading…</p>"}, "zeigt den Text nicht"),
+])
+def test_a_result_page_that_breaks_fails_the_smoke(sandbox, server, page, expected):
+    httpd, scenario = server
+    scenario.update(page)
+    r = run(sandbox, write_env(sandbox / "s.env", base=f"http://127.0.0.1:{httpd.server_port}"))
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert r.stdout.startswith("SMOKE FEHLER (lauf): Auftrag order-1") and expected in r.stdout
+    assert "Fassungen 2 (geliefert 2)" in r.stdout
