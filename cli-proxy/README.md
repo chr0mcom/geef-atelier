@@ -88,7 +88,7 @@ The proxy targets practical drop-in compatibility with the OpenAI Chat Completio
 | **`reasoning_effort`** | ✅ applied **per request, only when sent**: `low`/`medium`/`high` → claude `--effort <level>`, codex `-c model_reasoning_effort="<level>"` (also on the failover target). Any other value (incl. `minimal`) → `400`. Applied level is echoed in `x-cli-proxy-reasoning-effort`. Without the field the CLI argv is unchanged, i.e. the CLI default applies. |
 | **`system_fingerprint`** | omitted (no stable fingerprint to report). |
 
-Models: `GET /v1/{claude,codex}/models` (list) and `GET /v1/{claude,codex}/models/{id}` (retrieve). Every response carries `x-request-id`, `openai-processing-ms` and informational `x-ratelimit-*` headers. Optional overload protection: set `CLI_PROXY_MAX_INFLIGHT` to return `429` once that many requests are concurrently in flight (default `0` = disabled, requests queue on the per-CLI semaphores). It counts and limits non-streaming chat requests (not those of `/v1/cli/{provider}`) and image requests; streaming requests are neither counted nor refused.
+Models: `GET /v1/{claude,codex}/models` (list) and `GET /v1/{claude,codex}/models/{id}` (retrieve). Every response carries `x-request-id`, `openai-processing-ms` and informational `x-ratelimit-*` headers. Optional overload protection: set `CLI_PROXY_MAX_INFLIGHT` to return `429` once that many requests are concurrently in flight (default `0` = disabled, requests queue on the per-CLI semaphores). It counts and limits non-streaming chat requests (not those of `/v1/cli/{provider}` or `/v1/kimi`) and image requests; streaming requests are neither counted nor refused.
 
 ### Codex always-latest aliases
 
@@ -162,7 +162,7 @@ only when its caller chose it.
 | Caller tools, `response_format` | ✅ through the inline JSON protocol (no decision file); `tool_choice: required` without a tool call is asked for once more |
 | Streaming, usage | ✅ real chunks; usage from the session transcript (cached input included, reasoning tokens not reported separately) |
 | `reasoning_effort` | `low` → thinking `low`, `medium` → `high`, `high` → `max`; where a model offers other levels the nearest is used, and without a matching one the request gets `400`. Without the field the model's own default applies, which can be its highest level |
-| Images | inline `data:` URLs (png, jpeg, gif, webp), at most 2000 pixels on the longer side and 3,932,160 bytes; other URLs or larger images → `400` (the CLI would shrink them and add its own text) |
+| Images | inline `data:` URLs (png, jpeg, gif, webp), at most 2000 pixels on the longer side and 3,932,160 bytes; other URLs or larger images → `400` (the CLI would shrink larger png, jpeg and webp images and add its own text; one limit applies to all formats) |
 | Long input | the CLI would summarise a conversation near the end of the context window; the gateway answers `400 context_length_exceeded` instead of answering from a summary |
 | Rejected | `document_mode`, `web_search_options`, `logprobs`, `n>1` → `400`; `max_tokens` is accepted and has no effect |
 | Faults | `502` with the CLI's message (e.g. a used-up usage window); `503 backend_unavailable` without a login. `/health` reports them in `kimi`, never in `degraded` |

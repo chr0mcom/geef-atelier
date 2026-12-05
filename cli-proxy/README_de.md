@@ -89,7 +89,7 @@ Der Proxy zielt auf praktische Drop-in-Kompatibilität mit der OpenAI-Chat-Compl
 | **`reasoning_effort`** | ✅ wird **pro Anfrage und nur wenn gesetzt** umgesetzt: `low`/`medium`/`high` → claude `--effort <stufe>`, codex `-c model_reasoning_effort="<stufe>"` (auch beim Failover-Ziel). Jeder andere Wert (auch `minimal`) → `400`. Die angewandte Stufe steht im Header `x-cli-proxy-reasoning-effort`. Ohne das Feld bleibt der CLI-Aufruf unverändert, es gilt der CLI-Default. |
 | **`system_fingerprint`** | weggelassen (kein stabiler Fingerprint verfügbar). |
 
-Modelle: `GET /v1/{claude,codex}/models` (Liste) und `GET /v1/{claude,codex}/models/{id}` (Einzelabruf). Jede Antwort trägt `x-request-id`, `openai-processing-ms` und informative `x-ratelimit-*`-Header. Optionaler Überlastschutz: `CLI_PROXY_MAX_INFLIGHT` setzen, um bei so vielen gleichzeitigen Anfragen `429` zu liefern (Default `0` = aus, Anfragen reihen sich an den Per-CLI-Semaphoren ein). Gezählt und begrenzt werden Chat-Anfragen ohne Streaming (nicht die von `/v1/cli/{provider}`) und Bildanfragen; Streaming-Anfragen werden weder gezählt noch abgewiesen.
+Modelle: `GET /v1/{claude,codex}/models` (Liste) und `GET /v1/{claude,codex}/models/{id}` (Einzelabruf). Jede Antwort trägt `x-request-id`, `openai-processing-ms` und informative `x-ratelimit-*`-Header. Optionaler Überlastschutz: `CLI_PROXY_MAX_INFLIGHT` setzen, um bei so vielen gleichzeitigen Anfragen `429` zu liefern (Default `0` = aus, Anfragen reihen sich an den Per-CLI-Semaphoren ein). Gezählt und begrenzt werden Chat-Anfragen ohne Streaming (nicht die von `/v1/cli/{provider}` oder `/v1/kimi`) und Bildanfragen; Streaming-Anfragen werden weder gezählt noch abgewiesen.
 
 ### Codex-Always-latest-Aliase
 
@@ -163,7 +163,7 @@ diesen Anbieter also nur, wenn der Aufrufer ihn gewählt hat.
 | Werkzeuge des Aufrufers, `response_format` | ✅ über das JSON-Protokoll im Text (keine Entscheidungsdatei); `tool_choice: required` ohne Werkzeugaufruf wird einmal nachgefragt |
 | Streaming, Verbrauch | ✅ echte Teilstücke; Verbrauch aus dem Sitzungsprotokoll (zwischengespeicherte Eingabe enthalten, Denk-Token nicht getrennt ausgewiesen) |
 | `reasoning_effort` | `low` → Denkstufe `low`, `medium` → `high`, `high` → `max`; bietet ein Modell andere Stufen, gilt die nächstliegende, ohne passende kommt `400`. Ohne das Feld gilt der Standard des Modells, das kann seine höchste Stufe sein |
-| Bilder | eingebettete `data:`-URLs (png, jpeg, gif, webp), höchstens 2000 Pixel an der längeren Seite und 3 932 160 Bytes; andere URLs oder größere Bilder → `400` (die CLI würde sie verkleinern und eigenen Text einfügen) |
+| Bilder | eingebettete `data:`-URLs (png, jpeg, gif, webp), höchstens 2000 Pixel an der längeren Seite und 3 932 160 Bytes; andere URLs oder größere Bilder → `400` (größere png-, jpeg- und webp-Bilder würde die CLI verkleinern und eigenen Text einfügen; eine Grenze gilt für alle Formate) |
 | Lange Eingaben | nahe am Ende des Kontextfensters würde die CLI das Gespräch zusammenfassen; das Gateway antwortet mit `400 context_length_exceeded`, statt aus einer Zusammenfassung zu antworten |
 | Abgelehnt | `document_mode`, `web_search_options`, `logprobs`, `n>1` → `400`; `max_tokens` wird angenommen und hat keine Wirkung |
 | Störungen | `502` mit der Meldung der CLI (etwa ein aufgebrauchtes Nutzungsfenster); `503 backend_unavailable` ohne Anmeldung. `/health` zeigt sie unter `kimi`, nie in `degraded` |

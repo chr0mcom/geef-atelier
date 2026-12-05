@@ -16,6 +16,7 @@ import time
 import tomllib
 from pathlib import Path
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 
@@ -587,6 +588,36 @@ def test_a_stop_waits_for_a_running_token_renewal(kimi, age, waits):
     elapsed = asyncio.run(scenario())
 
     assert (0.3 < elapsed < 2) if waits else elapsed < 0.1
+
+
+def test_the_wait_survives_the_cancellation_of_a_disconnected_request(kimi):
+    lock = kimi["home"] / "oauth" / "token.lock"
+    lock.mkdir(parents=True)
+
+    async def scenario():
+        proc = await cli_process.spawn("sleep", "30", stdout=asyncio.subprocess.PIPE)
+        asyncio.get_running_loop().call_later(0.4, lock.rmdir)
+        started = time.monotonic()
+        # As after a disconnect: every wait inside the cancelled scope is cancelled again.
+        with anyio.CancelScope() as scope:
+            scope.cancel()
+            try:
+                await asyncio.sleep(5)
+            finally:
+                await kimi_adapter._stop(proc)
+        return time.monotonic() - started, proc.returncode
+
+    elapsed, returncode = asyncio.run(scenario())
+
+    assert 0.3 < elapsed < 3
+    assert returncode == -9
+
+
+def test_kimi_load_does_not_count_against_the_other_backends(client, kimi, monkeypatch):
+    monkeypatch.setattr(main, "_MAX_INFLIGHT", 1)
+    monkeypatch.setattr(main, "_inflight", 1)
+
+    assert _post(client).status_code == 200
 
 
 # --- request checks -----------------------------------------------------------

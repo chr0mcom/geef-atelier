@@ -1402,8 +1402,9 @@ async def kimi_completions(req: ChatCompletionRequest, http_request: Request, re
     mode = _failover_mode(http_request)
     if req.stream:
         return _stream_completion(req, "kimi", mode)
-    async with _inflight_guard():
-        return await _complete_with_failover(req, "kimi", response, mode)
+    # Without _inflight_guard: that counter drives the rate-limit headers and the overload guard
+    # of claude and codex, and kimi's load says nothing about their capacity.
+    return await _complete_with_failover(req, "kimi", response, mode)
 
 
 @app.get("/v1/kimi/models")

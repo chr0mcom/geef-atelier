@@ -45,6 +45,8 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
+import anyio
+
 import cli_process
 from cli_errors import clip_redacted
 from errors import OpenAIError
@@ -114,7 +116,7 @@ _IMAGE_DATA_URL = re.compile(r"data:(image/(?:png|jpeg|gif|webp));base64,([A-Za-
 #: "Authentication required" error, but it is no fault of the login.
 _NOT_IN_PLAN = "does not have access to"
 
-#: What the CLI passes to the model unchanged; a larger image it would re-encode.
+#: A larger png, jpeg or still webp image the CLI would re-encode. One limit for all formats.
 IMAGE_MAX_EDGE = 2000
 IMAGE_MAX_BYTES = 3_932_160
 
@@ -529,12 +531,16 @@ async def _wait_for_token_refresh() -> None:
 
 
 async def _stop(proc: asyncio.subprocess.Process) -> None:
-    """cli_process.stop, but not in the middle of a token renewal of a CLI that still runs."""
-    try:
-        if proc.returncode is None:
-            await _wait_for_token_refresh()
-    finally:
-        await cli_process.stop(proc)
+    """cli_process.stop, but not in the middle of a token renewal of a CLI that still runs.
+
+    Shielded: after a disconnect the request is cancelled again at every further wait. The wait
+    is bounded by the lock's own lifetime."""
+    with anyio.CancelScope(shield=True):
+        try:
+            if proc.returncode is None:
+                await _wait_for_token_refresh()
+        finally:
+            await cli_process.stop(proc)
 
 
 async def _session(
