@@ -90,6 +90,9 @@ for line in sys.stdin:
         # As the real CLI: after the switch to a model with fewer levels it still lists the level
         # of the model before, and then refuses to set it.
         stale = state["model"].endswith("highspeed") and params["value"] == "max"
+        if params["configId"] == "thinking" and os.environ.get("FAKE_BROKEN_THINKING"):
+            send({"id": rid, "error": {"code": -32603, "message": "Internal error"}})
+            continue
         refused = os.environ.get("FAKE_REFUSED_LEVELS", "").split(",")
         if params["configId"] == "thinking" and (stale or params["value"] in refused):
             send({"id": rid, "error": {"code": -32602, "message": "Invalid params: Unknown thinking value: " + params["value"]}})
@@ -317,6 +320,16 @@ def test_a_model_whose_listed_levels_are_all_refused_gets_400(client, kimi, monk
     assert response.json()["error"]["code"] == "unsupported_value"
     assert not _prompts(kimi["run"]())
     assert failover.last_events("kimi")["consecutive_failures"] == 0
+
+
+def test_another_fault_while_setting_the_level_is_not_skipped(client, kimi, monkeypatch):
+    monkeypatch.setenv("FAKE_BROKEN_THINKING", "1")
+
+    response = client.post("/v1/kimi/chat/completions",
+                           json={**_body(), "model": "k3", "reasoning_effort": "high"})
+
+    assert response.status_code == 502
+    assert not _prompts(kimi["run"]())
 
 
 @pytest.mark.parametrize("stream", [False, True])
