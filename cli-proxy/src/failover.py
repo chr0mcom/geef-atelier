@@ -418,6 +418,19 @@ def attempt_order(backend: str, to_alt: bool = False) -> list[str]:
     return ready + [b for b in chain if b not in ready]
 
 
+def last_events(backend: str) -> dict:
+    """Success and failure times of one backend, for a backend outside the failover chain
+    (kimi): /health reports it without letting it count towards `degraded`."""
+    st = _state(backend)
+    return {
+        "consecutive_failures": st.consecutive_failures,
+        "last_reason": st.last_reason,
+        "last_error": redact_secrets(st.last_error) if st.last_error else None,
+        "last_failure_at": st.last_failure_at,
+        "last_success_at": st.last_success_at,
+    }
+
+
 def snapshot() -> dict:
     """Machine-readable state for /health. Consumed by the dms-cliproxy-watch cron,
     which raises the operator ticket on the healthy->degraded edge."""

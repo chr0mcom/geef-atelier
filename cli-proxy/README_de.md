@@ -2,7 +2,7 @@
 
 *[English](README.md) · **Deutsch***
 
-Ein leichtgewichtiger HTTP-Wrapper, der die `claude` (Claude Code CLI) und `codex` (OpenAI Codex CLI) in eine OpenAI-kompatible REST API übersetzt. Ermöglicht Geef.Atelier, Subscription-basierte CLI-Kapazitäten zu nutzen, ohne per Token abzurechnen.
+Ein leichtgewichtiger HTTP-Wrapper, der die Kommandozeilenwerkzeuge `claude` (Claude Code CLI), `codex` (OpenAI Codex CLI) und `kimi` (Kimi Code CLI) in eine OpenAI-kompatible REST API übersetzt. Ermöglicht Geef.Atelier, Subscription-basierte CLI-Kapazitäten zu nutzen, ohne per Token abzurechnen.
 
 Nicht jeder Modellaufruf von Geef.Atelier läuft über dieses Gateway: Das Abschluss-Lektorat eines Laufs (seit Version 2.1,
 Entscheidung D-093) schickt die Web-App direkt an OpenRouter; es wird dort nach Verbrauch abgerechnet. Siehe
@@ -13,6 +13,7 @@ Entscheidung D-093) schickt die Web-App direkt an OpenRouter; es wird dort nach 
 ```
 Geef.Atelier Web ──► POST /v1/claude/chat/completions ──► CLI-Proxy ──► claude CLI
                  ──► POST /v1/codex/chat/completions  ──► CLI-Proxy ──► codex CLI
+andere Apps      ──► POST /v1/kimi/chat/completions   ──► CLI-Proxy ──► kimi CLI
 ```
 
 Der Proxy hängt am internen `geef-atelier-network` UND am gemeinsamen Docker-Netz `proxy` — damit kann **jede** App ihn als OpenAI-kompatibles Gateway unter `http://cli-proxy:8090` nutzen. Kein Traefik-Routing, nicht öffentlich exponiert; die Compose-Datei veröffentlicht den Port zusätzlich nur auf der Loopback-Schnittstelle des Hosts (`127.0.0.1:8090`).
@@ -45,14 +46,16 @@ networks:
 |---------|------|--------------|
 | `POST` | `/v1/claude/chat/completions` | Direkt zur claude CLI — kein Model-Name-Routing |
 | `POST` | `/v1/codex/chat/completions`  | Direkt zur codex CLI — kein Model-Name-Routing |
+| `POST` | `/v1/kimi/chat/completions`   | Direkt zur kimi CLI; kein Failover (siehe [Kimi-Backend](#kimi-backend-seit-2026-12-05)) |
 | `POST` | `/v1/cli/{provider}/chat/completions` | Direkt zum CLI-Anbieter mit diesem Namen. Nur einfache Textantworten: `stream` und `document_mode` werden mit `400` abgelehnt; `tools`, `response_format` und `reasoning_effort` werden nicht an die CLI weitergegeben; kein Failover auf eine andere CLI |
 | `GET`  | `/v1/cli/{provider}/models` | Modellliste dieses CLI-Anbieters |
 | `POST` | `/v1/codex/images/generations` | Bilderzeugung (OpenAI Images API, nur codex, `b64_json`/PNG, ein Bild je Anfrage) |
 | `POST` | `/v1/chat/completions` | **DEPRECATED** Legacy-Endpoint mit Model-Name-Routing. Loggt WARNING. |
 | `GET`  | `/v1/claude/models` | Modellliste der claude CLI (Always-latest-Aliase plus die konkreten IDs, zu denen die CLI sie auflöst; bei mehreren Claude-Konten die Vereinigung aller) |
 | `GET`  | `/v1/codex/models` | Abo-Modell-Liste der codex CLI aus `$CODEX_HOME/models_cache.json` (nur `visibility: list`, nach `priority` sortiert, nie `-pro`/`:batch`), davor die Always-latest-Aliase `gpt-<Linie>-latest` (`x_aliases` bildet jeden auf die konkrete ID ab, `x_aliases_complete: true`); kuratierter Fallback `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, solange die CLI den Cache noch nicht geschrieben hat (`x_source: static`) |
+| `GET`  | `/v1/kimi/models` | Modelle des Kimi-Kontos (nicht Teil von `/v1/models`) |
 | `GET`  | `/v1/models` | **DEPRECATED** kombinierte Legacy-Modell-Liste |
-| `GET`  | `/health` | Health-Check mit CLI-Status und Failover-Zustand (`degraded`, Breaker je Backend, `last_error_detail`, `empty_results`, `empty_result_alert`, `caller_timeouts`) |
+| `GET`  | `/health` | Health-Check mit CLI-Status und Failover-Zustand (`degraded`, Breaker je Backend, `last_error_detail`, `empty_results`, `empty_result_alert`, `caller_timeouts`; Kimi-Anmeldung und letzte Störung unter `kimi`) |
 
 ### Explizite Endpoints (empfohlen)
 
@@ -115,7 +118,7 @@ Geef.Atelier sendet `x-cli-proxy-failover: same-model` bei den Dokumentmodus-Auf
 
 ## Lebensdauer der CLI-Prozesse, Zeitgrenze des Aufrufers und Verbindungsabbruch (seit 2026-11-25)
 
-Jeder CLI-Lauf einer Anfrage startet in einer eigenen Prozessgruppe. Endet ein Lauf vorzeitig, beendet der Proxy die **ganze Gruppe** (die CLI und alles, was sie gestartet hat: Node-Worker, Werkzeug- und MCP-Helfer), nicht nur die CLI. Das gilt für alle Pfade, die für eine Anfrage eine CLI starten: claude und codex, Print- und Lean-Modus, Dokumentmodus, Tool-Use über die Entscheidungsdatei, Streaming und ohne Streaming, codex-Bilder sowie die gemini-/generic-Adapter von `/v1/cli/{provider}`. Die „ganze Gruppe“ gilt auch, wenn die CLI selbst schon beendet ist, einer ihrer Helfer aber noch stdout oder stderr offen hält und der Proxy deshalb noch auf Ausgabe wartet. Dann wird die Gruppe nur signalisiert, solange diese Ausgabe offen ist und kein laufender Prozess die Gruppen-ID als eigene PID trägt (eine neu vergebene Nummer könnte nicht unsere sein). Nicht erreicht werden Prozesse, die die Gruppe verlassen (eigene Session), sowie Helfer ohne offene Ausgabe-Pipe, die einen regulär beendeten Lauf überleben. Die Modelllisten-Proben (`GET …/models`, Aufwärmen) behalten ihre eigenen kurzen Zeitgrenzen.
+Jeder CLI-Lauf einer Anfrage startet in einer eigenen Prozessgruppe. Endet ein Lauf vorzeitig, beendet der Proxy die **ganze Gruppe** (die CLI und alles, was sie gestartet hat: Node-Worker, Werkzeug- und MCP-Helfer), nicht nur die CLI. Das gilt für alle Pfade, die für eine Anfrage eine CLI starten: claude, codex und kimi, Print- und Lean-Modus, Dokumentmodus, Tool-Use über die Entscheidungsdatei, Streaming und ohne Streaming, codex-Bilder sowie die gemini-/generic-Adapter von `/v1/cli/{provider}`. Die „ganze Gruppe“ gilt auch, wenn die CLI selbst schon beendet ist, einer ihrer Helfer aber noch stdout oder stderr offen hält und der Proxy deshalb noch auf Ausgabe wartet. Dann wird die Gruppe nur signalisiert, solange diese Ausgabe offen ist und kein laufender Prozess die Gruppen-ID als eigene PID trägt (eine neu vergebene Nummer könnte nicht unsere sein). Nicht erreicht werden Prozesse, die die Gruppe verlassen (eigene Session), sowie Helfer ohne offene Ausgabe-Pipe, die einen regulär beendeten Lauf überleben. Die Modelllisten-Proben (`GET …/models`, Aufwärmen) behalten ihre eigenen kurzen Zeitgrenzen.
 
 - **Aufrufer trennt die Verbindung:** Schließt der Aufrufer die Verbindung, bevor die Antwort vollständig ist (eigene Zeitgrenze, abgebrochener Auftrag, Absturz), wird die Anfrage abgebrochen und die Prozessgruppe ihrer CLI beendet. Für diese Anfrage startet danach nichts mehr: keine Übergabe an die Partner-CLI, keine claude-alt-Stufe, keine JSON-Wiederholung. Ein Abbruch zählt nie für den Circuit-Breaker und erscheint nicht in `last_error`; CLI-Plätze (Semaphore), Arbeitsverzeichnisse und der In-flight-Zähler werden freigegeben. Das gilt auch für einen Streaming-Aufrufer, der nicht mehr liest und dann trennt: Die Antwort schließt an ihrem Ende die gesamte Kette der Stream-Generatoren, CLI und Platz werden sofort frei, mit der asyncio-Standardschleife ebenso wie mit uvloop (das Gateway schließt die Pipes einer CLI, die es beendet, daher kann eine durch Rückstau pausierte Pipe den Platz nicht blockieren). Je abgebrochener Anfrage eine Logzeile: `caller disconnected, request aborted | request_id=… | backend=… | after=…s` (ohne Inhalte). Vorher lief ein solcher Lauf bis `CLI_TIMEOUT_SECONDS` (Standard 1800 s) weiter. Die Erkennung folgt der ASGI-Semantik: erst nachdem der vollständige Anfragekörper gelesen ist, und nur ein `http.disconnect` vor dem letzten Antwortteil zählt. Wer verbunden bleibt, merkt nichts, auch bei langen Aufrufen und mit HTTP-Keep-Alive. Ein Client, der seinen Socket halb schließt und trotzdem auf die Antwort wartet (selten), gilt als getrennt; er hätte die Antwort auch vorher nicht erhalten.
 - **Zeitgrenze des Aufrufers (optional):** Request-Header `x-cli-proxy-timeout-seconds: <Sekunden>` (positive Zahl; alles andere wird mit `400`, `code: invalid_header` abgelehnt). Er gilt für die Chat-Endpunkte, `/v1/cli/{provider}` und den Bild-Endpunkt (dort greift zusätzlich die eigene Obergrenze eines Bildlaufs, `IMAGE_TIMEOUT_SECONDS`; eine angenommene Bildanfrage zählt auch dann gegen das Tageslimit, wenn ihre Zeit abläuft). Die Grenze zählt ab Eingang der Anfrage (Warten auf einen CLI-Platz und Wiederholungen im Proxy verbrauchen sie; wartet die Anfrage noch auf einen Platz, wird sie beantwortet, sobald die Grenze abläuft, ohne eine CLI zu starten) und ist nach oben durch `CLI_TIMEOUT_SECONDS` begrenzt; ein Wert ab dieser Obergrenze ändert nichts. Läuft sie ab, wird die Prozessgruppe beendet und die Anfrage mit `504`, `type: api_error`, `code: cli_timeout` beantwortet. Das ist die Wahl des Aufrufers, kein Backend-Fehler: Die Anfrage wird **nicht** an die Partner-CLI übergeben und bewegt den Breaker **nicht**. `/health` meldet das je Backend in eigenen Feldern (`caller_timeouts`, `last_caller_timeout_at`, `last_caller_timeout_error`); `last_reason`, `last_error`, `last_error_detail`, `last_failure_at` (und damit die `FAILOVER`-Logzeile) beschreiben weiterhin echte Fehler. Bei Streaming kommt der Fehler im Strom. Den Wert einige Sekunden unter die eigene Client-Zeitgrenze legen, damit der Proxy die CLI beendet, bevor der eigene Client aufgibt. Geef.Atelier sendet ihn beim Faktenprüfer und bei den übrigen Berater- und Prüferaufrufen der Prüfrunden, jeweils 5 s unter der Zeitgrenze des Aufrufs (Faktenprüfer, wenn das Zeitbudget des Laufs sie nicht verkürzt: 85 s bei 90 s, 55 s beim Ersatzmodell mit 60 s), sowie fest 55 s beim Verdichten der Recherche.
@@ -146,6 +149,27 @@ Tool-Calling wird nachgebildet; die CLI führt die Werkzeuge des Aufrufers nie s
 - **Ein erzwungenes einzelnes Werkzeug** (`tool_choice` nennt genau eine Funktion): Das Schema wird an den Prompt angehängt, und die CLI-Ausgabe
   wird nach einem JSON-Objekt durchsucht (inkl. Entfernen von Markdown-Fences), das als `tool_calls`-Antwort zurückkommt.
 - Bei `response_format` hat die strukturierte Ausgabe Vorrang vor offenem Tool-Calling.
+
+## Kimi-Backend (seit 2026-12-05)
+
+`POST /v1/kimi/chat/completions` führt die Kimi Code CLI über ihr Agentenprotokoll aus (`kimi acp`). Es ist ein eigenes
+Backend: Es gibt **keinen Failover hinein oder hinaus**, und `/v1/chat/completions` leitet nie dorthin. Eine Anfrage erreicht
+diesen Anbieter also nur, wenn der Aufrufer ihn gewählt hat.
+
+| Thema | Verhalten |
+|---|---|
+| Modelle | `GET /v1/kimi/models` listet, was die CLI-Konfiguration des Kontos nennt (von `kimi login` geschrieben), das Standardmodell zuerst; `kimi-default` steht dafür. Unbekannte Namen → `404 model_not_found`; ein gelistetes Modell, das dem Konto fehlt, wird beim Aufruf ebenso beantwortet |
+| Werkzeuge der CLI | keine. Jeder Lauf bekommt ein Wegwerf-Home, in dem alle Werkzeuge abgeschaltet sind und eine Verbotsregel gilt; ein Werkzeugaufruf oder eine Rechteanfrage der CLI beendet den Lauf mit einem Fehler |
+| Werkzeuge des Aufrufers, `response_format` | ✅ über das JSON-Protokoll im Text (keine Entscheidungsdatei); `tool_choice: required` ohne Werkzeugaufruf wird einmal nachgefragt |
+| Streaming, Verbrauch | ✅ echte Teilstücke; Verbrauch aus dem Sitzungsprotokoll (zwischengespeicherte Eingabe enthalten, Denk-Token nicht getrennt ausgewiesen) |
+| `reasoning_effort` | `low` → Denkstufe `low`, `medium` → `high`, `high` → `max`; bietet ein Modell andere Stufen, gilt die nächstliegende oder sein Standard. Ohne das Feld gilt der Standard des Modells, das kann seine höchste Stufe sein |
+| Bilder | eingebettete `data:`-URLs (png, jpeg, gif, webp). Andere URLs → `400` |
+| Lange Eingaben | nahe am Ende des Kontextfensters würde die CLI das Gespräch zusammenfassen; das Gateway antwortet mit `400 context_length_exceeded`, statt aus einer Zusammenfassung zu antworten |
+| Abgelehnt | `document_mode`, `web_search_options`, `logprobs`, `n>1` → `400`; `max_tokens` wird angenommen und hat keine Wirkung |
+| Störungen | `502` mit der Meldung der CLI (etwa ein aufgebrauchtes Nutzungsfenster); `503 backend_unavailable` ohne Anmeldung. `/health` zeigt sie unter `kimi`, nie in `degraded` |
+
+Das Sitzungsprotokoll eines Laufs wird mit seinem Home gelöscht. Die CLI-Version ist im `Dockerfile` festgeschrieben
+(`KIMI_CODE_VERSION`), weil die genannten Punkte davon abhängen, wie sich diese Version verhält.
 
 ## Websuche (opt-in seit 2026-11-07)
 
@@ -201,7 +225,18 @@ führt (siehe oben):
 docker compose exec -e HOME=/auth/claude-alt cli-proxy claude auth login
 ```
 
-### 5. Prüfen
+### 5. Optional: Kimi
+
+```bash
+docker compose exec -e KIMI_CODE_HOME=/auth/kimi cli-proxy kimi login --region global
+# Die ausgegebene Adresse öffnen und den Code bestätigen
+```
+
+`KIMI_CODE_HOME` ist wichtig: Das Gateway liest die Anmeldung aus `KIMI_HOME=/auth/kimi`. Dem Gateway eine eigene Anmeldung
+geben, statt die Dateien einer anderen Installation zu kopieren: Das Zugriffstoken gilt nur Minuten und wird an Ort und Stelle
+erneuert. Denselben Befehl erneut ausführen, um seither erschienene Modelle zu übernehmen.
+
+### 6. Prüfen
 
 ```bash
 docker compose exec -e HOME=/auth/claude cli-proxy claude auth status --text
@@ -233,6 +268,7 @@ Jede CLI hat eine eigene Grenze gleichzeitiger Aufrufe (`asyncio.Semaphore`); we
 ```
 CLAUDE_MAX_CONCURRENT=6
 CODEX_MAX_CONCURRENT=2
+KIMI_MAX_CONCURRENT=2
 ```
 
 Für die Bilderzeugung setzt sie außerdem `CODEX_IMAGE_MAX_CONCURRENT=1` (gleichzeitige Bildläufe; jeder belegt zusätzlich einen

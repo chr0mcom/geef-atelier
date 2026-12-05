@@ -2,7 +2,7 @@
 
 *[Deutsch](05-decisions-log_de.md) · **English***
 
-*Last updated: 2026-11-30 (D-097: sentences meant for the assistant, checks from the user's side; before that on the same day: D-096: dead code removed: MCP stubs, measurement switches, unused methods; before that 2026-11-29: D-095: recordings and films are not part of the repository; before that on the same day: D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
+*Last updated: 2026-12-05 (D-098: Kimi as a third backend of the cli-proxy; before that 2026-11-30: D-097: sentences meant for the assistant, checks from the user's side; before that on the same day: D-096: dead code removed: MCP stubs, measurement switches, unused methods; before that 2026-11-29: D-095: recordings and films are not part of the repository; before that on the same day: D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
 
 Chronological log of all decisions from the brainstorming.
 
@@ -4271,3 +4271,31 @@ broken for days (HTTP 500) without any test or the smoke run noticing: the smoke
 
 **Consequences.** A change of the planner or the requirements review changes their version in the report. Should such a sentence
 still reach Atelier, it stays in the request text but is not checked.
+
+---
+
+## D-098 — Kimi as a third backend of the cli-proxy (2026-12-05)
+
+**Status:** implemented.
+
+**Why.** Besides claude and codex the gateway is to offer the Kimi Code CLI.
+
+**Decision.**
+
+1. **An endpoint of its own, no failover.** `POST /v1/kimi/chat/completions` and `GET /v1/kimi/models`. Neither does a claude or
+   codex request fall back to Kimi nor the other way round: the caller decides where its data goes. The legacy endpoint that
+   chooses by model name and the list `/v1/models` do not know Kimi. Atelier itself does not use Kimi.
+2. **Agent protocol instead of print mode.** `kimi -p` takes the prompt only as a program argument (128 KB at most) and runs tools
+   without asking. `kimi acp` (JSON-RPC over standard input and output) takes prompts of any size, streams, takes images and lets
+   model and thinking level be chosen per session.
+3. **No tools, nothing remains.** Every run has a throw-away home: the login linked, the configuration rewritten from account and
+   model settings, every tool off, a deny rule, a fixed system sentence. A tool call, a permission request or tools offered in the
+   session transcript fail the run. The home is deleted afterwards.
+4. **No silent rewriting.** The CLI summarises long conversations by itself and writes status lines into the answer. The threshold
+   sits at the end of the window; if it summarises anyway, the gateway answers `context_length_exceeded`. Retries of the CLI run
+   as a notice beside the answer; a retry after text has been sent is a fault.
+5. **Version pinned** (2.9.0): points 3 and 4 depend on the behaviour of that release. Raising it means checking again.
+
+**Consequences.** The gateway needs a Kimi login of its own in the auth volume. The nightly self-update does not raise the Kimi
+CLI. New models appear after another `kimi login`. Checked with the real CLI against a local stand-in for the model server and
+with automated tests against a stand-in CLI.

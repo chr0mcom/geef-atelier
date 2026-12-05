@@ -1,4 +1,4 @@
-"""CLI-Proxy: OpenAI-compatible HTTP API backed by claude and codex CLIs."""
+"""CLI-Proxy: OpenAI-compatible HTTP API backed by the claude, codex and kimi CLIs."""
 from __future__ import annotations
 
 import asyncio
@@ -15,6 +15,7 @@ import claude_adapter
 import cli_process
 import codex_adapter
 import failover
+import kimi_adapter
 import model_routing
 import policy
 from adapters import get_adapter
@@ -108,6 +109,7 @@ async def lifespan(app: FastAPI):  # noqa: ANN001
     claude_adapter._probe_semaphore = asyncio.Semaphore(claude_adapter._PROBE_CONCURRENCY)
     codex_adapter._semaphore = asyncio.Semaphore(codex_adapter.MAX_CONCURRENT)
     codex_adapter._image_semaphore = asyncio.Semaphore(codex_adapter.IMAGE_MAX_CONCURRENT)
+    kimi_adapter._semaphore = asyncio.Semaphore(kimi_adapter.MAX_CONCURRENT)
     # Sync provider configs from backend (best-effort; failure is non-fatal).
     await provider_sync.sync_now()
     # Handles are retained: asyncio keeps only weak references to running tasks, so a bare
@@ -129,9 +131,10 @@ async def lifespan(app: FastAPI):  # noqa: ANN001
 app = FastAPI(title="Atelier CLI Proxy", version="1.0.0", lifespan=lifespan)
 install_error_handlers(app)
 
-# Total concurrency the CLIs allow (claude + codex semaphores). Used for informational
+# Total concurrency the CLIs allow (claude + codex + kimi semaphores). Used for informational
 # rate-limit headers and the optional overload guard.
-_TOTAL_CONCURRENCY = claude_adapter.MAX_CONCURRENT + codex_adapter.MAX_CONCURRENT
+_TOTAL_CONCURRENCY = (claude_adapter.MAX_CONCURRENT + codex_adapter.MAX_CONCURRENT
+                      + kimi_adapter.MAX_CONCURRENT)
 # Optional overload protection: reject with 429 once this many requests are in flight.
 # 0 (default) disables it — requests then queue on the per-CLI semaphores as before.
 _MAX_INFLIGHT = int(os.getenv("CLI_PROXY_MAX_INFLIGHT", "0"))
@@ -458,15 +461,28 @@ def _needs_json_retry(resp: ChatCompletionResponse, req: ChatCompletionRequest) 
     return bool(_extract_tool_name(req)) and resp.choices[0].finish_reason != "tool_calls"
 
 
+def _inline_tool_required(req: ChatCompletionRequest, backend: str) -> bool:
+    """tool_choice=required on a backend without the decision-file flow: the answer of the
+    inline protocol has to hold a tool call."""
+    return backend == "kimi" and bool(req.tools) and _tool_choice_mode(req) == "required"
+
+
 # ---------------------------------------------------------------------------
 # Request processing helpers (adapter-level, no routing logic)
 # ---------------------------------------------------------------------------
+
+def _adapter(cli: str):
+    """The adapter module of a CLI."""
+    if cli == "claude":
+        return claude_adapter
+    return kimi_adapter if cli == "kimi" else codex_adapter
+
 
 async def _complete_backend(
     backend: str, prompt: str, model: str, max_tokens: int | None,
     effort: dict[str, str] | None = None,
 ) -> tuple[str, UsageParts]:
-    adapter = claude_adapter if backend == "claude" else codex_adapter
+    adapter = _adapter(backend)
     return await adapter.complete_with_usage(prompt, model, max_tokens, **(effort or {}))
 
 
@@ -665,9 +681,12 @@ def _is_agentic_tool_request(req: ChatCompletionRequest, backend: str, structure
     Excluded:
     - 'specific' tool_choice (a forced single tool, e.g. Geef's submit_review) — that is
       structured-output-like; the print-mode path produces the JSON reliably and is well tested.
-    - structured-output calls — response_format takes precedence."""
+    - structured-output calls — response_format takes precedence.
+    - kimi: its CLI runs without any tool, so it cannot author a file; it follows the inline
+      protocol of the print-mode path."""
     return (
-        bool(req.tools)
+        backend != "kimi"
+        and bool(req.tools)
         and not structured
         and _tool_choice_mode(req) in ("auto", "required")
     )
@@ -709,7 +728,8 @@ async def _run_completion(req: ChatCompletionRequest, backend: str) -> ChatCompl
     raw, parts = await _complete_backend(backend, prompt, req.model, max_tokens, effort)
     usage = _to_usage_info(parts)
     resp = _build_response(req, raw, usage)
-    if _needs_json_retry(resp, req):
+    if _needs_json_retry(resp, req) or (
+            _inline_tool_required(req, backend) and resp.choices[0].finish_reason != "tool_calls"):
         log.warning("%s JSON extraction failed — retrying with explicit JSON reminder", backend)
         raw, retry_parts = await _complete_backend(
             backend, prompt + _JSON_RETRY_SUFFIX, req.model, max_tokens, effort)
@@ -764,6 +784,8 @@ def _more_targets(order: list[str], index: int, dead_cli: str | None) -> bool:
 
 async def _call_backend(req: ChatCompletionRequest, backend: str) -> ChatCompletionResponse:
     _bind_account(backend)
+    if backend == "kimi":
+        return await _run_completion(req, "kimi")
     return await (_call_claude(req) if failover.cli_of(backend) == "claude" else _call_codex(req))
 
 
@@ -1101,10 +1123,27 @@ def _stream_completion(
                 else:
                     yield ("delta", raw)
             else:
-                yield ("delta", raw)
+                # Only kimi reaches this with an open tool choice (claude and codex author the
+                # decision into a file above): read the inline protocol as the non-streaming path does.
+                mode = _tool_choice_mode(target_req)
+                calls = parse_agentic_responses(raw) if mode in ("auto", "required") else None
+                if not calls and _inline_tool_required(target_req, cli):
+                    raw, retry_parts = await _complete_backend(
+                        cli, prompt + _JSON_RETRY_SUFFIX, cli_model, max_tokens, effort)
+                    parts = _sum_usage(parts, retry_parts)  # both runs were billed
+                    calls = parse_agentic_responses(raw)
+                if calls:
+                    yield ("tool_calls", [{
+                        "index": i,
+                        "id": f"call_{uuid.uuid4().hex[:24]}",
+                        "type": "function",
+                        "function": {"name": name, "arguments": args},
+                    } for i, (name, args) in enumerate(calls)])
+                else:
+                    yield ("delta", raw)
             yield ("usage", parts)
         else:
-            adapter = claude_adapter if cli == "claude" else codex_adapter
+            adapter = _adapter(cli)
             async with aclosing(adapter.stream(prompt, cli_model, max_tokens, **effort)) as events:
                 async for ev in events:
                     yield ev
@@ -1336,6 +1375,58 @@ async def codex_completions(req: ChatCompletionRequest, http_request: Request, r
 
 
 # ---------------------------------------------------------------------------
+# Kimi (Moonshot AI) — an explicit backend of its own: no failover into it or out of it, so a
+# request only reaches this provider when its caller asked for it.
+# ---------------------------------------------------------------------------
+
+@app.post("/v1/kimi/chat/completions", response_model=ChatCompletionResponse)
+async def kimi_completions(req: ChatCompletionRequest, http_request: Request, response: Response):
+    """Routes to the kimi CLI, run without any tool (see kimi_adapter.py)."""
+    _check_auth(http_request)
+    _begin_request(req)
+    _begin_timeout(http_request)
+    if req.document_mode:
+        raise OpenAIError("document_mode is not supported by the kimi backend.",
+                          status_code=400, code="unsupported_parameter", param="document_mode")
+    if req.web_search_options is not None:
+        raise OpenAIError("Web search is not supported by the kimi backend.",
+                          status_code=400, code="unsupported_parameter", param="web_search_options")
+    if not kimi_adapter.logged_in():
+        raise OpenAIError("The kimi backend of this gateway is not logged in.",
+                          status_code=503, type="api_error", code="backend_unavailable")
+    try:
+        kimi_adapter.resolve_model(req.model)
+    except kimi_adapter.KimiConfigError as exc:
+        raise OpenAIError(str(exc), status_code=503, type="api_error", code="backend_unavailable") from exc
+    req = kimi_adapter.prepare_request(req)
+    mode = _failover_mode(http_request)
+    if req.stream:
+        return _stream_completion(req, "kimi", mode)
+    async with _inflight_guard():
+        return await _complete_with_failover(req, "kimi", response, mode)
+
+
+@app.get("/v1/kimi/models")
+async def kimi_models() -> JSONResponse:
+    """Models of the Kimi account, as its CLI configuration lists them, the default first.
+    `x_source` is "degraded" with an empty list when there is no usable configuration."""
+    models = kimi_adapter.list_models()
+    return JSONResponse({"object": "list", "data": [_model_object(m, "moonshotai") for m in models],
+                         "x_source": "config" if models else "degraded",
+                         "x_aliases": {"kimi-default": models[0]} if models else {}})
+
+
+@app.get("/v1/kimi/models/{model_id:path}")
+async def kimi_model_retrieve(model_id: str) -> JSONResponse:
+    """Retrieve a single Kimi model (OpenAI Models.retrieve); 404 for an unknown one."""
+    try:
+        kimi_adapter.resolve_model(model_id)
+    except kimi_adapter.KimiConfigError as exc:
+        raise OpenAIError(str(exc), status_code=503, type="api_error", code="backend_unavailable") from exc
+    return JSONResponse(_model_object(model_id, "moonshotai"))
+
+
+# ---------------------------------------------------------------------------
 # Image generation (codex only — claude cannot generate images, so there is no failover)
 # ---------------------------------------------------------------------------
 
@@ -1523,6 +1614,7 @@ async def health() -> JSONResponse:
     claude_ok = shutil.which("claude") is not None
     codex_ok = shutil.which("codex") is not None
     gemini_ok = shutil.which("gemini") is not None
+    kimi_ok = shutil.which("kimi") is not None
     # `status` stays "ok" even while degraded: existing consumers (dms-ai-router,
     # Geef.Atelier) treat a 200 as "gateway reachable", which is still true when one
     # backend has failed over. Degradation is reported additively instead.
@@ -1533,7 +1625,10 @@ async def health() -> JSONResponse:
             "claude": "ready" if claude_ok else "not_found",
             "codex": "ready" if codex_ok else "not_found",
             "gemini": "ready" if gemini_ok else "not_found",
+            "kimi": "ready" if kimi_ok else "not_found",
         },
+        # Outside the failover chain: reported here, never part of `degraded`.
+        "kimi": {"logged_in": kimi_adapter.logged_in(), **failover.last_events("kimi")},
         "synced_providers": provider_sync.all_provider_names(),
         "degraded": snapshot["degraded"],
         "failover": snapshot,

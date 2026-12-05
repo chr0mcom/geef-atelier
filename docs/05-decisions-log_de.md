@@ -2,7 +2,7 @@
 
 *[English](05-decisions-log.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-30 (D-097: Sätze an den Assistenten, Prüfung aus Nutzersicht; davor am selben Tag: D-096: toter Code entfernt: MCP-Stümpfe, Messschalter, unbenutzte Methoden; davor 2026-11-29: D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: ein neuer Film für die Startseite, aus Code erzeugt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
+*Letzte Aktualisierung: 2026-12-05 (D-098: Kimi als drittes Backend des cli-proxy; davor 2026-11-30: D-097: Sätze an den Assistenten, Prüfung aus Nutzersicht; davor am selben Tag: D-096: toter Code entfernt: MCP-Stümpfe, Messschalter, unbenutzte Methoden; davor 2026-11-29: D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: ein neuer Film für die Startseite, aus Code erzeugt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
 
 Chronologisches Protokoll aller Entscheidungen aus dem Brainstorming.
 
@@ -4438,3 +4438,31 @@ Entwurf 1 von 4. Am selben Tag war die Ergebnisseite für fertige Texte mit „A
 
 **Folgen.** Eine Änderung an Planer oder Vorgabenprüfer ändert deren Version im Bericht. Kommt ein solcher Satz trotzdem bei
 Atelier an, bleibt er im Auftragstext stehen, wird aber nicht geprüft.
+
+---
+
+## D-098 — Kimi als drittes Backend des cli-proxy (2026-12-05)
+
+**Status:** umgesetzt.
+
+**Warum.** Neben claude und codex soll das Gateway die Kimi Code CLI anbieten.
+
+**Entscheidung.**
+
+1. **Eigener Endpunkt, kein Failover.** `POST /v1/kimi/chat/completions` und `GET /v1/kimi/models`. Weder fällt eine claude- oder
+   codex-Anfrage auf Kimi zurück noch umgekehrt: Wohin die Daten eines Aufrufers gehen, entscheidet der Aufrufer. Der alte
+   Endpunkt mit Wahl nach Modellnamen und die Modellliste `/v1/models` kennen Kimi nicht. Atelier selbst nutzt Kimi nicht.
+2. **Agentenprotokoll statt Druckmodus.** `kimi -p` nimmt den Prompt nur als Programmargument (höchstens 128 KB) und führt
+   Werkzeuge ohne Rückfrage aus. `kimi acp` (JSON-RPC über Standardein- und -ausgabe) nimmt beliebig große Prompts, streamt,
+   nimmt Bilder und lässt Modell und Denkstufe je Sitzung wählen.
+3. **Keine Werkzeuge, nichts bleibt.** Jeder Lauf hat ein eigenes Wegwerf-Home: Anmeldung verlinkt, Konfiguration aus Konto-
+   und Modellangaben neu geschrieben, alle Werkzeuge aus, Verbotsregel, fester Systemsatz. Ein Werkzeugaufruf, eine
+   Rechteanfrage oder angebotene Werkzeuge im Sitzungsprotokoll lassen den Lauf scheitern. Das Home wird danach gelöscht.
+4. **Nicht still umschreiben.** Die CLI fasst lange Gespräche selbst zusammen und schreibt Statuszeilen in die Antwort. Die
+   Schwelle liegt am Ende des Fensters; fasst sie dennoch zusammen, antwortet das Gateway mit `context_length_exceeded`.
+   Wiederholungen der CLI laufen als Hinweis neben der Antwort; eine Wiederholung nach schon gesendetem Text ist ein Fehler.
+5. **Version festgeschrieben** (2.9.0): Die Punkte 3 und 4 hängen am Verhalten der Version. Anheben heißt neu prüfen.
+
+**Folgen.** Das Gateway braucht eine eigene Kimi-Anmeldung im Auth-Volume. Das nächtliche Selbst-Update hebt die Kimi-CLI nicht
+an. Neue Modelle erscheinen nach erneutem `kimi login`. Geprüft wurde mit der echten CLI gegen einen lokalen Ersatz für den
+Modellserver und mit automatischen Tests gegen eine nachgestellte CLI.
