@@ -161,8 +161,8 @@ only when its caller chose it.
 | Tools of the CLI | none. Each run gets a throw-away home with every tool switched off and a deny rule; a tool call or permission request of the CLI ends the run with an error |
 | Caller tools, `response_format` | ✅ through the inline JSON protocol (no decision file); `tool_choice: required` without a tool call is asked for once more |
 | Streaming, usage | ✅ real chunks; usage from the session transcript (cached input included, reasoning tokens not reported separately) |
-| `reasoning_effort` | `low` → thinking `low`, `medium` → `high`, `high` → `max`; where a model offers other levels the nearest is used or its default stays. Without the field the model's own default applies, which can be its highest level |
-| Images | inline `data:` URLs (png, jpeg, gif, webp). Other URLs → `400` |
+| `reasoning_effort` | `low` → thinking `low`, `medium` → `high`, `high` → `max`; where a model offers other levels the nearest is used, and without a matching one the request gets `400`. Without the field the model's own default applies, which can be its highest level |
+| Images | inline `data:` URLs (png, jpeg, gif, webp), at most 2000 pixels on the longer side and 3,932,160 bytes; other URLs or larger images → `400` (the CLI would shrink them and add its own text) |
 | Long input | the CLI would summarise a conversation near the end of the context window; the gateway answers `400 context_length_exceeded` instead of answering from a summary |
 | Rejected | `document_mode`, `web_search_options`, `logprobs`, `n>1` → `400`; `max_tokens` is accepted and has no effect |
 | Faults | `502` with the CLI's message (e.g. a used-up usage window); `503 backend_unavailable` without a login. `/health` reports them in `kimi`, never in `degraded` |

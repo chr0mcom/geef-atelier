@@ -131,10 +131,10 @@ async def lifespan(app: FastAPI):  # noqa: ANN001
 app = FastAPI(title="Atelier CLI Proxy", version="1.0.0", lifespan=lifespan)
 install_error_handlers(app)
 
-# Total concurrency the CLIs allow (claude + codex + kimi semaphores). Used for informational
-# rate-limit headers and the optional overload guard.
-_TOTAL_CONCURRENCY = (claude_adapter.MAX_CONCURRENT + codex_adapter.MAX_CONCURRENT
-                      + kimi_adapter.MAX_CONCURRENT)
+# Total concurrency the CLIs allow (claude + codex semaphores). Used for informational
+# rate-limit headers and the optional overload guard. kimi is left out: its slots serve only its
+# own endpoint, and counting them would promise claude and codex callers capacity they do not have.
+_TOTAL_CONCURRENCY = claude_adapter.MAX_CONCURRENT + codex_adapter.MAX_CONCURRENT
 # Optional overload protection: reject with 429 once this many requests are in flight.
 # 0 (default) disables it — requests then queue on the per-CLI semaphores as before.
 _MAX_INFLIGHT = int(os.getenv("CLI_PROXY_MAX_INFLIGHT", "0"))

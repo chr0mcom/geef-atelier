@@ -21,17 +21,23 @@ summary and write progress notes into the answer. A gateway must not rewrite the
 request, so that threshold is pushed to the end of the context window, and a run in which the
 CLI summarised anyway fails with 400 ``context_length_exceeded``.
 
+The CLI would also shrink a large image and add its own instructions about the original to the
+prompt. Images beyond its limits are therefore refused before the run.
+
 The gateway therefore behaves like a plain completion API. Tool calling uses the same inline
 JSON protocol as the other print-mode paths (see main.py); the CLI itself never gets a tool.
 """
 from __future__ import annotations
 
 import asyncio
+import base64
+import binascii
 import json
 import logging
 import os
 import re
 import shutil
+import time
 import tomllib
 from collections.abc import AsyncIterator
 from contextlib import aclosing
@@ -61,7 +67,7 @@ DEFAULT_MODEL_NAMES = frozenset({"", "kimi-default"})
 _MODEL_PREFIX = "kimi-code/"
 
 #: reasoning_effort of the request -> thinking levels of the CLI, in order of preference. Which
-#: levels exist depends on the model; if none of them is offered, the model's default stays.
+#: levels exist depends on the model; if none of them is offered, the request is refused.
 _THINKING_PREFERENCE: dict[str, tuple[str, ...]] = {
     "low": ("low", "on"),
     "medium": ("high", "on"),
@@ -107,6 +113,15 @@ _IMAGE_DATA_URL = re.compile(r"data:(image/(?:png|jpeg|gif|webp));base64,([A-Za-
 #: Wording of the CLI when the account's plan lacks the requested model. It arrives as an
 #: "Authentication required" error, but it is no fault of the login.
 _NOT_IN_PLAN = "does not have access to"
+
+#: What the CLI passes to the model unchanged; a larger image it would re-encode.
+IMAGE_MAX_EDGE = 2000
+IMAGE_MAX_BYTES = 3_932_160
+
+#: The CLI renews its access token under a lock directory beside the token (proper-lockfile,
+#: stale after 5 s). Stopping it between the answer of the token endpoint and the save of the new
+#: refresh token would invalidate the login, so a stop waits this long for a held lock.
+_REFRESH_LOCK_STALE_SECONDS = 5.0
 
 #: Longest single line of the ACP stream the gateway accepts.
 _LINE_LIMIT = 32 * 1024 * 1024
@@ -183,6 +198,60 @@ def _context_too_long() -> OpenAIError:
         param="messages", headers={"x-cli-proxy-provider": "kimi"})
 
 
+def image_size(data: bytes) -> tuple[int, int] | None:
+    """Width and height from the header of a PNG, GIF, JPEG or WebP image, else None."""
+    def number(start: int, length: int, order: str = "little") -> int:
+        return int.from_bytes(data[start:start + length], order)
+
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return number(16, 4, "big"), number(20, 4, "big")
+    if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
+        return number(6, 2), number(8, 2)
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP" and len(data) >= 30:
+        if data[12:16] == b"VP8X":
+            return number(24, 3) + 1, number(27, 3) + 1
+        if data[12:16] == b"VP8 ":
+            return number(26, 2) & 0x3FFF, number(28, 2) & 0x3FFF
+        if data[12:16] == b"VP8L":
+            bits = number(21, 4)
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        return None
+    if data[:2] == b"\xff\xd8":
+        position = 2
+        while position + 9 <= len(data) and data[position] == 0xFF:
+            marker = data[position + 1]
+            if marker == 0xFF:
+                position += 1
+            elif marker == 0x01 or 0xD0 <= marker <= 0xD9:
+                position += 2
+            elif 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                return number(position + 7, 2, "big"), number(position + 5, 2, "big")
+            else:
+                position += 2 + number(position + 2, 2, "big")
+    return None
+
+
+def _refused_image(message: str) -> OpenAIError:
+    return OpenAIError(message, status_code=400, code="unsupported_value", param="messages")
+
+
+def _check_image(encoded: str) -> None:
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        raise _refused_image("An image of the request is not valid base64.") from None
+    if len(data) > IMAGE_MAX_BYTES:
+        raise _refused_image(
+            f"The kimi backend takes images up to {IMAGE_MAX_BYTES} bytes; scale the image down.")
+    size = image_size(data)
+    if size is None or min(size) <= 0:
+        raise _refused_image("The size of an image could not be read; send png, jpeg, gif or webp.")
+    if max(size) > IMAGE_MAX_EDGE:
+        raise _refused_image(
+            f"The kimi backend takes images up to {IMAGE_MAX_EDGE} pixels on the longer side, "
+            f"this one has {size[0]}x{size[1]}; scale it down.")
+
+
 def prepare_request(req: ChatCompletionRequest) -> ChatCompletionRequest:
     """Take the inline images out of the messages and remember them for this request.
 
@@ -208,7 +277,9 @@ def prepare_request(req: ChatCompletionRequest) -> ChatCompletionRequest:
                     "The kimi backend accepts images only as base64 data: URLs "
                     "(png, jpeg, gif or webp).",
                     status_code=400, code="unsupported_value", param="messages")
-            blocks.append({"type": "image", "mimeType": match[1], "data": "".join(match[2].split())})
+            data = "".join(match[2].split())
+            _check_image(data)
+            blocks.append({"type": "image", "mimeType": match[1], "data": data})
             content.append({"type": "text", "text": f"[IMAGE {len(blocks)}]"})
         messages.append(message.model_copy(update={"content": content}))
     _images.set(tuple(blocks))
@@ -253,6 +324,7 @@ def build_config(persistent: dict[str, Any]) -> str:
     config: dict[str, Any] = {k: persistent[k] for k in _KEPT_SETTINGS if k in persistent}
     config["telemetry"] = False
     config["loop_control"] = dict(_LOOP_CONTROL)
+    config["image"] = {"max_edge_px": IMAGE_MAX_EDGE}
     config["tools"] = {"enabled": ["NoSuchTool"], "disabled": list(_DISABLED_TOOLS)}
     config["permission"] = {"rules": [{"decision": "deny", "pattern": "*"}]}
     text = "\n".join(_toml_table(config, ())) + "\n"
@@ -272,6 +344,7 @@ def _prepare_home(root: Path) -> tuple[Path, Path]:
     home, work = root / "home", root / "work"
     home.mkdir(mode=0o700)
     work.mkdir()
+    (root / "tmp").mkdir(mode=0o700)
     for name in ("credentials", "oauth"):
         target = persistent / name
         target.mkdir(mode=0o700, exist_ok=True)
@@ -289,6 +362,8 @@ def _environment(home: Path) -> dict[str, str]:
     env.update({
         "HOME": str(home),
         "KIMI_CODE_HOME": str(home),
+        # Anything the CLI puts aside goes the same way as its home.
+        "TMPDIR": str(home.parent / "tmp"),
         "KIMI_DISABLE_TELEMETRY": "1",
         "KIMI_DISABLE_CRON": "1",
         "KIMI_CODE_NO_AUTO_UPDATE": "1",
@@ -389,9 +464,14 @@ async def _configure(
     offered = [o.get("value") for o in _option(state, "thinking").get("options") or []]
     level = next((v for v in _THINKING_PREFERENCE.get(reasoning_effort, ()) if v in offered), None)
     if level is None:
-        log.info("kimi: model %s offers no thinking level for reasoning_effort=%s; its default stays",
-                 model or "(default)", reasoning_effort)
-        return
+        # Nothing has been sent to the model yet. Running at its default would claim a level that
+        # was never applied.
+        raise OpenAIError(
+            f"The Kimi model {_short(model or str(_option(state, 'model').get('currentValue')))} offers "
+            f"no thinking level for reasoning_effort={reasoning_effort} "
+            f"(offered: {', '.join(map(str, offered)) or 'none'}); leave the parameter out.",
+            status_code=400, code="unsupported_value", param="reasoning_effort",
+            headers={"x-cli-proxy-provider": "kimi"})
     await connection.call(
         "session/set_config_option", {"sessionId": session_id, "configId": "thinking", "value": level})
 
@@ -429,6 +509,32 @@ def read_transcript(home: Path, session_id: str) -> UsageParts:
                 cached += _count(usage, "inputCacheRead")
                 output += _count(usage, "output")
     return UsageParts(input_tokens=uncached + cached, output_tokens=output, cached_tokens=cached)
+
+
+def _token_refresh_running() -> bool:
+    now = time.time()
+    for lock in (Path(KIMI_HOME) / "oauth").glob("*.lock"):
+        try:
+            if now - lock.stat().st_mtime < _REFRESH_LOCK_STALE_SECONDS:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+async def _wait_for_token_refresh() -> None:
+    deadline = time.monotonic() + _REFRESH_LOCK_STALE_SECONDS
+    while _token_refresh_running() and time.monotonic() < deadline:
+        await asyncio.sleep(0.1)
+
+
+async def _stop(proc: asyncio.subprocess.Process) -> None:
+    """cli_process.stop, but not in the middle of a token renewal of a CLI that still runs."""
+    try:
+        if proc.returncode is None:
+            await _wait_for_token_refresh()
+    finally:
+        await cli_process.stop(proc)
 
 
 async def _session(
@@ -504,7 +610,7 @@ async def _session(
                     await proc.wait()
             except TimeoutError:
                 log.warning("kimi CLI did not exit after its input was closed; stopping it")
-                await cli_process.stop(proc)
+                await _stop(proc)
         yield ("usage", read_transcript(home, session_id))
     except TimeoutError:
         if cli_process.caller_limited():
@@ -513,7 +619,7 @@ async def _session(
     finally:
         # Also after a clean exit: stop() then only reaches helpers that still hold the output.
         try:
-            await cli_process.stop(proc)
+            await _stop(proc)
         finally:
             await stderr.close()
 

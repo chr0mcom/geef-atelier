@@ -162,8 +162,8 @@ diesen Anbieter also nur, wenn der Aufrufer ihn gewählt hat.
 | Werkzeuge der CLI | keine. Jeder Lauf bekommt ein Wegwerf-Home, in dem alle Werkzeuge abgeschaltet sind und eine Verbotsregel gilt; ein Werkzeugaufruf oder eine Rechteanfrage der CLI beendet den Lauf mit einem Fehler |
 | Werkzeuge des Aufrufers, `response_format` | ✅ über das JSON-Protokoll im Text (keine Entscheidungsdatei); `tool_choice: required` ohne Werkzeugaufruf wird einmal nachgefragt |
 | Streaming, Verbrauch | ✅ echte Teilstücke; Verbrauch aus dem Sitzungsprotokoll (zwischengespeicherte Eingabe enthalten, Denk-Token nicht getrennt ausgewiesen) |
-| `reasoning_effort` | `low` → Denkstufe `low`, `medium` → `high`, `high` → `max`; bietet ein Modell andere Stufen, gilt die nächstliegende oder sein Standard. Ohne das Feld gilt der Standard des Modells, das kann seine höchste Stufe sein |
-| Bilder | eingebettete `data:`-URLs (png, jpeg, gif, webp). Andere URLs → `400` |
+| `reasoning_effort` | `low` → Denkstufe `low`, `medium` → `high`, `high` → `max`; bietet ein Modell andere Stufen, gilt die nächstliegende, ohne passende kommt `400`. Ohne das Feld gilt der Standard des Modells, das kann seine höchste Stufe sein |
+| Bilder | eingebettete `data:`-URLs (png, jpeg, gif, webp), höchstens 2000 Pixel an der längeren Seite und 3 932 160 Bytes; andere URLs oder größere Bilder → `400` (die CLI würde sie verkleinern und eigenen Text einfügen) |
 | Lange Eingaben | nahe am Ende des Kontextfensters würde die CLI das Gespräch zusammenfassen; das Gateway antwortet mit `400 context_length_exceeded`, statt aus einer Zusammenfassung zu antworten |
 | Abgelehnt | `document_mode`, `web_search_options`, `logprobs`, `n>1` → `400`; `max_tokens` wird angenommen und hat keine Wirkung |
 | Störungen | `502` mit der Meldung der CLI (etwa ein aufgebrauchtes Nutzungsfenster); `503 backend_unavailable` ohne Anmeldung. `/health` zeigt sie unter `kimi`, nie in `degraded` |

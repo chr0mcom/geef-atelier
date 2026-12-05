@@ -7,10 +7,12 @@ was started with, so the tests can look at the throw-away home the gateway build
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import stat
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -57,6 +59,8 @@ state = {"model": "kimi-code/kimi-for-coding", "thinking": "max"}
 
 def options():
     levels = ["on", "max"] if state["model"].endswith("highspeed") else ["low", "high", "max"]
+    if state["model"].endswith("plain"):
+        levels = []
     return {"sessionId": "session_1", "configOptions": [
         {"id": "model", "currentValue": state["model"], "options": []},
         {"id": "thinking", "currentValue": state["thinking"], "options": [{"value": v} for v in levels]}]}
@@ -157,6 +161,9 @@ support_efforts = ["low", "high", "max"]
 provider = "managed:kimi-code"
 
 [models."kimi-code/k3"]
+provider = "managed:kimi-code"
+
+[models."kimi-code/plain"]
 provider = "managed:kimi-code"
 
 [thinking]
@@ -292,6 +299,17 @@ def test_reasoning_effort_becomes_a_level_the_model_offers(client, kimi, model, 
     assert _settings(kimi["run"]())["thinking"] == level
 
 
+@pytest.mark.parametrize("stream", [False, True])
+def test_a_thinking_level_the_model_lacks_is_refused(client, kimi, stream):
+    response = client.post("/v1/kimi/chat/completions",
+                           json={**_body(), "model": "plain", "reasoning_effort": "high", "stream": stream})
+
+    assert "offers no thinking level" in response.text
+    assert response.status_code == (200 if stream else 400)
+    assert not _prompts(kimi["run"]())
+    assert failover.last_events("kimi")["consecutive_failures"] == 0
+
+
 def test_streaming_delivers_the_chunks_and_the_usage(client, kimi):
     response = _post(client, stream=True, stream_options={"include_usage": True})
 
@@ -349,13 +367,65 @@ def test_structured_output(client, kimi, stream):
     assert "Ada" in response.text
 
 
-PNG = "data:image/png;base64,iVBORw0KGgo="
+def _png(width, height, padding=0):
+    return (b"\x89PNG\r\n\x1a\n" + (13).to_bytes(4, "big") + b"IHDR" + width.to_bytes(4, "big")
+            + height.to_bytes(4, "big") + bytes(9 + padding))
+
+
+def _jpeg(width, height):
+    app0 = b"\xff\xe0\x00\x04ab"
+    return (b"\xff\xd8" + app0 + b"\xff\xc2\x00\x0b\x08" + height.to_bytes(2, "big")
+            + width.to_bytes(2, "big") + b"\x01\x01\x11\x00\xff\xd9")
+
+
+def _webp(chunk, payload):
+    body = b"WEBP" + chunk + len(payload).to_bytes(4, "little") + payload
+    return b"RIFF" + len(body).to_bytes(4, "little") + body
+
+
+def _url(mime, data):
+    return f"data:image/{mime};base64," + base64.b64encode(data).decode()
+
+
+PNG_DATA = base64.b64encode(_png(10, 20)).decode()
+PNG = f"data:image/png;base64,{PNG_DATA}"
+
+
+@pytest.mark.parametrize("data,size", [
+    (_png(640, 480), (640, 480)),
+    (_jpeg(300, 200), (300, 200)),
+    (b"GIF89a" + (7).to_bytes(2, "little") + (9).to_bytes(2, "little"), (7, 9)),
+    (_webp(b"VP8X", bytes(4) + (1999).to_bytes(3, "little") + (999).to_bytes(3, "little")), (2000, 1000)),
+    (_webp(b"VP8 ", bytes(6) + (320).to_bytes(2, "little") + (240).to_bytes(2, "little")), (320, 240)),
+    (_webp(b"VP8L", b"\x2f" + (99 | (49 << 14)).to_bytes(4, "little") + bytes(5)), (100, 50)),
+    (b"not an image at all, just text", None),
+])
+def test_image_sizes_are_read_from_the_header(data, size):
+    assert kimi_adapter.image_size(data) == size
+
+
+@pytest.mark.parametrize("url", [
+    _url("png", _png(2001, 10)),
+    _url("jpeg", _jpeg(3000, 4000)),
+    _url("png", _png(10, 10, padding=kimi_adapter.IMAGE_MAX_BYTES)),
+    _url("png", b"no picture"),
+    "data:image/png;base64,abc",
+])
+def test_images_the_cli_would_rewrite_are_refused(client, kimi, url):
+    content = [{"type": "image_url", "image_url": {"url": url}}]
+
+    response = client.post("/v1/kimi/chat/completions",
+                           json={"model": "k3", "messages": [{"role": "user", "content": content}]})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["param"] == "messages"
+    assert not (kimi["runs"] / "run.json").exists()
 
 
 def test_inline_images_travel_as_image_blocks(client, kimi):
     content = [{"type": "text", "text": "compare"},
                {"type": "image_url", "image_url": {"url": PNG}},
-               {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,/9j/4A=="}}]
+               {"type": "image_url", "image_url": {"url": _url("jpeg", _jpeg(2000, 2000))}}]
 
     response = client.post("/v1/kimi/chat/completions",
                            json={"model": "k3", "messages": [{"role": "user", "content": content}]})
@@ -363,7 +433,7 @@ def test_inline_images_travel_as_image_blocks(client, kimi):
     assert response.status_code == 200
     prompt = _prompts(kimi["run"]())[0]["prompt"]
     assert prompt[0]["text"] == "[USER]\ncompare\n[IMAGE 1]\n[IMAGE 2]"
-    assert prompt[1] == {"type": "image", "mimeType": "image/png", "data": "iVBORw0KGgo="}
+    assert prompt[1] == {"type": "image", "mimeType": "image/png", "data": PNG_DATA}
     assert prompt[2]["mimeType"] == "image/jpeg"
     # The next request carries none of them.
     assert _post(client).status_code == 200
@@ -393,6 +463,8 @@ def test_every_run_gets_a_home_without_tools_and_leaves_nothing_behind(client, k
     assert config["permission"] == {"rules": [{"decision": "deny", "pattern": "*"}]}
     assert config["telemetry"] is False
     assert config["loop_control"] == {"reserved_context_size": 0, "compaction_trigger_ratio": 0.99}
+    assert config["image"] == {"max_edge_px": 2000}
+    assert "TMPDIR" in run["env"]
     assert not {"hooks", "mcp", "default_yolo", "extra_skill_dirs"} & set(config)
     assert config["providers"]["managed:kimi-code"]["oauth"]["key"] == "oauth/kimi-code"
     assert config["models"]["kimi-code/kimi-for-coding"]["support_efforts"] == ["low", "high", "max"]
@@ -498,6 +570,25 @@ def test_cancellation_ends_the_whole_process_group(kimi):
     assert list(kimi["ws"].iterdir()) == []
 
 
+@pytest.mark.parametrize("age,waits", [(0, True), (60, False)])
+def test_a_stop_waits_for_a_running_token_renewal(kimi, age, waits):
+    lock = kimi["home"] / "oauth" / "token.lock"
+    lock.mkdir(parents=True)
+    os.utime(lock, (time.time() - age, time.time() - age))
+
+    async def scenario():
+        asyncio.get_running_loop().call_later(0.4, lock.rmdir)
+        started = time.monotonic()
+        await kimi_adapter._wait_for_token_refresh()
+        elapsed = time.monotonic() - started
+        await asyncio.sleep(0.5)
+        return elapsed
+
+    elapsed = asyncio.run(scenario())
+
+    assert (0.3 < elapsed < 2) if waits else elapsed < 0.1
+
+
 # --- request checks -----------------------------------------------------------
 
 @pytest.mark.parametrize("extra,param", [
@@ -542,7 +633,7 @@ def test_api_key_is_checked(client, kimi, monkeypatch):
 def test_model_list(client, kimi):
     body = client.get("/v1/kimi/models").json()
 
-    assert [m["id"] for m in body["data"]] == ["kimi-for-coding", "kimi-for-coding-highspeed", "k3"]
+    assert [m["id"] for m in body["data"]] == ["kimi-for-coding", "kimi-for-coding-highspeed", "k3", "plain"]
     assert body["x_source"] == "config"
     assert body["x_aliases"] == {"kimi-default": "kimi-for-coding"}
     assert client.get("/v1/kimi/models/k3").status_code == 200

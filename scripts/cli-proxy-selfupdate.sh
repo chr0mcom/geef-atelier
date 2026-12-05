@@ -25,8 +25,8 @@
 #      Postgres-Container von Geef.Atelier antwortet. Es wird nicht gewartet und nichts nach Uhrzeit entschieden: Der nächste
 #      Lauf prüft den Zustand neu. FORCE=1 hebt die Prüfungen nicht auf. Der Rollback nach einem Fehlschlag tauscht ohne sie
 #      zurück, weil das neue Gateway dann nicht trägt.
-#   2. Ruhe abwarten (keine laufenden claude/codex/gemini/kimi-Prozesse im Container, höchstens WAIT_QUIET_SECONDS), sonst diese Nacht
-#      den Container-Teil überspringen.
+#   2. Ruhe abwarten (keine laufenden claude/codex/gemini/kimi-Prozesse im Container, höchstens WAIT_QUIET_SECONDS), sonst überspringt
+#      dieser Lauf den Container-Teil; der nächste prüft neu.
 #   3. Vor dem Build die Image-ID des LAUFENDEN Containers erfassen (`docker inspect -f '{{.Image}}'`) und genau diese ID als
 #      geef-atelier-cli-proxy:prev-<ts>-selfupdate sichern (nicht `latest`: nach einem manuellen Build kann `latest` auf ein
 #      anderes Image zeigen als der laufende Container, ein Rollback stellte dann ein Image wieder her, das nie lief). Ist keine
