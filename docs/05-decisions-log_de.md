@@ -4465,4 +4465,6 @@ Atelier an, bleibt er im Auftragstext stehen, wird aber nicht geprüft.
 
 **Folgen.** Das Gateway braucht eine eigene Kimi-Anmeldung im Auth-Volume. Das nächtliche Selbst-Update hebt die Kimi-CLI nicht
 an. Neue Modelle erscheinen nach erneutem `kimi login`. Geprüft wurde mit der echten CLI gegen einen lokalen Ersatz für den
-Modellserver und mit automatischen Tests gegen eine nachgestellte CLI.
+Modellserver und mit automatischen Tests gegen eine nachgestellte CLI. Nach der Anmeldung kamen echte Aufrufe an den Dienst
+dazu (Text, Streaming, Schema, Werkzeugaufruf, Bild). Dabei zeigte sich, dass die CLI nach einem Modellwechsel eine Denkstufe
+listen kann, die sie ablehnt; das Gateway nimmt dann die nächste passende.

@@ -116,6 +116,9 @@ _IMAGE_DATA_URL = re.compile(r"data:(image/(?:png|jpeg|gif|webp));base64,([A-Za-
 #: "Authentication required" error, but it is no fault of the login.
 _NOT_IN_PLAN = "does not have access to"
 
+#: Wording of the CLI when a model does not take the thinking level it is given.
+_UNKNOWN_LEVEL = "Unknown thinking value"
+
 #: A larger png, jpeg or still webp image the CLI would re-encode. One limit for all formats.
 IMAGE_MAX_EDGE = 2000
 IMAGE_MAX_BYTES = 3_932_160
@@ -464,18 +467,25 @@ async def _configure(
     if not reasoning_effort:
         return
     offered = [o.get("value") for o in _option(state, "thinking").get("options") or []]
-    level = next((v for v in _THINKING_PREFERENCE.get(reasoning_effort, ()) if v in offered), None)
-    if level is None:
-        # Nothing has been sent to the model yet. Running at its default would claim a level that
-        # was never applied.
-        raise OpenAIError(
-            f"The Kimi model {_short(model or str(_option(state, 'model').get('currentValue')))} offers "
-            f"no thinking level for reasoning_effort={reasoning_effort} "
-            f"(offered: {', '.join(map(str, offered)) or 'none'}); leave the parameter out.",
-            status_code=400, code="unsupported_value", param="reasoning_effort",
-            headers={"x-cli-proxy-provider": "kimi"})
-    await connection.call(
-        "session/set_config_option", {"sessionId": session_id, "configId": "thinking", "value": level})
+    for level in _THINKING_PREFERENCE.get(reasoning_effort, ()):
+        if level not in offered:
+            continue
+        try:
+            await connection.call(
+                "session/set_config_option", {"sessionId": session_id, "configId": "thinking", "value": level})
+            return
+        except RuntimeError as exc:
+            # After a model switch the CLI can still list the level of the model before.
+            if _UNKNOWN_LEVEL not in str(exc):
+                raise
+    # Nothing has been sent to the model yet. Running at its default would claim a level that was
+    # never applied.
+    raise OpenAIError(
+        f"The Kimi model {_short(model or str(_option(state, 'model').get('currentValue')))} takes "
+        f"no thinking level for reasoning_effort={reasoning_effort} "
+        f"(listed: {', '.join(map(str, offered)) or 'none'}); leave the parameter out.",
+        status_code=400, code="unsupported_value", param="reasoning_effort",
+        headers={"x-cli-proxy-provider": "kimi"})
 
 
 def _count(usage: dict[str, Any], key: str) -> int:

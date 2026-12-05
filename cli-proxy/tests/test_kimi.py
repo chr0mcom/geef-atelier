@@ -87,6 +87,13 @@ for line in sys.stdin:
         update("available_commands_update", availableCommands=[])
         send({"id": rid, "result": options()})
     elif method == "session/set_config_option":
+        # As the real CLI: after the switch to a model with fewer levels it still lists the level
+        # of the model before, and then refuses to set it.
+        stale = state["model"].endswith("highspeed") and params["value"] == "max"
+        refused = os.environ.get("FAKE_REFUSED_LEVELS", "").split(",")
+        if params["configId"] == "thinking" and (stale or params["value"] in refused):
+            send({"id": rid, "error": {"code": -32602, "message": "Invalid params: Unknown thinking value: " + params["value"]}})
+            continue
         state[params["configId"]] = params["value"]
         send({"id": rid, "result": options()})
     elif method == "session/prompt":
@@ -290,7 +297,7 @@ def test_names_of_the_default_model_change_nothing(client, kimi, name):
 
 @pytest.mark.parametrize("model,effort,level", [
     ("k3", "low", "low"), ("k3", "medium", "high"), ("k3", "high", "max"),
-    ("kimi-for-coding-highspeed", "low", "on"), ("kimi-for-coding-highspeed", "high", "max"),
+    ("kimi-for-coding-highspeed", "low", "on"), ("kimi-for-coding-highspeed", "high", "on"),
 ])
 def test_reasoning_effort_becomes_a_level_the_model_offers(client, kimi, model, effort, level):
     response = client.post("/v1/kimi/chat/completions",
@@ -300,12 +307,24 @@ def test_reasoning_effort_becomes_a_level_the_model_offers(client, kimi, model, 
     assert _settings(kimi["run"]())["thinking"] == level
 
 
+def test_a_model_whose_listed_levels_are_all_refused_gets_400(client, kimi, monkeypatch):
+    monkeypatch.setenv("FAKE_REFUSED_LEVELS", "max,high,on")
+
+    response = client.post("/v1/kimi/chat/completions",
+                           json={**_body(), "model": "k3", "reasoning_effort": "high"})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "unsupported_value"
+    assert not _prompts(kimi["run"]())
+    assert failover.last_events("kimi")["consecutive_failures"] == 0
+
+
 @pytest.mark.parametrize("stream", [False, True])
 def test_a_thinking_level_the_model_lacks_is_refused(client, kimi, stream):
     response = client.post("/v1/kimi/chat/completions",
                            json={**_body(), "model": "plain", "reasoning_effort": "high", "stream": stream})
 
-    assert "offers no thinking level" in response.text
+    assert "takes no thinking level" in response.text
     assert response.status_code == (200 if stream else 400)
     assert not _prompts(kimi["run"]())
     assert failover.last_events("kimi")["consecutive_failures"] == 0

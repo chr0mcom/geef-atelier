@@ -4298,4 +4298,6 @@ still reach Atelier, it stays in the request text but is not checked.
 
 **Consequences.** The gateway needs a Kimi login of its own in the auth volume. The nightly self-update does not raise the Kimi
 CLI. New models appear after another `kimi login`. Checked with the real CLI against a local stand-in for the model server and
-with automated tests against a stand-in CLI.
+with automated tests against a stand-in CLI. After the login, real calls to the service followed (text, streaming, schema,
+tool call, image). They showed that after a model switch the CLI can list a thinking level it then refuses; the gateway takes the
+next suitable one.
