@@ -1,11 +1,13 @@
-<nav class="lp-nav" aria-label="Main">
+<nav class="lp-nav@(OverNight ? " lp-night" : "")" aria-label="Main">
     <a class="brand" href="/" aria-label="Geef.Atelier, start page">
         <div class="crest" aria-hidden="true"></div>
         <div class="wordmark" aria-hidden="true">
             <span>geef</span><span class="dot">.</span><span class="atelier">atelier</span>
         </div>
     </a>
-    <div class="midnav">
+    @* On narrow screens the three links live in a menu. It opens and closes without a script (popover);
+       js/landing-nav.js only closes it after a link was followed. Browsers without popover show the bar as before. *@
+    <div class="midnav" id="lp-midnav" popover data-testid="landing-nav-links">
         <a href="/how-it-works" data-enhance-nav="false" data-testid="landing-how-it-works">How it works</a>
         <a href="/#for-whom" data-testid="landing-nav-for-whom">Who it is for</a>
         <a href="/self-host">Host it yourself</a>
@@ -21,10 +23,19 @@
             <a class="signin" href="/login" data-testid="landing-nav-sign-in">Sign in</a>
             <a class="lp-cta" href="/login" data-testid="landing-nav-enter">Enter the Atelier</a>
         }
+        <button type="button" class="lp-menu-btn" popovertarget="lp-midnav" aria-label="Menu" data-testid="landing-nav-menu">
+            <span aria-hidden="true"></span>
+        </button>
     </div>
 </nav>
 
 @code {
+    /// <summary>
+    /// The page begins with a night scene (the start page): the bar starts in the night palette, and the script of that page
+    /// gives it the palette of the page while it lies over a light section.
+    /// </summary>
+    [Parameter] public bool OverNight { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     bool _signedIn;

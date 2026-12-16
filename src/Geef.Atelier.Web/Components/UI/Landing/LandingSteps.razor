@@ -1,22 +1,38 @@
 @using Geef.Atelier.Application.Orders
-<section class="lp-section lp-steps" id="steps" aria-labelledby="lp-steps-title" data-testid="landing-steps">
-    <div class="lp-container">
-        <div class="lp-split-head">
-            <div>
-                <p class="lp-eyebrow">How it goes</p>
-                <h2 class="lp-h2" id="lp-steps-title">@StepWord steps from your words to your text.</h2>
-            </div>
-            <p class="lp-lede">
-                This is the standard way every text is written. There is no chat to steer and nothing to set up: you ask once, and the
-                result shows you what to fill in or check before you use it.
-            </p>
+<section class="lp-section lp-steps has-band" id="steps" aria-labelledby="lp-steps-title" data-testid="landing-steps">
+    <div class="lp-band lp-band--dark lp-night">
+        <LandingIllustrations Name="DeckleUp" />
+        <div class="lp-band-img" aria-hidden="true">
+            <img src="img/landing/type-case.webp" srcset="img/landing/type-case-1100.webp 1100w, img/landing/type-case.webp 2200w"
+                 sizes="100vw" width="2200" height="942" alt="" loading="lazy" decoding="async" />
         </div>
+        <div class="lp-band-scrim" aria-hidden="true"></div>
+        <div class="lp-container">
+            <div class="lp-split-head">
+                <div>
+                    <p class="lp-eyebrow">How it goes</p>
+                    <h2 class="lp-h2" id="lp-steps-title">@StepWord steps from your words to your text.</h2>
+                </div>
+                <p class="lp-lede">
+                    This is the standard way every text is written. There is no chat to steer and nothing to set up: you ask once, and the
+                    result shows you what to fill in or check before you use it.
+                </p>
+            </div>
+        </div>
+        <LandingIllustrations Name="DeckleDown" />
+    </div>
+    <div class="lp-container">
 
+        @* On a wide screen with motion allowed the script pins this block: the steps change with the scroll and the bench
+           beside them plays the example. On other screens the bench stands above the list and plays by itself while it is
+           in view. Without a script, or with less motion asked for, the wrappers do nothing and the bench is not shown. *@
         <div class="lp-flow@(StepCount > 5 ? " lp-flow--many" : "")" style="--steps: @StepCount; --retry-from: @RetryFrom; --retry-to: @RetryTo" data-testid="landing-flow">
+            <div class="lp-flow-stick">
+            <div class="lp-flow-main">
             <div class="lp-flow-ribbon" aria-hidden="true"><span class="ink"></span></div>
             <div class="lp-flow-retry" aria-hidden="true">
                 <LandingIllustrations Name="StepRetry" />
-                <span class="lp-flow-retry-label">@(Features.Reviewed ? "improved, then checked again" : "one more try, at most")</span>
+                <span class="lp-flow-retry-label">@RetryLabel</span>
             </div>
             <ol class="lp-flow-list">
 
@@ -100,6 +116,49 @@
                 <p class="pip-row"><span class="pip" aria-hidden="true"></span>You decide what to send</p>
             </li>
             </ol>
+            <div class="lp-flow-rail" aria-hidden="true">
+                <b class="ink"></b>
+                @for (var n = 1; n <= StepCount; n++)
+                {
+                    <i><span>@n</span></i>
+                }
+            </div>
+            </div>
+            <div class="lp-flow-bench" aria-hidden="true" data-testid="landing-flow-bench">
+                <span class="lp-flow-pill">@RetryLabel</span>
+                <div class="lp-bench lp-night">
+                    <img class="lp-bench-img" src="img/landing/bench-700.webp" srcset="img/landing/bench-700.webp 700w, img/landing/bench.webp 1200w"
+                         sizes="(max-width: 640px) 100vw, 640px" width="1200" height="1200" alt="" loading="lazy" decoding="async" />
+                    <div class="lp-live lp-day" data-phase="read">
+                        <div class="live-req">
+                            <span class="lp-tag">You write</span>
+                            <p class="live-typed"><span data-typed>@LandingExample.Request</span><i class="caret"></i></p>
+                        </div>
+                        @if (Features.Questions)
+                        {
+                            <div class="live-q">
+                                <span class="lp-tag">Atelier asks first</span>
+                                <p>Is this the first time the heating has failed?</p>
+                                <div class="chips"><span class="chip">Yes, the first time</span><span class="chip pick">No, it happened before</span></div>
+                            </div>
+                        }
+                        <div class="live-sheet">
+                            <span class="lp-tag">Your text</span>
+                            <div class="scan"></div>
+                            <LandingSheet Features="Features" Notes="true" />
+                            @if (Features.StyleEdit)
+                            {
+                                <span class="wc">wording edited</span>
+                            }
+                            <div class="dls"><span>Word</span><span>PDF</span><span>Markdown</span></div>
+                            <div class="seal"><i class="ring"></i><i class="ring r2"></i><b></b></div>
+                        </div>
+                        <ol class="live-rail"><li data-p="ask">Ask</li><li data-p="write">Write</li><li data-p="check">Check</li><li data-p="read">Read</li></ol>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="lp-motion" hidden data-testid="landing-motion-bench">Pause motion</button>
+            </div>
         </div>
 
         <p class="lp-flow-foot">
@@ -119,6 +178,8 @@
     ];
 
     int StepCount => Order.Length;
+
+    string RetryLabel => Features.Reviewed ? "improved, then checked again" : "one more try, at most";
 
     string StepWord => StepCount switch { 4 => "Four", 5 => "Five", 6 => "Six", _ => StepCount.ToString(System.Globalization.CultureInfo.InvariantCulture) };
 

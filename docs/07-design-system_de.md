@@ -2,7 +2,7 @@
 
 *[English](07-design-system.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-11-29 (D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: der neue Film unter dem Seitenkopf, sein Projekt und seine Dateien; davor 2026-11-28: D-093: Bausteine der Prüfrunden; davor 2026-11-27: D-091: mit dem Rückbau entfallene Teile gestrichen, Namen entfernter Aufstellungen; davor 2026-05-17, Mock-Stub-Status auf damaligen Stand gebracht; Tokens/Themes/Typografie unverändert seit PS-3-Design-Translation)*
+*Letzte Aktualisierung: 2026-12-16 (D-099: Szenen der Startseite, Paletten als Bereich, Menü auf schmalen Bildschirmen; davor 2026-11-29: D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: der neue Film unter dem Seitenkopf, sein Projekt und seine Dateien; davor 2026-11-28: D-093: Bausteine der Prüfrunden; davor 2026-11-27: D-091: mit dem Rückbau entfallene Teile gestrichen, Namen entfernter Aufstellungen; davor 2026-05-17, Mock-Stub-Status auf damaligen Stand gebracht; Tokens/Themes/Typografie unverändert seit PS-3-Design-Translation)*
 
 Das Atelier-Design-System ist aus einem HTML-Mockup in die Blazor-Server-App übertragen worden (PS-3); das Mockup gehört nicht mehr zum Repository. Dieser Leitfaden beschreibt Tokens, Themes, Typografie, Komponenten-Inventar und Mock-Stubs für zukünftige Entwicklung.
 
@@ -144,7 +144,7 @@ damals wurden umgesetzt (Kostenanzeige, Konten, verbundene Clients) oder sind mi
 - **Bootstrap:** vollständig entfernt in PS-3
 - **Kein Inline-Styling** in Komponenten (außer minimal in Pages)
 
-## Landing-Page (D-053, überarbeitet mit D-084)
+## Landing-Page (D-053, überarbeitet mit D-084 und D-099)
 
 **Route:** `/` — `Landing.razor`, `[AllowAnonymous]`, Static SSR (kein `@rendermode`), `LandingLayout.razor`. Sie liest dieselben
 Einstellungen wie „How it works“ über `HowItWorksFeatures` (`FeaturesFor(viewer)`) und reicht das Ergebnis an die Abschnitte weiter:
@@ -157,6 +157,47 @@ unten), `LandingExample` (erfundenes Beispiel als Korrekturbogen mit Randnotizen
 den Prüfungen sagt mit Prüfrunden „improved, then checked again“, ohne sie „one more try, at most“), `LandingCapabilities` (sechs
 Punkte und „What Atelier does not do“), `LandingAudiences` (#for-whom), `LandingPrivacy`, `LandingClosing`, `LandingFooter`.
 Inline-SVGs in `LandingIllustrations.razor` über `Name`.
+
+**Szenen (D-099).** Die Seite beginnt und endet im Nachtatelier, dazwischen liegt sie in der Palette der betrachtenden Person.
+
+- **Paletten als Bereich:** `.lp-night` setzt auf einem Element die Tokens von noir, `.lp-day` die von vellum (`atelier.css`,
+  dieselben Regeln wie `html.palette-*`; die Klasse steht dort in einer eigenen Zeile vor der Palette, weil das Filmwerkzeug die
+  Zeile `html.palette-… {` sucht). Seitenkopf, Film, Werkbank, Schluss, Fußzeile und das dunkle Bildband tragen `.lp-night`;
+  Karten, die Papiere der Werkbank und der Umschlag, die als Papier auf der Nacht liegen, tragen `.lp-day`. Die Kopfleiste trägt
+  `.lp-night`, solange sie über Seitenkopf, Film, dunklem Band oder Schluss liegt (`landing.js`); sie bleibt deckend.
+- **Textmarker:** `--lp-marker` (`atelier-landing.css`) ist das Gelb markierter Stellen auf Papier, in jeder Palette gleich.
+- **Seitenkopf:** `.lp-scene` (verborgen für Vorlesehilfen) zeigt das Bild des Ateliers. Auf dessen Bogen liegt die E-Mail des
+  Beispiels (`LandingSheet`, per `matrix3d` auf die vier Ecken des fotografierten Blatts gelegt) und schreibt sich Zeile für Zeile.
+  Zwei Karten schweben darüber (die Bitte aus `LandingExample.Request`, mit Rückfragen auch die Frage) und folgen dem Zeiger. Bis
+  1080 px liegt die Szene unter dem Text, damit „Enter the Atelier“ auf dem ersten Bildschirm bleibt.
+- **Bildbänder:** Die Köpfe von `LandingSteps` (dunkel, Setzkasten) und `LandingCapabilities` (hell, Korrekturbogen) stehen auf
+  einem Bild mit gerissener Kante (`DeckleUp`/`DeckleDown`).
+- **Schritte als Scroll-Szene:** Ab 1081 × 620 px bleibt der Block unter der Kopfleiste stehen (`.lp-flow.is-pinned`), das Scrollen
+  blättert die Schritte durch und führt rechts die Werkbank (`.lp-flow-bench`, verborgen für Vorlesehilfen): Bitte, Frage, Bogen,
+  Prüfung, Siegel, Download. Zurückscrollen nimmt alles zurück. Schmaler oder niedriger steht die Werkbank über der Liste und
+  spielt das Beispiel von selbst ab, solange sie zu sehen ist (`.lp-flow.is-played`), nach einer Pause von vorn. Ohne Skript oder
+  mit `prefers-reduced-motion` steht die Liste allein. Die Werkbank ist ein Lederpult im Lampenlicht (`bench.webp`), auf dem die
+  Papiere liegen.
+- **Schluss:** Ein Bogen faltet sich, gleitet in den Umschlag, das Siegel schließt ihn; danach kommt die Überschrift Buchstabe
+  für Buchstabe (`aria-label` trägt den ganzen Satz). Einmal, wenn der Abschnitt in den Blick kommt.
+- **Regel:** Das Markup steht im Endzustand. Das Skript nimmt ihn weg und spielt ihn vor; ohne Skript und mit
+  `prefers-reduced-motion` ist jede Szene sofort vollständig. Die Szenen folgen den Funktionsschaltern wie die Texte: ohne
+  Rückfragen keine Frage, ohne Faktenprüfung keine Wellenlinie, ohne Abschluss-Lektorat kein
+  „wording edited“.
+- **Bewegung anhalten:** Seitenkopf und selbst laufende Werkbank wiederholen sich und tragen einen Knopf, der beide anhält
+  (`.lp-motion`, `body.lp-paused`). Der Schluss spielt einmal, wird vom Umschlag ausgelöst und zeigt sofort sein Ende, wenn die
+  Tastatur dort ankommt.
+- **Volles Laden:** Der Body der öffentlichen Seiten und der Link der Marke tragen `data-enhance-nav="false"`. Tauschte Blazor nur
+  den Inhalt aus, liefen die Szenen der Startseite nicht an.
+- **Film:** Auch dieser Abschnitt steht in der Nacht; der Seitenkopf geht in ihn über, die gerissene Kante folgt danach.
+- **Bilder:** `wwwroot/img/landing/`, KI-erzeugt, ohne Text, `alt=""`. Seitenkopf und Bänder `<name>.webp` (2200 px) und
+  `<name>-1100.webp`; Werkbank und Schublade mit einer Fassung `-700`, die fünf Zielgruppen (`aud-*`) 960 px mit einer Fassung
+  `-480`. Nur das Bild des Seitenkopfs lädt sofort, alle anderen `loading="lazy"`.
+- **Bildmarke:** Kleine Stellen (Kopfleisten, Fußzeile) verwenden `--brand-mark-small`, eine kräftigere Vektorzeichnung.
+- **E-Mail auf dem Bogen:** Der Maßstab entsteht aus `tan(atan2())` zweier Längen. Die Länge läuft über die registrierte
+  Eigenschaft `--lp-sheet-h`, weil ältere Chrome-Versionen Container-Einheiten in `atan2()` falsch verstehen.
+- **Schmale Bildschirme:** Die drei Links der Kopfleiste sind ein Popover (`popover`/`popovertarget`), bis 900 px hinter einem
+  Menüknopf; es braucht kein Skript. `--lp-nav-h` nennt die Höhe der Kopfleiste je Breite (76/68/64 px) und muss zu ihr passen.
 
 **Der Film (D-094).** Direkt unter dem Seitenkopf: `LandingFilm` zeigt in rund 50 Sekunden an dem erfundenen Beispiel der Seite, was
 mit einem Satz geschieht. Er startet nur per Klick, mit Ton, nie von selbst; EN/DE wechselt Film, Standbild und Untertitel
@@ -177,15 +218,21 @@ nicht: Er zeigt Rückfragen, Prüfrunden, Faktenprüfung und Abschluss-Lektorat.
   Englisch (D-062).
 
 **CSS:** `wwwroot/atelier-landing.css`, nur Tokens der drei Paletten. Präfixe: `lp-*`, `ex-*`/`proof-*` (Beispiel), `lp-flow*`
-(Schritte), `cap`, `aud`. Neben Presse und Film nur eine orchestrierte Bewegung (die Schritte).
+(Schritte), `lp-scene*`/`lp-float*`/`lp-letter` (Seitenkopf), `lp-band*`, `lp-bench`/`lp-live`/`live-*` (Werkbank),
+`lp-env*`/`env-*` (Umschlag), `cap`, `aud`. Bewegung gibt es nur in den Szenen oben und im Film; Text bewegt sich nie so, dass
+er während des Lesens wandert, und kein Abschnitt verschiebt beim Laden das Layout.
 
-**JS:** `wwwroot/js/landing.js` — reines IIFE. Schritte: ein Durchlauf über `.lp-flow-step` (`is-active`/`has-passed`), der Bogen
-`.lp-flow-retry` erscheint, solange der Prüfschritt aktiv ist. `prefers-reduced-motion` markiert alle Schritte sofort.
-Scroll-Einblendung nur noch für den Film. Film: Der Klick startet ihn mit Ton; die Sprachknöpfe tauschen Quelle, Standbild und die Untertitelspur.
+**JS:** `wwwroot/js/landing.js` — reines IIFE. Schritte: angeheftet folgt der Stand dem Scrollen (`is-shown`/`is-above`,
+`is-active`/`has-passed`, Werkbank über `pre-*` und `data-phase`), sonst ein Durchlauf über `.lp-flow-step`; der Bogen
+`.lp-flow-retry` erscheint, solange der Prüfschritt aktiv ist. `prefers-reduced-motion` markiert alle Schritte sofort. Dazu:
+Seitenkopf (Schreiben, Karten, Staub), Farbe der Kopfleiste, Einblenden der Abschnitte (`.rv`), Schluss.
+`wwwroot/js/landing-nav.js` schließt das Menü nach einem Klick auf einen Link. Film: Der Klick startet ihn mit Ton; die Sprachknöpfe tauschen Quelle, Standbild und die Untertitelspur.
 
 **Tests:** `Web/HowItWorks/LandingWordsTests` (Wörter, Namen, Versprechen), `LandingSwitchesTests` (Schalterzustände, Zahlen,
 Überschriftenfolge), `LandingLinksTests` (jeder Link löst auf), `Web/E2E/LandingFlowTests` (hell/dunkel × Desktop/Telefon: kein
-seitliches Scrollen, kein Layoutsprung, Kontrast jedes Textes, Tastatur, Schritte), `Web/E2E/LandingFilmFlowTests` (Film unter dem Seitenkopf, Sprachwechsel, Dateien und ihre Content-Types),
+seitliches Scrollen, kein Layoutsprung, Kontrast jedes Textes, Tastatur, Schritte, Scroll-Szene, Schluss, Farbe der Kopfleiste,
+Lage der E-Mail auf dem Bogen, Seite ohne Skript, Menü), `Web/Components/LandingScenesTests` (Szenen verborgen für Vorlesehilfen,
+Bilder vorhanden, Szenen folgen den Schaltern), `Web/E2E/LandingFilmFlowTests` (Film unter dem Seitenkopf, Sprachwechsel, Dateien und ihre Content-Types),
 `Web/Film/FilmConsistencyTests` (feste Sätze, Prüfnamen und Länge des Films gegen die Anwendung; die ausgelieferten Dateien gegen
 das, woraus sie gerendert wurden).
 

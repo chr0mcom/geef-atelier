@@ -2,7 +2,7 @@
 
 *[English](05-decisions-log.md) · **Deutsch***
 
-*Letzte Aktualisierung: 2026-12-05 (D-098: Kimi als drittes Backend des cli-proxy; davor 2026-11-30: D-097: Sätze an den Assistenten, Prüfung aus Nutzersicht; davor am selben Tag: D-096: toter Code entfernt: MCP-Stümpfe, Messschalter, unbenutzte Methoden; davor 2026-11-29: D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: ein neuer Film für die Startseite, aus Code erzeugt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
+*Letzte Aktualisierung: 2026-12-16 (D-099: die Startseite als Nachtatelier mit Szenen; davor 2026-12-05: D-098: Kimi als drittes Backend des cli-proxy; davor 2026-11-30: D-097: Sätze an den Assistenten, Prüfung aus Nutzersicht; davor am selben Tag: D-096: toter Code entfernt: MCP-Stümpfe, Messschalter, unbenutzte Methoden; davor 2026-11-29: D-095: Tonaufnahmen und Filme gehören nicht ins Repository; davor am selben Tag: D-094: ein neuer Film für die Startseite, aus Code erzeugt; davor 2026-11-28: D-093: Prüfrunden mit Beratern und Abschluss-Lektorat sind der Standardweg; davor 2026-11-27: Zusätze zu D-090 und D-092 nach der abschließenden Doku-Prüfung; D-092: Datenbank und Dateiablage aufgeräumt, eine Baseline-Migration; zweiter Zusatz zu D-087: „Extra careful“ entfällt; D-091: Rückbau, Schnitt 2, nur der Standardweg bleibt; zuvor D-090: Gateway-Failover nur auf dasselbe Modell; D-089: Rückbau, Schnitt 1; D-088: MCP-Skill und Rückfragen als Formular; D-085: ältere Prüfschleife, drei Schutzschalter; D-087: „Extra careful“ mit Gliederung hinter Schalter, Schleifen-Schalter je Konto, Messung vorbereitet; zuvor D-086: MCP-Server-Hinweise unter der Kürzungsgrenze, SDK exakt 2.4.0; zuvor 2026-11-26, D-083: Gedächtnis, kleinste Form, „Tell Atelier once“; D-077: Abschluss des Umbaus, Etappen 1b, 7, 8 und 9 nicht gebaut, Etappe 8a Werkstatt-Einstiege nur für Admins; D-076: Etappe 6, Dateien über MCP mit Upload-Ticket und Ablehnungszählung; zuvor 2026-11-24, Zusatz zu D-070: konservative Längenprüfung und Upload-Antworten; D-069 ergänzt: Etappe 1 Direktweg-Engine; D-070 ergänzt: Etappe 1 Aufträge, Quellen und Anzeigezustand; D-067 ergänzt: Etappe 0 Sicherheitsnetz; D-068 ergänzt: Richtung Umbau mit Auftrag, Direktweg, Rückfragen, Quellen und Gedächtnis; zuvor 2026-11-23, D-066/12 ergänzt: explizites `model_domain`, ein Zuweisungsprädikat; zuvor D-066/10–11: Codex-Always-latest-Aliase, nächtlicher Host-Abgleich, Härtung nach Review; zuvor 2026-11-22, D-066 ergänzt: Modellmatrix nach Rolle und Gebiet, Claude/OpenAI nur über den cli-proxy; zuvor 2026-11-12, D-065 ergänzt: Bilderzeugung im cli-proxy; zuvor 2026-08-04, D-064 ergänzt: dynamischer Modell-Katalog für CLI-Provider, inkl. Wächter-Regel und Post-Deploy-Checkliste)*
 
 Chronologisches Protokoll aller Entscheidungen aus dem Brainstorming.
 
@@ -4468,3 +4468,42 @@ an. Neue Modelle erscheinen nach erneutem `kimi login`. Geprüft wurde mit der e
 Modellserver und mit automatischen Tests gegen eine nachgestellte CLI. Nach der Anmeldung kamen echte Aufrufe an den Dienst
 dazu (Text, Streaming, Schema, Werkzeugaufruf, Bild). Dabei zeigte sich, dass die CLI nach einem Modellwechsel eine Denkstufe
 listen kann, die sie ablehnt; das Gateway nimmt dann die nächste passende.
+
+## D-099 — Die Startseite als Nachtatelier mit Szenen (2026-12-16)
+
+**Status:** umgesetzt.
+
+**Warum.** Die Startseite war ruhig und vollständig, aber ein reiner Lesetext: ein Bild, eine Bewegung. Gewünscht war eine Seite,
+die beim ersten Blick und am Ende Eindruck macht, ohne dass sie mehr verspricht oder schwerer zu lesen wird. Drei Entwürfe
+standen zur Wahl; gewählt wurde das Nachtatelier, ergänzt um die Bewegungen des Entwurfs „Papier in Bewegung“.
+
+**Entscheidung.**
+
+1. **Anfang und Ende in der Nacht, die Mitte in der Palette der Person.** Seitenkopf, Schluss und Fußzeile tragen die Tokens von
+   noir, gleich welche Palette gewählt ist (`.lp-night`); was als Papier darauf liegt, die von vellum (`.lp-day`). Dafür wurden
+   keine Farben erfunden: Beide Klassen sind zusätzliche Selektoren der vorhandenen Palettenregeln.
+2. **Szenen zeigen das Beispiel der Seite, nichts Neues.** Der Bogen im Bild des Seitenkopfs, die Werkbank neben den Schritten
+   und der Umschlag am Schluss zeigen dieselbe erfundene E-Mail wie der Abschnitt „A made-up example“. Sie folgen denselben
+   Funktionsschaltern wie die Texte und sind für Vorlesehilfen verborgen, weil der Text daneben alles sagt.
+3. **Die Schritte folgen dem Scrollen.** Auf breiten Bildschirmen bleibt der Block stehen und das Scrollen blättert Schritt für
+   Schritt; zurück geht es genauso. Auf schmalen und niedrigen Bildschirmen steht die Werkbank über der Liste und spielt das
+   Beispiel von selbst ab, solange sie zu sehen ist.
+4. **Der Endzustand steht im Markup.** Das Skript nimmt ihn weg und spielt ihn vor. Ohne Skript und mit
+   `prefers-reduced-motion` ist jede Szene vollständig, und kein Text hängt an einer Bewegung.
+5. **Die Kopfleiste bleibt deckend.** Sie wechselt nur die Palette, wenn sie über einer Nachtszene liegt.
+6. **Bilder sind erzeugt, nicht fotografiert,** und zeigen keinen Text. Zehn Motive in zwei Größen (WebP): Seitenkopf, zwei
+   Bildbänder, das Leder der Werkbank, die Schublade neben „Where your words go“ und je ein Bild für die fünf Zielgruppen. Nur
+   das erste lädt sofort.
+7. **Nebenbei behoben:** fehlendes Leerzeichen im Einleitungstext, kein Menü auf schmalen Bildschirmen (jetzt ein Popover ohne
+   Skript), die Bildmarke der Kopfleiste (68 KB für 22 px, jetzt eine kräftigere Vektorzeichnung mit einem halben KB,
+   `--brand-mark-small`), Schriften der Startseite werden vorab geladen, die Farbe von „Loading…“ (in der hellen Palette zu blass).
+8. **Der Film steht im Dunkeln.** Der Seitenkopf geht in den Filmabschnitt über, der ebenfalls `.lp-night` trägt; die gerissene
+   Kante zur Seite folgt erst nach dem Film.
+9. **Das Filmwerkzeug bleibt unberührt.** Es liest Farben und Bildmarke aus `atelier.css` und findet eine Palette an der Zeile
+   `html.palette-… {`. Die Klassen `.lp-night` und `.lp-day` stehen deshalb in einer eigenen Zeile davor, und `--brand-mark`
+   behält ihr Bild. Sonst müssten beide Filme neu gerendert werden, ohne anders auszusehen.
+
+**Folgen.** Die Regel „neben Presse und Film nur eine orchestrierte Bewegung“ gilt nicht mehr; an ihre Stelle tritt Punkt 4. Die
+Illustration der Presse (`HeroPress`) entfällt. `--lp-nav-h` muss zur Höhe der Kopfleiste passen, sonst sitzt die angeheftete
+Szene falsch; ein Test hält das fest. Nicht angefasst: die Cache-Dauer der Schriften und das Standbild des Films, das weiter
+sofort lädt.

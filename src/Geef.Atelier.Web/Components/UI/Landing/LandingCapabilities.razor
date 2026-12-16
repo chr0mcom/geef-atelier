@@ -1,17 +1,28 @@
 @using Geef.Atelier.Web.Components.UI.Orders
 
-<section class="lp-section lp-caps" id="rely" aria-labelledby="lp-caps-title" data-testid="landing-rely">
-    <div class="lp-container">
-        <div class="lp-split-head">
-            <div>
-                <p class="lp-eyebrow">What you can count on</p>
-                <h2 class="lp-h2" id="lp-caps-title">What it does for you, and what it does not.</h2>
-            </div>
-            <p class="lp-lede">
-                A text that reads well can still be wrong. Atelier is built to show you where it may be: what it was given, what it had
-                to guess and what it checked.
-            </p>
+<section class="lp-section lp-caps has-band" id="rely" aria-labelledby="lp-caps-title" data-testid="landing-rely">
+    <div class="lp-band lp-band--light lp-day">
+        <LandingIllustrations Name="DeckleUp" />
+        <div class="lp-band-img" aria-hidden="true">
+            <img src="img/landing/proof-sheet.webp" srcset="img/landing/proof-sheet-1100.webp 1100w, img/landing/proof-sheet.webp 2000w"
+                 sizes="100vw" width="2000" height="1130" alt="" loading="lazy" decoding="async" />
         </div>
+        <div class="lp-band-scrim" aria-hidden="true"></div>
+        <div class="lp-container">
+            <div class="lp-split-head">
+                <div>
+                    <p class="lp-eyebrow">What you can count on</p>
+                    <h2 class="lp-h2" id="lp-caps-title">What it does for you, and what it does not.</h2>
+                </div>
+                <p class="lp-lede">
+                    A text that reads well can still be wrong. Atelier is built to show you where it may be: what it was given, what it had
+                    to guess and what it checked.
+                </p>
+            </div>
+        </div>
+        <LandingIllustrations Name="DeckleDown" />
+    </div>
+    <div class="lp-container">
 
         <div class="caps-grid">
             <div class="cap" data-testid="landing-cap-files">

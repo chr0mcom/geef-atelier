@@ -3,7 +3,9 @@
 
 @if (Services.GetService<LandingFilmFiles>() is not { Present: false })
 {
-    <section class="lp-section lp-film lp-reveal" id="film">
+    @* The film is shown in the dark: the section continues the night of the hero, and the torn edge to the page follows it. *@
+    <section class="lp-section lp-film lp-night" id="film">
+        <div class="lp-film-light" aria-hidden="true"></div>
         <div class="lp-container">
             <div class="lp-film-head">
                 <p class="lp-eyebrow centered">The film · @LengthSeconds seconds</p>
@@ -48,6 +50,7 @@
                 </div>
             </div>
         </div>
+        <LandingIllustrations Name="DeckleDown" />
     </section>
 }
 

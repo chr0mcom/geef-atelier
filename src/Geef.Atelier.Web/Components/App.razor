@@ -14,6 +14,14 @@
     {
         <link rel="stylesheet" href="@Assets["atelier-landing.css"]" />
     }
+    @if (IsLanding)
+    {
+        @* The three fonts of the first screen. Without this the browser asks for them only after it has read the
+           style sheet, and the headline changes its face a moment later. The addresses are the ones atelier.css names. *@
+        <link rel="preload" href="fonts/Newsreader-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+        <link rel="preload" href="fonts/Newsreader-Italic-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+        <link rel="preload" href="fonts/Geist-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    }
     <ImportMap />
     <!-- Modern PNG favicons -->
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png" />
@@ -30,13 +38,18 @@
     <HeadOutlet />
     <script defer src="@Assets["js/theme.js"]"></script>
     <script defer src="@Assets["js/email-deobfuscate.js"]"></script>
+    @if (UsesLandingChrome)
+    {
+        <script defer src="@Assets["js/landing-nav.js"]"></script>
+    }
     @if (IsLanding)
     {
         <script defer src="@Assets["js/landing.js"]"></script>
     }
 </head>
 
-<body class="@BodyClass">
+@* The public pages are always loaded in full: exchanging only the content would take the start page its scenes. *@
+<body class="@BodyClass" data-enhance-nav="@(UsesLandingChrome ? "false" : null)">
     <Routes />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>

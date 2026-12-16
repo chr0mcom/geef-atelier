@@ -2,7 +2,7 @@
 
 *[Deutsch](05-decisions-log_de.md) · **English***
 
-*Last updated: 2026-12-05 (D-098: Kimi as a third backend of the cli-proxy; before that 2026-11-30: D-097: sentences meant for the assistant, checks from the user's side; before that on the same day: D-096: dead code removed: MCP stubs, measurement switches, unused methods; before that 2026-11-29: D-095: recordings and films are not part of the repository; before that on the same day: D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
+*Last updated: 2026-12-16 (D-099: the start page as a night atelier with scenes; before that 2026-12-05: D-098: Kimi as a third backend of the cli-proxy; before that 2026-11-30: D-097: sentences meant for the assistant, checks from the user's side; before that on the same day: D-096: dead code removed: MCP stubs, measurement switches, unused methods; before that 2026-11-29: D-095: recordings and films are not part of the repository; before that on the same day: D-094: a new film for the start page, made from code; before that 2026-11-28: D-093: review rounds with advisors and the final style edit are the standard way; before that 2026-11-27: addenda to D-090 and D-092 after the final documentation check; D-092: database and file store cleanup, one baseline migration; second addendum to D-087: "Extra careful" goes; D-091: cleanup, cut 2, only the standard way remains; before that D-090: gateway failover to the same model only; D-089: cleanup, cut 1; D-088: MCP skill and questions as a form; D-085: older review loop, three safeguard switches; D-087: “Extra careful” with an outline behind a switch, loop switches per account, measurement prepared; before that D-086: MCP server instructions below the cut-off, SDK exactly 2.4.0; before 2026-11-26, D-083: memory in its smallest form, "Tell Atelier once"; D-077: completion of the rebuild, stages 1b, 7, 8 and 9 not built, stage 8a workshop entries for administrators only; D-076: stage 6, files over MCP with an upload ticket and counting refusals; before that 2026-11-24, D-070 addendum: conservative length check and upload answers; D-069 added: stage 1 direct-path engine; D-070 added: stage 1 orders, sources and display state; D-067 added: stage 0 safety net; D-068 added: direction of the rebuild with order, direct path, questions, sources and memory; before that 2026-11-23, D-066 extended incl. /12 explicit model_domain and a single assignment rule: codex always-latest aliases, nightly host sync, review hardening; before that 2026-11-22, D-066 added: model matrix by role and domain, Claude/OpenAI only via the cli-proxy; before that 2026-11-12, D-065 added: image generation in the cli-proxy; before that 2026-08-04, D-064 added: dynamic model catalog for CLI providers, incl. the guard rule and the post-deploy checklist)*
 
 Chronological log of all decisions from the brainstorming.
 
@@ -4301,3 +4301,41 @@ CLI. New models appear after another `kimi login`. Checked with the real CLI aga
 with automated tests against a stand-in CLI. After the login, real calls to the service followed (text, streaming, schema,
 tool call, image). They showed that after a model switch the CLI can list a thinking level it then refuses; the gateway takes the
 next suitable one.
+
+## D-099 — The start page as a night atelier with scenes (2026-12-16)
+
+**Status:** implemented.
+
+**Why.** The start page was calm and complete, but plain reading matter: one picture, one motion. Wanted was a page that makes
+an impression at first sight and at its end without promising more or becoming harder to read. Three drafts were on offer; the
+night atelier was chosen, with the motion of the draft "Paper in motion" added.
+
+**Decision.**
+
+1. **Beginning and end in the night, the middle in the palette of the person.** Hero, closing and footer carry the tokens of
+   noir whatever palette is chosen (`.lp-night`); what lies on them as paper carries those of vellum (`.lp-day`). No colours
+   were invented for this: both classes are additional selectors of the existing palette rules.
+2. **Scenes show the example of the page, nothing new.** The sheet in the picture of the hero, the bench beside the steps and
+   the envelope at the end show the same made-up email as the section "A made-up example". They follow the same feature
+   switches as the texts and are hidden from screen readers, because the text beside them says it all.
+3. **The steps follow the scroll.** On wide screens the block stays in place and scrolling turns step after step; back works
+   the same way. On narrow and low screens the bench stands above the list and plays the example by itself while it is in view.
+4. **The end state stands in the markup.** The script takes it away and plays it. Without a script and with
+   `prefers-reduced-motion` every scene is complete, and no text depends on a motion.
+5. **The top bar stays opaque.** It only changes its palette while it lies over a night scene.
+6. **Pictures are generated, not photographed,** and show no text. Ten motifs in two sizes (WebP): hero, two picture bands, the
+   leather of the bench, the drawer beside "Where your words go" and one picture for each of the five audiences. Only the
+   first loads at once.
+7. **Fixed along the way:** a missing space in the introduction, no menu on narrow screens (now a popover without a script),
+   the brand mark of the top bar (68 KB for 22 px, now a bolder vector drawing of half a KB, `--brand-mark-small`), the fonts
+   of the start page are preloaded, the colour of "Loading…" (too pale on the light palette).
+8. **The film stands in the dark.** The hero fades into the film section, which carries `.lp-night` as well; the torn edge to the
+   page follows after the film.
+9. **The film tool stays untouched.** It reads colours and brand mark from `atelier.css` and finds a palette by the line
+   `html.palette-… {`. The classes `.lp-night` and `.lp-day` therefore stand on a line of their own before it, and `--brand-mark`
+   keeps its picture. Otherwise both films would have to be rendered again without looking any different.
+
+**Consequences.** The rule "only one orchestrated motion besides the press and the film" no longer holds; item 4 takes its
+place. The illustration of the press (`HeroPress`) is gone. `--lp-nav-h` has to match the height of the top bar, otherwise the
+pinned scene sits wrong; a test pins that down. Not touched: the cache lifetime of the fonts and the still picture of the film,
+which still loads at once.

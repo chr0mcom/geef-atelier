@@ -1,9 +1,9 @@
-<footer class="lp-footer">
+<footer class="lp-footer@(Night ? " lp-night" : "")">
     <div class="lp-container">
         <div class="row">
             <div>
                 <div class="brand">
-                    <div aria-hidden="true" style="width: 34px; height: 34px; border: 1px solid var(--hairline-strong); border-radius: 50%; background: var(--brand-mark) center / 64% no-repeat, var(--surface)"></div>
+                    <div aria-hidden="true" style="width: 34px; height: 34px; border: 1px solid var(--hairline-strong); border-radius: 50%; background: var(--brand-mark-small) center / 76% no-repeat, var(--surface)"></div>
                     <div style="font-family: var(--font-display); font-size: 19px; display: flex; align-items: baseline; gap: 2px">
                         <span>geef</span>
                         <span style="color: var(--hero); font-family: var(--font-mono)">.</span>
@@ -47,3 +47,8 @@
         </div>
     </div>
 </footer>
+
+@code {
+    /// <summary>The page ends with a night scene (the start page), so the footer keeps the night palette.</summary>
+    [Parameter] public bool Night { get; set; }
+}

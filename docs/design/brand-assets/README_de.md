@@ -47,11 +47,11 @@ Direkt adressierte Größen (ohne Prefix); bis auf `favicon-192.png`, das dort k
 
 ## Theme-Mapping
 
-| Palette | brand-mark | hero-mark |
+| Palette | brand-mark-small | hero-mark |
 |---|---|---|
-| `palette-vellum` | `mark-dark.png` (= quill-dark) | `mark-dark.png` |
-| `palette-noir` | `mark-light.png` (= quill-light) | `mark-light.png` |
-| `palette-petrol` | `mark-sand.png` (= quill-sand) | `mark-sand.png` |
+| `palette-vellum` | `mark-dark-small.svg` | `mark-dark.png` |
+| `palette-noir` | `mark-light-small.svg` | `mark-light.png` |
+| `palette-petrol` | `mark-sand-small.svg` | `mark-sand.png` |
 
 ## Production-Asset-Ablage
 
@@ -70,8 +70,11 @@ wwwroot/
 └── img/brand/
     ├── mark-dark.png       (= quill-dark.png)
     ├── mark-light.png      (= quill-light.png)
-    └── mark-sand.png       (= quill-sand.png)
+    ├── mark-sand.png       (= quill-sand.png)
+    └── mark-*-small.svg    (für `--brand-mark-small`)
 ```
+
+Die Dateien `mark-*-small.svg` sind kräftigere Vektorzeichnungen derselben Marken mit je rund einem halben KB. `--brand-mark-small` zeigt überall dort auf sie, wo die Marke höchstens 43 px groß erscheint (Kopfleisten, Fußzeile), weil die feinen Linien der großen Zeichnung dort verschwinden. `--brand-mark` und `--hero-mark` (Anmeldeseite, 240 px) behalten die große Datei; das Filmwerkzeug liest `--brand-mark`. Wird eine Marke neu gezeichnet, die kleine Zeichnung mit anpassen.
 
 ## TODOs
 
