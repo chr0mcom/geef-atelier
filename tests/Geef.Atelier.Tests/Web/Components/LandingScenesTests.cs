@@ -26,15 +26,46 @@ public sealed class LandingScenesTests : TestContext
 
         var cut = RenderComponent<Landing>();
 
-        foreach (var selector in new[] { ".lp-scene", ".lp-flow-bench", ".lp-flow-rail", ".lp-env-stage", ".lp-close-light" })
+        foreach (var selector in new[] { ".lp-scene", ".lp-flow-bench", ".lp-flow-rail", ".lp-env-stage", ".lp-close-light", ".lp-film-light", ".aud-pic", ".lp-pic" })
             Assert.Equal("true", cut.Find(selector).GetAttribute("aria-hidden"));
         Assert.Equal(2, cut.FindAll(".lp-band-img").Count);
         Assert.All(cut.FindAll(".lp-band-img, .lp-band-scrim, .lp-deckle, canvas"), e => Assert.NotNull(e.Closest("[aria-hidden='true']")));
-        Assert.Equal(3, cut.FindAll(".landing img").Count);
+        // Hero, two bands, the bench, one still life for each of the five groups, and the drawer beside the privacy text.
+        Assert.Equal(10, cut.FindAll(".landing img").Count);
+        Assert.Equal(cut.FindAll(".aud").Count, cut.FindAll(".aud .aud-pic img").Count);
+        Assert.All(cut.FindAll(".landing img"), img => Assert.NotNull(img.Closest("[aria-hidden='true']")));
         Assert.All(cut.FindAll(".landing img"), img => Assert.Equal("", img.GetAttribute("alt")));
         // The heads of the two sections stay ordinary text on their bands.
         Assert.Null(cut.Find("#lp-steps-title").Closest("[aria-hidden='true']"));
         Assert.Null(cut.Find("#lp-caps-title").Closest("[aria-hidden='true']"));
+    }
+
+    [Fact]
+    public void The_film_continues_the_night_of_the_hero_and_the_papers_on_the_bench_lie_in_the_light()
+    {
+        this.AddTestAuthorization().SetNotAuthorized();
+
+        var cut = RenderComponent<Landing>();
+
+        Assert.Contains("lp-night", cut.Find("#film").ClassList);
+        Assert.Contains("lp-night", cut.Find(".lp-bench").ClassList);
+        Assert.Contains("lp-day", cut.Find(".lp-live").ClassList);
+    }
+
+    [Theory]
+    [InlineData("vellum", "dark")]
+    [InlineData("noir", "light")]
+    [InlineData("petrol", "sand")]
+    public void Small_places_use_the_bolder_drawing_of_the_brand_mark(string palette, string mark)
+    {
+        var webRoot = Path.Combine(RepositoryRoot(), "src", "Geef.Atelier.Web", "wwwroot");
+        var css = File.ReadAllText(Path.Combine(webRoot, "atelier.css"));
+        var start = css.IndexOf($"html.palette-{palette}", StringComparison.Ordinal);
+        var block = css[start..css.IndexOf("\n}", start, StringComparison.Ordinal)];
+
+        Assert.Contains($"--brand-mark-small: url('/img/brand/mark-{mark}-small.svg')", block, StringComparison.Ordinal);
+        Assert.Contains($"url('/img/brand/mark-{mark}.png')", block, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(webRoot, "img", "brand", $"mark-{mark}-small.svg")));
     }
 
     [Fact]

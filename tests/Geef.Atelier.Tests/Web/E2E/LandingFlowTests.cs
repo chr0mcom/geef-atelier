@@ -89,7 +89,8 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
             Shipped(services);
             services.PostConfigure<ReviewOptions>(o => o.Mode = review);
         });
-        // Narrower than the pinned scene needs: the steps are a list here, marked once when they come into view.
+        // Narrower than the pinned scene needs: the steps are a list here, marked once when they come into view, and the
+        // bench above them plays the example by itself.
         var context = await ContextAsync(host, "vellum", 1000, 900, ReducedMotion.NoPreference);
         var page = await context.NewPageAsync();
         try
@@ -98,7 +99,8 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
             var flow = page.Locator("[data-testid='landing-flow']");
             await flow.ScrollIntoViewIfNeededAsync();
             Assert.DoesNotContain("is-pinned", await flow.GetAttributeAsync("class") ?? "", StringComparison.Ordinal);
-            Assert.False(await page.Locator("[data-testid='landing-flow-bench']").IsVisibleAsync());
+            Assert.Contains("is-played", await flow.GetAttributeAsync("class") ?? "", StringComparison.Ordinal);
+            Assert.True(await page.Locator("[data-testid='landing-flow-bench']").IsVisibleAsync());
             await page.WaitForFunctionAsync(
                 "() => { const s = [...document.querySelectorAll('.lp-flow-step')]; return s.length > 0 && s.every(x => x.classList.contains('has-passed')); }",
                 null, new PageWaitForFunctionOptions { Timeout = 15_000 });
@@ -222,6 +224,40 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
     }
 
     [Theory]
+    [InlineData("vellum", 390, 844)]
+    [InlineData("noir", 390, 844)]
+    [InlineData("vellum", 820, 1100)]
+    public async Task On_a_narrow_screen_the_bench_plays_the_example_by_itself_up_to_the_seal(string palette, int width, int height)
+    {
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        var context = await ContextAsync(host, palette, width, height, ReducedMotion.NoPreference);
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync($"{host.BaseUrl}/");
+            await page.Locator("[data-testid='landing']").WaitForAsync(new LocatorWaitForOptions { Timeout = 15_000 });
+            // Out of view the example waits at its beginning.
+            var bench = page.Locator(".lp-live");
+            Assert.Contains("pre-sheet", await bench.GetAttributeAsync("class") ?? "", StringComparison.Ordinal);
+
+            await page.EvaluateAsync("document.querySelector('.lp-bench').scrollIntoView({ block: 'center' })");
+            await page.WaitForFunctionAsync("() => !document.querySelector('.lp-live').className.includes('pre-')", null, new PageWaitForFunctionOptions { Timeout = 40_000 });
+            Assert.Equal("read", await bench.GetAttributeAsync("data-phase"));
+            await page.WaitForTimeoutAsync(1200);
+            await page.AssertContrastAsync($"played-{palette}-{width}", "[data-testid='landing-flow-bench']");
+            await AssertFitsAsync(page, $"played-{palette}-{width}");
+            // Every line of the email lies on its sheet.
+            Assert.True(await page.EvaluateAsync<bool>(
+                "() => { const s = document.querySelector('.live-sheet').getBoundingClientRect(), d = document.querySelector('.live-sheet .dls').getBoundingClientRect();"
+                + " return [...document.querySelectorAll('.live-sheet .row')].every(r => { const b = r.getBoundingClientRect(); return b.bottom <= d.top + 1 && b.right <= s.right + 1; }); }"));
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    [Theory]
     [InlineData("vellum")]
     [InlineData("noir")]
     public async Task The_top_bar_wears_the_night_over_the_night_scenes_and_the_palette_of_the_page_elsewhere(string palette)
@@ -239,7 +275,15 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
             Assert.True(await NightAsync());
             Assert.Equal(await page.EvaluateAsync<string>("getComputedStyle(document.querySelector('.lp-hero')).backgroundColor"), await BarColourAsync());
 
-            // The section after the hero at the very top of the window: nothing of the hero is left under the bar.
+            // The film is shown in the dark, so the bar keeps the night over it.
+            if (await page.Locator("#film").CountAsync() > 0)
+            {
+                await page.EvaluateAsync("scrollTo(0, document.querySelector('#film').getBoundingClientRect().top + scrollY + 40)");
+                await page.WaitForTimeoutAsync(200);
+                Assert.True(await NightAsync());
+            }
+
+            // A section of the page at the very top of the window: nothing of a night scene is left under the bar.
             await page.EvaluateAsync("scrollTo(0, document.querySelector('#example').getBoundingClientRect().top + scrollY)");
             await page.WaitForFunctionAsync("() => !document.querySelector('.lp-nav').classList.contains('lp-night')");
             // The colour changes over a moment; then the bar has the ground of the page.

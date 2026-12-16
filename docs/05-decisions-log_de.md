@@ -4486,14 +4486,22 @@ standen zur Wahl; gewählt wurde das Nachtatelier, ergänzt um die Bewegungen de
    und der Umschlag am Schluss zeigen dieselbe erfundene E-Mail wie der Abschnitt „A made-up example“. Sie folgen denselben
    Funktionsschaltern wie die Texte und sind für Vorlesehilfen verborgen, weil der Text daneben alles sagt.
 3. **Die Schritte folgen dem Scrollen.** Auf breiten Bildschirmen bleibt der Block stehen und das Scrollen blättert Schritt für
-   Schritt; zurück geht es genauso. Das ersetzt dort den einmaligen Durchlauf, der auf schmalen Bildschirmen bleibt.
+   Schritt; zurück geht es genauso. Auf schmalen und niedrigen Bildschirmen steht die Werkbank über der Liste und spielt das
+   Beispiel von selbst ab, solange sie zu sehen ist.
 4. **Der Endzustand steht im Markup.** Das Skript nimmt ihn weg und spielt ihn vor. Ohne Skript und mit
    `prefers-reduced-motion` ist jede Szene vollständig, und kein Text hängt an einer Bewegung.
 5. **Die Kopfleiste bleibt deckend.** Sie wechselt nur die Palette, wenn sie über einer Nachtszene liegt.
-6. **Bilder sind erzeugt, nicht fotografiert,** und zeigen keinen Text. Drei Motive in zwei Größen (WebP, zusammen rund 500 KB);
-   nur das erste lädt sofort.
+6. **Bilder sind erzeugt, nicht fotografiert,** und zeigen keinen Text. Zehn Motive in zwei Größen (WebP): Seitenkopf, zwei
+   Bildbänder, das Leder der Werkbank, die Schublade neben „Where your words go“ und je ein Bild für die fünf Zielgruppen. Nur
+   das erste lädt sofort.
 7. **Nebenbei behoben:** fehlendes Leerzeichen im Einleitungstext, kein Menü auf schmalen Bildschirmen (jetzt ein Popover ohne
-   Skript), die Bildmarke der Kopfleiste (68 KB für 22 px, jetzt 3 KB), Schriften der Startseite werden vorab geladen.
+   Skript), die Bildmarke der Kopfleiste (68 KB für 22 px, jetzt eine kräftigere Vektorzeichnung mit einem halben KB,
+   `--brand-mark-small`), Schriften der Startseite werden vorab geladen, die Farbe von „Loading…“ (in der hellen Palette zu blass).
+8. **Der Film steht im Dunkeln.** Der Seitenkopf geht in den Filmabschnitt über, der ebenfalls `.lp-night` trägt; die gerissene
+   Kante zur Seite folgt erst nach dem Film.
+9. **Das Filmwerkzeug bleibt unberührt.** Es liest Farben und Bildmarke aus `atelier.css` und findet eine Palette an der Zeile
+   `html.palette-… {`. Die Klassen `.lp-night` und `.lp-day` stehen deshalb in einer eigenen Zeile davor, und `--brand-mark`
+   behält ihr Bild. Sonst müssten beide Filme neu gerendert werden, ohne anders auszusehen.
 
 **Folgen.** Die Regel „neben Presse und Film nur eine orchestrierte Bewegung“ gilt nicht mehr; an ihre Stelle tritt Punkt 4. Die
 Illustration der Presse (`HeroPress`) entfällt. `--lp-nav-h` muss zur Höhe der Kopfleiste passen, sonst sitzt die angeheftete

@@ -40,8 +40,10 @@
    ============================================================ */
 
 /* ---------- Tokens: Atelier Noir (default, dark) ---------- */
-/* .lp-night: the same palette on one part of a page (the night scenes of the start page). */
-:root, html.palette-noir, .lp-night {
+/* .lp-night: the same palette on one part of a page (the night scenes of the start page). The film tool reads this block
+   by its last line. */
+.lp-night,
+:root, html.palette-noir {
   /* Surfaces — warm anthracite with subtle warm chroma */
   --bg-deep:        oklch(0.145 0.008 60);
   --bg:             oklch(0.182 0.008 60);
@@ -94,13 +96,16 @@
   --grain-opacity:  0.18;
 
   /* Brand marks */
-  --brand-mark:     url('/img/brand/mark-light-128.png');
+  --brand-mark:     url('/img/brand/mark-light.png');
+  --brand-mark-small: url('/img/brand/mark-light-small.svg');
   --hero-mark:      url('/img/brand/mark-light.png');
 }
 
 /* ---------- Palette: Vellum (light warm parchment) ---------- */
-/* .lp-day: the same palette on one part of a page (paper in the night scenes of the start page). */
-html.palette-vellum, .lp-day {
+/* .lp-day: the same palette on one part of a page (paper in the night scenes of the start page). The film tool reads this
+   block by its last line. */
+.lp-day,
+html.palette-vellum {
   --bg-deep:        oklch(0.90 0.018 85);
   --bg:             oklch(0.945 0.014 85);
   --surface:        oklch(0.97 0.012 85);
@@ -141,7 +146,8 @@ html.palette-vellum, .lp-day {
   --grain-opacity:  0.10;
 
   /* Brand marks */
-  --brand-mark:     url('/img/brand/mark-dark-128.png');
+  --brand-mark:     url('/img/brand/mark-dark.png');
+  --brand-mark-small: url('/img/brand/mark-dark-small.svg');
   --hero-mark:      url('/img/brand/mark-dark.png');
 }
 
@@ -187,7 +193,8 @@ html.palette-petrol {
   --grain-opacity:  0.15;
 
   /* Brand marks */
-  --brand-mark:     url('/img/brand/mark-sand-128.png');
+  --brand-mark:     url('/img/brand/mark-sand.png');
+  --brand-mark-small: url('/img/brand/mark-sand-small.svg');
   --hero-mark:      url('/img/brand/mark-sand.png');
 }
 
@@ -291,7 +298,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 .nav-brand .brand-mark {
   width: 28px;
   height: 28px;
-  background-image: var(--brand-mark);
+  background-image: var(--brand-mark-small);
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;

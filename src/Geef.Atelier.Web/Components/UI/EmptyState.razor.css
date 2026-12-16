@@ -6,7 +6,7 @@
 }
 
 .empty-message {
-    color: #94a3b8;
+    color: var(--ink-2);
     font-size: 0.95rem;
     text-align: center;
 }

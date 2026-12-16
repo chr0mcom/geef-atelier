@@ -161,9 +161,11 @@ via `Name`.
 **Scenes (D-099).** The page begins and ends in the night atelier; in between it wears the palette of the viewer.
 
 - **Palettes as a scope:** `.lp-night` sets the tokens of noir on an element, `.lp-day` those of vellum (`atelier.css`, the same
-  rules as `html.palette-*`). Hero, closing, footer and the dark picture band carry `.lp-night`; cards and the envelope, which lie
-  as paper on the night, carry `.lp-day`. The top bar carries `.lp-night` while it lies over the hero or the closing
-  (`landing.js`); it stays opaque.
+  rules as `html.palette-*`; there the class stands on a line of its own before the palette, because the film tool looks for the
+  line `html.palette-… {`). Hero, film, bench, closing, footer and the dark picture band carry `.lp-night`; cards, the papers of
+  the bench and the envelope, which lie as paper on the night, carry `.lp-day`. The top bar carries `.lp-night` while it lies over
+  the hero, the film, the dark band or the closing (`landing.js`); it stays opaque.
+- **Marker:** `--lp-marker` (`atelier-landing.css`) is the yellow of highlighted passages on paper, the same in every palette.
 - **Hero:** `.lp-scene` (hidden from screen readers) shows the picture of the atelier. The email of the example lies on its sheet
   (`LandingSheet`, laid onto the four corners of the photographed sheet with `matrix3d`) and writes itself line by line. Two cards
   float above it (the request from `LandingExample.Request`, with questions also the question) and follow the pointer. Up to
@@ -172,15 +174,21 @@ via `Name`.
   picture with a torn edge (`DeckleUp`/`DeckleDown`).
 - **Steps as a scroll scene:** from 1081 × 620 px the block stays below the top bar (`.lp-flow.is-pinned`), scrolling turns the
   steps and drives the bench on the right (`.lp-flow-bench`, hidden from screen readers): request, question, sheet, check, seal,
-  download. Scrolling back takes everything back. Narrower, lower, without a script or with `prefers-reduced-motion` the list
-  stays as it was.
+  download. Scrolling back takes everything back. Narrower or lower the bench stands above the list and plays the example by
+  itself while it is in view (`.lp-flow.is-played`), then starts over after a pause. Without a script or with
+  `prefers-reduced-motion` the list stands alone. The bench is a leather desk by lamplight (`bench.webp`), the papers lie on it.
 - **Closing:** a sheet folds, slides into the envelope, the seal closes it; then the headline arrives letter by letter
   (`aria-label` carries the whole sentence). Once, when the section comes into view.
 - **Rule:** the markup stands in its end state. The script takes it away and plays it; without a script and with
   `prefers-reduced-motion` every scene is complete at once. The scenes follow the feature switches like the texts: no question
   without questions, no wavy line without the fact check, no word count without the style edit.
-- **Pictures:** `wwwroot/img/landing/<name>.webp` (2200 px) and `<name>-1100.webp`, AI-generated, without text, `alt=""`. Only
-  the picture of the hero loads at once, the bands `loading="lazy"`.
+- **Film:** the section stands in the night as well; the hero fades into it, the torn edge follows after it.
+- **Pictures:** `wwwroot/img/landing/`, AI-generated, without text, `alt=""`. Hero and bands `<name>.webp` (2200 px) and
+  `<name>-1100.webp`; bench and drawer with a `-700` version, the five audiences (`aud-*`) 960 px with a `-480` version. Only the
+  picture of the hero loads at once, all others `loading="lazy"`.
+- **Brand mark:** small places (top bars, footer) use `--brand-mark-small`, a bolder vector drawing.
+- **Email on the sheet:** the scale comes from `tan(atan2())` of two lengths. The length goes through the registered property
+  `--lp-sheet-h`, because older versions of Chrome take container units inside `atan2()` for something else.
 - **Narrow screens:** the three links of the top bar are a popover (`popover`/`popovertarget`), up to 900 px behind a menu
   button; it needs no script. `--lp-nav-h` states the height of the top bar at each width (76/68/64 px) and has to match it.
 

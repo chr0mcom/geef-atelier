@@ -161,9 +161,11 @@ Inline-SVGs in `LandingIllustrations.razor` über `Name`.
 **Szenen (D-099).** Die Seite beginnt und endet im Nachtatelier, dazwischen liegt sie in der Palette der betrachtenden Person.
 
 - **Paletten als Bereich:** `.lp-night` setzt auf einem Element die Tokens von noir, `.lp-day` die von vellum (`atelier.css`,
-  dieselben Regeln wie `html.palette-*`). Seitenkopf, Schluss, Fußzeile und das dunkle Bildband tragen `.lp-night`; Karten und
-  Umschlag, die als Papier auf der Nacht liegen, tragen `.lp-day`. Die Kopfleiste trägt `.lp-night`, solange sie über Seitenkopf
-  oder Schluss liegt (`landing.js`); sie bleibt deckend.
+  dieselben Regeln wie `html.palette-*`; die Klasse steht dort in einer eigenen Zeile vor der Palette, weil das Filmwerkzeug die
+  Zeile `html.palette-… {` sucht). Seitenkopf, Film, Werkbank, Schluss, Fußzeile und das dunkle Bildband tragen `.lp-night`;
+  Karten, die Papiere der Werkbank und der Umschlag, die als Papier auf der Nacht liegen, tragen `.lp-day`. Die Kopfleiste trägt
+  `.lp-night`, solange sie über Seitenkopf, Film, dunklem Band oder Schluss liegt (`landing.js`); sie bleibt deckend.
+- **Textmarker:** `--lp-marker` (`atelier-landing.css`) ist das Gelb markierter Stellen auf Papier, in jeder Palette gleich.
 - **Seitenkopf:** `.lp-scene` (verborgen für Vorlesehilfen) zeigt das Bild des Ateliers. Auf dessen Bogen liegt die E-Mail des
   Beispiels (`LandingSheet`, per `matrix3d` auf die vier Ecken des fotografierten Blatts gelegt) und schreibt sich Zeile für Zeile.
   Zwei Karten schweben darüber (die Bitte aus `LandingExample.Request`, mit Rückfragen auch die Frage) und folgen dem Zeiger. Bis
@@ -172,15 +174,22 @@ Inline-SVGs in `LandingIllustrations.razor` über `Name`.
   einem Bild mit gerissener Kante (`DeckleUp`/`DeckleDown`).
 - **Schritte als Scroll-Szene:** Ab 1081 × 620 px bleibt der Block unter der Kopfleiste stehen (`.lp-flow.is-pinned`), das Scrollen
   blättert die Schritte durch und führt rechts die Werkbank (`.lp-flow-bench`, verborgen für Vorlesehilfen): Bitte, Frage, Bogen,
-  Prüfung, Siegel, Download. Zurückscrollen nimmt alles zurück. Schmaler, niedriger, ohne Skript oder mit `prefers-reduced-motion`
-  bleibt die Liste, wie sie war.
+  Prüfung, Siegel, Download. Zurückscrollen nimmt alles zurück. Schmaler oder niedriger steht die Werkbank über der Liste und
+  spielt das Beispiel von selbst ab, solange sie zu sehen ist (`.lp-flow.is-played`), nach einer Pause von vorn. Ohne Skript oder
+  mit `prefers-reduced-motion` steht die Liste allein. Die Werkbank ist ein Lederpult im Lampenlicht (`bench.webp`), auf dem die
+  Papiere liegen.
 - **Schluss:** Ein Bogen faltet sich, gleitet in den Umschlag, das Siegel schließt ihn; danach kommt die Überschrift Buchstabe
   für Buchstabe (`aria-label` trägt den ganzen Satz). Einmal, wenn der Abschnitt in den Blick kommt.
 - **Regel:** Das Markup steht im Endzustand. Das Skript nimmt ihn weg und spielt ihn vor; ohne Skript und mit
   `prefers-reduced-motion` ist jede Szene sofort vollständig. Die Szenen folgen den Funktionsschaltern wie die Texte: ohne
   Rückfragen keine Frage, ohne Faktenprüfung keine Wellenlinie, ohne Abschluss-Lektorat kein Wortzähler.
-- **Bilder:** `wwwroot/img/landing/<name>.webp` (2200 px) und `<name>-1100.webp`, KI-erzeugt, ohne Text, `alt=""`. Nur das Bild
-  des Seitenkopfs lädt sofort, die Bänder `loading="lazy"`.
+- **Film:** Auch dieser Abschnitt steht in der Nacht; der Seitenkopf geht in ihn über, die gerissene Kante folgt danach.
+- **Bilder:** `wwwroot/img/landing/`, KI-erzeugt, ohne Text, `alt=""`. Seitenkopf und Bänder `<name>.webp` (2200 px) und
+  `<name>-1100.webp`; Werkbank und Schublade mit einer Fassung `-700`, die fünf Zielgruppen (`aud-*`) 960 px mit einer Fassung
+  `-480`. Nur das Bild des Seitenkopfs lädt sofort, alle anderen `loading="lazy"`.
+- **Bildmarke:** Kleine Stellen (Kopfleisten, Fußzeile) verwenden `--brand-mark-small`, eine kräftigere Vektorzeichnung.
+- **E-Mail auf dem Bogen:** Der Maßstab entsteht aus `tan(atan2())` zweier Längen. Die Länge läuft über die registrierte
+  Eigenschaft `--lp-sheet-h`, weil ältere Chrome-Versionen Container-Einheiten in `atan2()` falsch verstehen.
 - **Schmale Bildschirme:** Die drei Links der Kopfleiste sind ein Popover (`popover`/`popovertarget`), bis 900 px hinter einem
   Menüknopf; es braucht kein Skript. `--lp-nav-h` nennt die Höhe der Kopfleiste je Breite (76/68/64 px) und muss zu ihr passen.
 

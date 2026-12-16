@@ -3,17 +3,18 @@
    ============================================================ */
 
 html.landing-root { font-size: 16px; }
+/* The light at the top belongs to the first screens: without a size of its own it would be stretched over the whole page. */
 body.landing-body {
   background:
-    radial-gradient(circle at 10% 4%, color-mix(in oklch, var(--hero) 8%, transparent) 0%, transparent 40%),
-    radial-gradient(circle at 96% 10%, color-mix(in oklch, var(--hero) 5%, transparent) 0%, transparent 36%),
+    radial-gradient(circle at 10% 4%, color-mix(in oklch, var(--hero) 8%, transparent) 0%, transparent 40%) 0 0 / 100% 1100px no-repeat,
+    radial-gradient(circle at 96% 10%, color-mix(in oklch, var(--hero) 5%, transparent) 0%, transparent 36%) 0 0 / 100% 1100px no-repeat,
     var(--bg);
   overflow-x: hidden;
 }
 html.palette-vellum body.landing-body {
   background:
-    radial-gradient(ellipse at 18% 0%, color-mix(in oklch, var(--hero) 14%, transparent) 0%, transparent 38%),
-    radial-gradient(ellipse at 92% 8%, color-mix(in oklch, var(--hero) 7%, transparent) 0%, transparent 36%),
+    radial-gradient(ellipse at 18% 0%, color-mix(in oklch, var(--hero) 14%, transparent) 0%, transparent 38%) 0 0 / 100% 1100px no-repeat,
+    radial-gradient(ellipse at 92% 8%, color-mix(in oklch, var(--hero) 7%, transparent) 0%, transparent 36%) 0 0 / 100% 1100px no-repeat,
     var(--bg);
 }
 
@@ -59,7 +60,7 @@ html.palette-vellum body.landing-body {
   border: 1px solid var(--hairline-strong);
   border-radius: 50%;
   /* Real brand mark (palette-aware quill nib) on the surface seal. */
-  background: var(--brand-mark) center / 64% no-repeat, var(--surface);
+  background: var(--brand-mark-small) center / 76% no-repeat, var(--surface);
   position: relative;
   overflow: hidden;
 }
@@ -268,6 +269,7 @@ html.palette-vellum body.landing-body {
   color: var(--ink);
   margin: 18px 0 0;
   max-width: 18ch;
+  text-wrap: balance;
 }
 .lp-h2 em { font-style: italic; color: var(--hero); }
 .lp-lede {
@@ -286,7 +288,8 @@ html.palette-vellum body.landing-body {
    keeps to a column on the left; the picture of the atelier lies behind it, bottom right. */
 .lp-night { --lp-night: color-mix(in oklch, var(--bg-deep) 62%, black); color: var(--ink); }
 /* --lp-nav-h is the height of the top bar at each width (its padding changes at 900 and 520 px). */
-.landing { --lp-page-bg: var(--bg); --lp-nav-h: 76px; }
+/* --lp-marker: the marker pen on paper, the same in every palette (the value --sv-minor has in noir). */
+.landing { --lp-page-bg: var(--bg); --lp-nav-h: 76px; --lp-marker: oklch(0.82 0.12 95); }
 @media (max-width: 900px) { .landing { --lp-nav-h: 68px; } }
 @media (max-width: 520px) { .landing { --lp-nav-h: 64px; } }
 .lp-section.intro.lp-hero {
@@ -348,7 +351,7 @@ html.palette-vellum body.landing-body {
 }
 .lp-hero .hero-meta {
   margin-top: 36px;
-  display: flex; flex-wrap: wrap; gap: 22px 36px;
+  display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 22px 28px; max-width: 540px;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.14em;
@@ -357,6 +360,7 @@ html.palette-vellum body.landing-body {
   border-top: 1px solid var(--hairline-soft);
   padding-top: 24px;
 }
+@media (max-width: 600px) { .lp-hero .hero-meta { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 .lp-hero .hero-meta dt { font-weight: 400; }
 .lp-hero .hero-meta dd { margin: 0; }
 .lp-hero .hero-account {
@@ -371,8 +375,9 @@ html.palette-vellum body.landing-body {
   text-transform: none;
   letter-spacing: -0.005em;
   font-size: 14px;
+  line-height: 1.35;
   color: var(--ink-2);
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 /* ---------- The night atelier: picture, sheet, light ---------- */
@@ -402,14 +407,17 @@ html.palette-vellum body.landing-body {
 .lp-scene-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* The email lies on the sheet of the picture. Inside this box one unit is one pixel of the picture (2688 x 1520); the
    box is scaled to the plate with the ratio of two lengths, tan(atan2()), and the letter is mapped onto the four corners
-   of the photographed sheet. Browsers without that function show the picture without the email. */
+   of the photographed sheet. Browsers without that function show the picture without the email. The height goes through a
+   registered length: older versions of Chrome take container units inside atan2() for something else. */
+@property --lp-sheet-h { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .lp-scene-sheet { display: none; }
 @supports (transform: scale(tan(atan2(1px, 1px)))) {
   .lp-scene-sheet {
     display: block;
     position: absolute; left: 0; top: 0; width: 2688px; height: 1520px;
     transform-origin: 0 0;
-    transform: scale(tan(atan2(100cqh, 1520px)));
+    --lp-sheet-h: 100cqh;
+    transform: scale(tan(atan2(var(--lp-sheet-h), 1520px)));
   }
 }
 .lp-letter {
@@ -425,13 +433,13 @@ html.palette-vellum body.landing-body {
 .lp-letter.is-out { opacity: 0; }
 .lp-letter .ln { margin: 0 0 9px; }
 .lp-letter .subj { font-weight: 600; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 2px solid color-mix(in oklch, var(--paper-ink) 40%, transparent); }
-.lp-letter mark { background: color-mix(in oklch, var(--sv-minor) 60%, transparent); color: inherit; padding: 0 6px; border-radius: 3px; }
+.lp-letter mark { background: color-mix(in oklch, var(--lp-marker) 70%, transparent); color: inherit; padding: 0 6px; border-radius: 3px; }
 .lp-letter .wavy { text-decoration: underline wavy var(--sv-critical); text-decoration-thickness: 3px; text-underline-offset: 8px; }
 /* With the script the lines are written one after the other, then the gaps and the doubtful sentence are marked. */
 .lp-scene.is-live .lp-letter .ln { clip-path: inset(-10% 100% -10% 0); transition: clip-path 1.2s linear; }
 .lp-scene.is-live .lp-letter .row.w .ln { clip-path: inset(-10% -2% -10% 0); }
 .lp-scene.is-live .lp-letter mark { background: transparent; transition: background .7s; }
-.lp-scene.is-live .lp-letter .row.c mark { background: color-mix(in oklch, var(--sv-minor) 60%, transparent); }
+.lp-scene.is-live .lp-letter .row.c mark { background: color-mix(in oklch, var(--lp-marker) 70%, transparent); }
 .lp-scene.is-live .lp-letter .wavy { text-decoration-color: transparent; transition: text-decoration-color .7s; }
 .lp-scene.is-live .lp-letter .row.c .wavy { text-decoration-color: var(--sv-critical); }
 
@@ -554,15 +562,29 @@ body[data-static="1"] .lp-float-card, body[data-static="1"] .lp-hero .lede-col >
 /* ============================================================
    FILM — framed player of the film below the hero
    ============================================================ */
+.lp-film.lp-night { background: var(--lp-night); overflow: hidden; padding: 96px 0 150px; }
+/* The night goes on from the hero into the film: no torn edge between the two, and the desk of the picture sinks into it. */
+.lp-hero:has(+ .lp-film) .lp-deckle { display: none; }
+.lp-hero:has(+ .lp-film)::after {
+  content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: min(22%, 190px);
+  background: linear-gradient(to bottom, transparent, var(--lp-night)); pointer-events: none;
+}
+/* The light the screen throws into the room. */
+.lp-film-light {
+  position: absolute; left: 50%; top: 4%; width: min(1500px, 170vw); height: 100%; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(ellipse 50% 46% at 50% 54%, color-mix(in oklch, var(--hero) 20%, transparent), color-mix(in oklch, var(--hero) 6%, transparent) 55%, transparent 100%);
+}
+.lp-film .lp-container { position: relative; z-index: 1; }
+@media (max-width: 760px) { .lp-film.lp-night { padding: 56px 0 92px; } }
 .lp-film .lp-film-head { text-align: center; max-width: 64ch; margin: 0 auto 44px; }
 .lp-film .lp-film-head .lp-h2 { max-width: none; margin: 16px auto 0; }
 .lp-film .lp-film-head .lp-lede { margin: 18px auto 0; }
 
 .lp-film-frame {
   position: relative;
-  max-width: 980px;
+  max-width: 1080px;
   margin: 0 auto;
-  border: 1px solid var(--hairline-soft);
+  border: 1px solid var(--hairline);
   border-radius: 3px;
   background: var(--surface);
   padding: 40px 18px 18px;
@@ -629,7 +651,7 @@ body[data-static="1"] .lp-float-card, body[data-static="1"] .lp-hero .lede-col >
   border-radius: 2px;
   overflow: hidden;
   background: var(--bg-deep, #000);
-  box-shadow: 0 30px 80px -50px color-mix(in oklch, var(--hero) 40%, transparent);
+  box-shadow: 0 0 120px -20px color-mix(in oklch, var(--hero) 38%, transparent);
 }
 .lp-film-video {
   position: absolute;
@@ -654,12 +676,12 @@ body[data-static="1"] .lp-float-card, body[data-static="1"] .lp-hero .lede-col >
   cursor: pointer;
   color: var(--on-hero);
   background:
-    radial-gradient(circle at 50% 46%, color-mix(in oklch, #000 18%, transparent), color-mix(in oklch, #000 42%, transparent));
+    radial-gradient(circle at 50% 50%, color-mix(in oklch, #000 46%, transparent), color-mix(in oklch, #000 12%, transparent) 46%, color-mix(in oklch, #000 30%, transparent));
   transition: opacity .35s ease;
 }
 .lp-film-stage.playing .lp-film-play { opacity: 0; pointer-events: none; }
 .lp-film-play-disc {
-  width: 76px; height: 76px;
+  width: 92px; height: 92px;
   border-radius: 50%;
   display: grid; place-items: center;
   background: var(--hero);
@@ -679,7 +701,9 @@ body[data-static="1"] .lp-float-card, body[data-static="1"] .lp-hero .lede-col >
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #fff;
-  text-shadow: 0 1px 8px rgba(0,0,0,0.5);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: color-mix(in oklch, #000 78%, transparent);
 }
 @media (max-width: 760px) {
   .lp-film-frame { padding: 36px 12px 12px; }
@@ -888,12 +912,12 @@ body[data-static="1"] .lp-float-card, body[data-static="1"] .lp-hero .lede-col >
 .proof-note--answer::before { background: var(--paper-ink-2); }
 .proof mark,
 .proof-report mark {
-  background: color-mix(in oklch, var(--sv-minor) 45%, transparent);
+  background: color-mix(in oklch, var(--lp-marker) 62%, transparent);
   color: inherit;
   padding: 0 3px;
   border-radius: 2px;
 }
-.proof-report mark { background: color-mix(in oklch, var(--sv-minor) 26%, transparent); }
+.proof-report mark { background: color-mix(in oklch, var(--lp-marker) 34%, transparent); }
 .proof-flag {
   text-decoration: underline wavy color-mix(in oklch, var(--sv-critical) 85%, transparent);
   text-decoration-thickness: 1.5px;
@@ -1115,7 +1139,9 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
 @media (min-width: 981px) { .cap:nth-child(3n) { border-right: none; } .cap:nth-child(3n+1) { padding-left: 0; } }
 @media (max-width: 980px) and (min-width: 641px) { .cap:nth-child(2n) { border-right: none; } .cap:nth-child(2n+1) { padding-left: 0; } }
 @media (max-width: 640px) { .cap { border-right: none; padding: 26px 0 28px; } }
-.cap .ico { width: 36px; height: 36px; color: var(--hero); }
+.cap { transition: background-color .35s, opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
+.cap .ico { width: 46px; height: 46px; color: var(--hero); transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) { .cap:hover .ico { transform: translateY(-4px) rotate(-3deg); } }
 .cap .ico svg { width: 100%; height: 100%; }
 .cap h3 {
   font-family: var(--font-display);
@@ -1133,13 +1159,20 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   max-width: 40ch;
 }
 .lp-limits {
-  margin-top: 40px;
+  margin-top: 64px;
+  padding: 44px 48px 46px;
+  background: var(--surface);
+  border: 1px solid var(--hairline-soft);
+  border-left: 3px solid var(--hero);
+  border-radius: 2px;
+  box-shadow: 0 34px 60px -52px color-mix(in oklch, black 60%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
   gap: 18px 56px;
   align-items: start;
 }
 @media (max-width: 980px) { .lp-limits { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .lp-limits { margin-top: 40px; padding: 28px 22px 30px; } }
 .lp-limits-title {
   margin: 0;
   font-family: var(--font-display);
@@ -1185,9 +1218,18 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 32px 32px;
 }
-.aud {
-  border-top: 1px solid var(--hairline-strong);
-  padding-top: 18px;
+/* A small still life of the night atelier over each group. */
+.aud-pic, .lp-pic { overflow: hidden; border-radius: 2px; background: var(--ink); box-shadow: 0 26px 44px -30px color-mix(in oklch, black 75%, transparent); }
+.aud-pic { aspect-ratio: 1; margin-bottom: 18px; }
+.aud-pic img, .lp-pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) { .aud:hover .aud-pic img, .lp-pic:hover img { transform: scale(1.06); } }
+.lp-pic { aspect-ratio: 3 / 2; margin-top: 34px; }
+@media (max-width: 640px) {
+  .aud { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .aud-pic { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .aud-pic img, .lp-pic img, .cap .ico { transition: none; } }
+.aud-text {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1334,7 +1376,7 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
    STEPS, PINNED — on a wide screen the scroll plays the steps
    ============================================================ */
 .lp-flow.is-pinned {
-  padding: 0;
+  padding: 0; border-top-color: transparent;
   height: calc(100vh - var(--lp-nav-h) + var(--steps) * 66vh);
 }
 .lp-flow.is-pinned .lp-flow-stick {
@@ -1387,26 +1429,32 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   --bh: min(100vh - var(--lp-nav-h) - 110px, 720px);
   position: relative; height: var(--bh); width: calc(var(--bh) / 1.12); max-width: 100%; flex: none;
   container-type: inline-size; overflow: hidden; border-radius: 2px;
-  border: 1px solid var(--hairline-soft);
-  background:
-    repeating-linear-gradient(0deg, color-mix(in oklch, var(--hairline-soft) 22%, transparent) 0 1px, transparent 1px 28px),
-    repeating-linear-gradient(90deg, color-mix(in oklch, var(--hairline-soft) 22%, transparent) 0 1px, transparent 1px 28px),
-    var(--surface);
-  box-shadow: 0 50px 100px -70px color-mix(in oklch, var(--hero) 60%, transparent);
+  background: var(--lp-night);
+  box-shadow: 0 60px 90px -50px color-mix(in oklch, black 70%, transparent), 0 0 0 1px color-mix(in oklch, black 40%, transparent);
+  /* What is drawn on the leather itself keeps the night colours although the papers on it lie in the light. */
+  --bench-ink: var(--ink-2); --bench-hero: var(--hero); --bench-line: color-mix(in oklch, var(--ink) 34%, transparent);
 }
+.lp-bench-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lp-live::before { content: ""; position: absolute; inset: auto 0 0 0; height: 24%; background: linear-gradient(to top, color-mix(in oklch, var(--lp-night) 72%, transparent), transparent); pointer-events: none; }
 
 /* The bench: request, question, the sheet with its notes, the seal. Its markup stands in the end state; the classes
    the script sets while the scroll passes take parts away again (.at-…) or play them. All sizes follow its width. */
 .lp-live { position: absolute; inset: 0; color: var(--paper-ink); }
+/* The lamp stands top right: its light falls over the papers and leaves them further away a little darker. */
+.lp-live::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: multiply;
+  background: radial-gradient(ellipse 120% 110% at 88% 2%, color-mix(in oklab, var(--sv-minor) 3%, white) 22%, color-mix(in oklab, var(--sv-minor) 24%, white) 100%);
+}
+.lp-live .live-rail { z-index: 4; }
 .lp-live .lp-tag { margin-bottom: 1.3cqw; font-size: 1.65cqw; }
 .lp-live .live-req, .lp-live .live-q { position: absolute; transition: transform .85s cubic-bezier(.65,0,.2,1), opacity .6s; }
 .lp-live .live-req {
-  left: 6cqw; top: 12cqw; width: 70cqw;
+  left: 6cqw; top: 8cqw; width: 70cqw;
   background: var(--surface-2);
   border: 1px solid var(--hairline-soft); border-left: 0.5cqw solid var(--hero);
   padding: 3cqw 3.4cqw 3.2cqw;
-  transform-origin: top left; transform: scale(0.68);
-  box-shadow: 0 2.4cqw 5cqw -3.4cqw color-mix(in oklch, black 45%, transparent);
+  transform-origin: top left; transform: scale(0.68) rotate(-1.6deg);
+  box-shadow: 0 0.4cqw 0.8cqw color-mix(in oklch, black 45%, transparent), 0 3cqw 5cqw -1.6cqw color-mix(in oklch, black 75%, transparent);
 }
 .lp-live .live-typed { margin: 0; font-family: var(--font-display); font-size: 3.15cqw; line-height: 1.42; min-height: 13.4cqw; color: var(--ink); }
 .lp-live .caret { display: none; width: 0.3cqw; height: 3.3cqw; margin-left: 0.3cqw; background: var(--hero); vertical-align: -0.5cqw; animation: lp-caret 1s steps(1) infinite; }
@@ -1416,8 +1464,8 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   background: var(--surface-2);
   border: 1px solid var(--hairline-soft);
   padding: 3cqw 3.4cqw 3.4cqw;
-  transform-origin: top right; transform: translateY(-28cqw) scale(0.68);
-  box-shadow: 0 2.4cqw 5cqw -3.4cqw color-mix(in oklch, black 45%, transparent);
+  transform-origin: top right; transform: translateY(-32cqw) scale(0.68) rotate(1.8deg);
+  box-shadow: 0 0.4cqw 0.8cqw color-mix(in oklch, black 45%, transparent), 0 3cqw 5cqw -1.6cqw color-mix(in oklch, black 75%, transparent);
 }
 .lp-live .live-q p { margin: 0 0 2cqw; font-family: var(--font-ui); font-weight: 600; font-size: 2.75cqw; line-height: 1.35; color: var(--ink); }
 .lp-live .chips { display: flex; flex-wrap: wrap; gap: 1.4cqw; }
@@ -1428,25 +1476,25 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
 }
 .lp-live .chip.pick { background: var(--ink); color: var(--surface-2); border-color: var(--ink); transform: scale(1.04); }
 .lp-live.pre-pick .chip.pick { background: transparent; color: var(--ink-2); border-color: var(--hairline-strong); transform: none; }
-.lp-live.pre-sheet .live-req { transform: none; }
-.lp-live.pre-sheet .live-q { transform: none; }
+.lp-live.pre-sheet .live-req { transform: rotate(-0.8deg); }
+.lp-live.pre-sheet .live-q { transform: rotate(1deg); }
 .lp-live.pre-q .live-q { opacity: 0; transform: translateY(5cqw); }
 
 .lp-live .live-sheet {
-  position: absolute; left: 6cqw; right: 6cqw; top: 33cqw; bottom: 12.5cqw;
+  position: absolute; left: 6cqw; right: 6cqw; top: 29.5cqw; bottom: 12.5cqw;
   background: var(--paper);
   padding: 3.4cqw 0 0 4.2cqw;
-  display: grid; align-content: start; gap: 1.05cqw;
+  display: grid; align-content: start; gap: 1.3cqw;
   transition: transform 1s cubic-bezier(.2,.8,.2,1), opacity .5s;
-  box-shadow: 0 1px 0 var(--paper-2), 0 2px 0 var(--paper), 0 3px 0 var(--paper-2), 0 5cqw 9cqw -6cqw color-mix(in oklch, black 50%, transparent);
+  box-shadow: 0 1px 0 var(--paper-2), 0 2px 0 var(--paper), 0 3px 0 var(--paper-2), 0 0.6cqw 1.4cqw color-mix(in oklch, black 50%, transparent), 0 4cqw 7cqw -2cqw color-mix(in oklch, black 80%, transparent);
 }
 .lp-live.pre-sheet .live-sheet { opacity: 0; transform: translateY(40cqw) rotate(1.4deg); }
 .lp-live .live-sheet .lp-tag { color: var(--paper-ink-2); }
 .lp-live .row { display: grid; grid-template-columns: minmax(0, 1fr) 19cqw; gap: 0 2.4cqw; align-items: baseline; }
 .lp-live .row.full { grid-template-columns: minmax(0, 1fr); padding-right: 4.2cqw; }
-.lp-live .ln { margin: 0; font-family: var(--font-display); font-size: 2.55cqw; line-height: 1.42; }
+.lp-live .ln { margin: 0; font-family: var(--font-display); font-size: 2.75cqw; line-height: 1.46; }
 .lp-live .ln.subj { font-weight: 500; padding-bottom: 1.1cqw; margin-bottom: 0.4cqw; border-bottom: 1px solid var(--paper-rule); }
-.lp-live mark { background: color-mix(in oklch, var(--sv-minor) 45%, transparent); color: inherit; padding: 0 0.4cqw; border-radius: 0.3cqw; }
+.lp-live mark { background: color-mix(in oklch, var(--lp-marker) 62%, transparent); color: inherit; padding: 0 0.4cqw; border-radius: 0.3cqw; }
 .lp-live .wavy { text-decoration: underline wavy color-mix(in oklch, var(--sv-critical) 85%, transparent); text-decoration-thickness: 0.22cqw; text-underline-offset: 0.6cqw; }
 .lp-live .nt {
   position: relative; font-style: normal; font-family: var(--font-ui); font-size: 1.85cqw; line-height: 1.3; color: var(--paper-ink-2);
@@ -1459,7 +1507,7 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
 .lp-live.is-scrub .ln { clip-path: inset(-10% 100% -10% 0); transition: clip-path .55s linear; }
 .lp-live.is-scrub .row.w .ln { clip-path: inset(-10% -2% -10% 0); }
 .lp-live.is-scrub mark { background: transparent; transition: background .5s; }
-.lp-live.is-scrub .row.c mark { background: color-mix(in oklch, var(--sv-minor) 45%, transparent); }
+.lp-live.is-scrub .row.c mark { background: color-mix(in oklch, var(--lp-marker) 62%, transparent); }
 .lp-live.is-scrub .wavy { text-decoration-color: transparent; transition: text-decoration-color .5s; }
 .lp-live.is-scrub .row.c .wavy { text-decoration-color: color-mix(in oklch, var(--sv-critical) 85%, transparent); }
 .lp-live.is-scrub .nt { opacity: 0; transform: translateX(-1.4cqw); transition: opacity .45s, transform .45s; }
@@ -1494,7 +1542,7 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, color-mix(in oklch, var(--hero) 82%, white), var(--hero) 46%, var(--hero-deep));
 }
-.lp-live .seal b, .lp-env .env-seal b { position: absolute; inset: 0; background: url('/img/brand/mark-light-128.png') center / 52% no-repeat; }
+.lp-live .seal b, .lp-env .env-seal b { position: absolute; inset: 0; background: url('/img/brand/mark-light-small.svg') center / 62% no-repeat; opacity: .92; }
 .lp-live .seal {
   position: absolute; right: 27cqw; bottom: 2.6cqw; width: 14cqw; height: 14cqw;
   transform: rotate(-9deg);
@@ -1510,17 +1558,47 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
 .lp-live .live-rail {
   position: absolute; left: 6cqw; right: 6cqw; bottom: 4.6cqw; margin: 0; padding: 0; list-style: none;
   display: flex; justify-content: space-between;
-  font-family: var(--font-mono); font-size: 1.55cqw; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-3);
+  font-family: var(--font-mono); font-size: 1.55cqw; letter-spacing: 0.22em; text-transform: uppercase; color: var(--bench-ink);
 }
 .lp-live .live-rail::before, .lp-live .live-rail::after { content: ""; position: absolute; left: 0; top: -1.6cqw; height: 1px; }
-.lp-live .live-rail::before { right: 0; background: var(--hairline); }
-.lp-live .live-rail::after { width: 0; background: var(--hero); height: 2px; top: calc(-1.6cqw - 0.5px); transition: width .9s cubic-bezier(.6,0,.2,1); }
+.lp-live .live-rail::before { right: 0; background: var(--bench-line); }
+.lp-live .live-rail::after { width: 0; background: var(--bench-hero); height: 2px; top: calc(-1.6cqw - 0.5px); transition: width .9s cubic-bezier(.6,0,.2,1); }
 .lp-live[data-phase="write"] .live-rail::after { width: 36%; }
 .lp-live[data-phase="check"] .live-rail::after { width: 68%; }
 .lp-live[data-phase="read"] .live-rail::after { width: 100%; }
 .lp-live .live-rail li { transition: color .4s; }
-.lp-live .live-rail li.on, .lp-live .live-rail li.done { color: var(--hero); }
+.lp-live .live-rail li.on, .lp-live .live-rail li.done { color: var(--bench-hero); }
 .lp-live .live-rail li.on { font-weight: 600; }
+
+/* On screens that are not wide enough to pin, the bench stands above the list and plays by itself (.is-played). */
+.lp-flow.is-played { display: flex; flex-direction: column; border-top: 0; padding-top: 0; }
+.lp-flow.is-played .lp-flow-bench { display: block; order: -1; margin: 0 0 48px; }
+.lp-flow.is-played .lp-flow-ribbon, .lp-flow.is-played .lp-flow-retry, .lp-flow.is-played .lp-flow-pill { display: none; }
+.lp-flow.is-played .lp-bench { width: 100%; max-width: 640px; height: auto; aspect-ratio: 1 / 1.1; margin: 0 auto; }
+@media (max-width: 640px) {
+  /* On a phone the papers take turns instead of lying side by side, so that their writing can be read. */
+  .lp-flow.is-played .lp-bench { width: auto; margin: 0 -10px; aspect-ratio: 1 / 1.3; }
+  .lp-live .lp-tag { font-size: 2.6cqw; margin-bottom: 2cqw; }
+  .lp-live .live-req { left: 5cqw; top: 8cqw; width: 82cqw; padding: 4.4cqw 4.6cqw 4.6cqw; transform: translateY(-8cqw); opacity: 0; }
+  .lp-live .live-typed { font-size: 4.7cqw; min-height: 20cqw; }
+  .lp-live .caret { width: 0.5cqw; height: 4.8cqw; vertical-align: -0.7cqw; }
+  .lp-live .live-q { right: 5cqw; top: 52cqw; width: 80cqw; padding: 4.4cqw 4.6cqw 5cqw; transform: translateY(-8cqw); opacity: 0; }
+  .lp-live.pre-sheet .live-req, .lp-live.pre-sheet:not(.pre-q) .live-q { opacity: 1; }
+  .lp-live .live-q p { font-size: 4.3cqw; margin-bottom: 3cqw; }
+  .lp-live .chips { gap: 2cqw; }
+  .lp-live .chip { font-size: 3.5cqw; padding: 1.6cqw 3.2cqw; }
+  .lp-live .live-sheet { left: 4cqw; right: 4cqw; top: 6cqw; bottom: 13cqw; padding: 5cqw 0 0 5cqw; gap: 1.5cqw; }
+  .lp-live .ln { font-size: 3.85cqw; line-height: 1.38; }
+  .lp-live .row { grid-template-columns: minmax(0, 1fr) 20cqw; gap: 0 2.6cqw; }
+  .lp-live .row.full { padding-right: 5cqw; }
+  .lp-live .nt { font-size: 2.75cqw; }
+  .lp-live .wc { font-size: 2.5cqw; right: 4cqw; top: 3.6cqw; }
+  .lp-live .dls { left: 5cqw; bottom: 4.4cqw; gap: 1.6cqw; }
+  .lp-live .dls span { font-size: 3cqw; padding: 1.4cqw 2.8cqw; }
+  .lp-live .seal { right: 8cqw; bottom: 4cqw; width: 17cqw; height: 17cqw; }
+  .lp-live .live-rail { left: 5cqw; right: 5cqw; bottom: 4.4cqw; font-size: 2.5cqw; }
+  .lp-live .live-rail::before, .lp-live .live-rail::after { top: -2cqw; }
+}
 
 /* ============================================================
    CLOSING IN THE NIGHT ATELIER — the letter goes into its envelope

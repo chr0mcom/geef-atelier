@@ -99,7 +99,7 @@
   // here, so nothing is hidden without this script.
   if (!reduced) {
     var revealTargets = [];
-    all(document, 'main > section:not(.lp-hero):not(.lp-film):not(.lp-close) > .lp-container').forEach(function (c) {
+    all(document, 'main > section:not(.lp-hero):not(.lp-close) > .lp-container').forEach(function (c) {
       Array.prototype.forEach.call(c.children, function (el) { if (!el.classList.contains('lp-flow')) revealTargets.push(el); });
     });
     all(document, '.lp-band .lp-split-head, .ex-flow > li, .cap, .aud').forEach(function (el) { revealTargets.push(el); });
@@ -225,16 +225,18 @@
   }
 
   // ---------------------------------------------------------------------------------------------------------------
-  // The top bar carries the night palette while it lies over a night scene (hero, closing) and the palette of the page
+  // The top bar carries the night palette while it lies over a night scene (hero, film, the dark band, closing) and the palette of the page
   // everywhere else. The markup starts it in the night palette, as the page starts with the hero.
   var nav = document.querySelector('.lp-nav');
   var closing = document.querySelector('.lp-close');
+  var nights = all(document, '.lp-hero, .lp-film.lp-night, .lp-band--dark');
   if (nav && hero) {
     var toneQueued = false;
     var tone = function () {
       toneQueued = false;
       var h = nav.offsetHeight;
-      var night = hero.getBoundingClientRect().bottom > h * 0.5 || (!!closing && closing.getBoundingClientRect().top < h * 0.5);
+      var night = nights.some(function (s) { var r = s.getBoundingClientRect(); return (s === hero || r.top < h * 0.5) && r.bottom > h * 0.5; })
+        || (!!closing && closing.getBoundingClientRect().top < h * 0.5);
       nav.classList.toggle('lp-night', night);
     };
     window.addEventListener('scroll', function () { if (!toneQueued) { toneQueued = true; requestAnimationFrame(tone); } }, { passive: true });
@@ -263,7 +265,8 @@
   // ---------------------------------------------------------------------------------------------------------------
   // The steps. On a wide screen the block is pinned and the scroll plays it: the steps change on the left, and the
   // bench on the right shows the example at that step. On other screens the steps are marked once, one after the
-  // other, when they come into view. With less motion asked for, all steps are marked at once.
+  // other, when they come into view, and the bench above them plays the example by itself while it can be seen. With
+  // less motion asked for, all steps are marked at once and there is no bench.
   var flow = document.querySelector('.lp-flow');
   if (flow) {
     var steps = all(flow, '.lp-flow-step');
@@ -307,9 +310,9 @@
     var phases = ['ask', 'write', 'check', 'read'];
     var has = function (n) { return names.indexOf(n) >= 0; };
 
-    var render = function (p) {
-      var n = steps.length, idx = Math.min(n - 1, Math.floor(p)), t = clamp(p - idx, 0, 1), name = names[idx];
-      var at = function (step) { var i = names.indexOf(step); return i < 0 ? 1 : (idx > i ? 1 : (idx === i ? t : 0)); };
+    // The list and the rail at the point p (0 … number of steps).
+    var renderSteps = function (p) {
+      var n = steps.length, idx = Math.min(n - 1, Math.floor(p));
       var done = p >= n - 0.01;   // the last hundredth: every step is marked, as after the one pass of narrow screens
       steps.forEach(function (st, i) {
         st.classList.toggle('is-shown', i === idx);
@@ -319,7 +322,12 @@
       });
       pips.forEach(function (pip, i) { pip.classList.toggle('on', i === idx); pip.classList.toggle('done', i < idx); });
       flow.style.setProperty('--p', (clamp(p, 0, n - 0.0001) / n).toFixed(4));
+    };
 
+    // The bench at the point p. It knows nothing of the scroll, so the pinned scene and the self-playing one share it.
+    var render = function (p) {
+      var n = steps.length, idx = Math.min(n - 1, Math.floor(p)), t = clamp(p - idx, 0, 1), name = names[idx];
+      var at = function (step) { var i = names.indexOf(step); return i < 0 ? 1 : (idx > i ? 1 : (idx === i ? t : 0)); };
       var a = at('ask'), q = at('questions'), w = at('write'), c = at('check'), po = at('polish'), re = at('result');
       var chars = Math.round(benchRequest.length * clamp(a * 1.35, 0, 1));
       if (benchTyped && benchTyped.textContent.length !== chars) benchTyped.textContent = benchRequest.slice(0, chars);
@@ -352,12 +360,39 @@
       if (!pinned) return;
       var r = flow.getBoundingClientRect(), top = parseFloat(getComputedStyle(stick).top) || 0;
       var total = r.height - stick.offsetHeight;
-      render(total > 0 ? clamp((top - r.top) / total, 0, 1) * steps.length : 0);
+      var p = total > 0 ? clamp((top - r.top) / total, 0, 1) * steps.length : 0;
+      renderSteps(p);
+      render(p);
     };
     var queuePin = function () { if (pinned && !pinQueued) { pinQueued = true; requestAnimationFrame(onPinScroll); } };
 
+    // Not pinned: the example plays on the bench, step by step, rests at its end and starts again. Only while in view.
+    var pace = { ask: 3000, questions: 2800, write: 3600, check: 4200, polish: 2400, result: 2400 }, rest = 6000;
+    var lengths = names.map(function (n) { return pace[n] || 2600; });
+    var whole = lengths.reduce(function (a, b) { return a + b; }, 0);
+    var clock = 0, last = 0, seen = false, frameId = 0;
+    var tick = function (now) {
+      frameId = 0;
+      if (!seen || pinned) { last = 0; return; }
+      if (last) clock += Math.min(now - last, 100);
+      last = now;
+      if (clock > whole + rest) clock = 0;
+      var left = clock, i = 0;
+      while (i < lengths.length && left >= lengths[i]) { left -= lengths[i]; i++; }
+      render(i < lengths.length ? i + left / lengths[i] : lengths.length);
+      frameId = requestAnimationFrame(tick);
+    };
+    var play = function () {
+      flow.classList.add('is-played');
+      live.classList.add('is-scrub');
+      render(0);
+      clock = 0;
+      if (seen && !frameId) frameId = requestAnimationFrame(tick);
+    };
+
     var pin = function () {
       pinned = true;
+      flow.classList.remove('is-played');
       flow.classList.remove('retrying');
       flow.classList.add('is-pinned', 'run');
       live.classList.add('is-scrub');
@@ -370,6 +405,7 @@
       flow.classList.add('run');
       setStep(steps.length);
       played = true;
+      play();
     };
 
     if (reduced) {
@@ -384,8 +420,12 @@
         });
       }, { threshold: 0.15 });
       flowObs.observe(flow);
-      if (canPin && pinWhen.matches) pin();
+      if (canPin && pinWhen.matches) pin(); else if (canPin) play();
       if (canPin) {
+        new IntersectionObserver(function (es) {
+          seen = es[0].isIntersecting;
+          if (seen && !pinned && !frameId) frameId = requestAnimationFrame(tick);
+        }, { threshold: 0.2 }).observe(flow.querySelector('.lp-bench'));
         pinWhen.addEventListener('change', function () {
           if (pinWhen.matches && !pinned) pin(); else if (!pinWhen.matches && pinned) unpin();
         });

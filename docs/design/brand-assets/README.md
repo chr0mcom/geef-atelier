@@ -47,11 +47,11 @@ Directly addressed sizes (without a prefix); except for `favicon-192.png`, which
 
 ## Theme mapping
 
-| Palette | brand-mark | hero-mark |
+| Palette | brand-mark-small | hero-mark |
 |---|---|---|
-| `palette-vellum` | `mark-dark-128.png` (= quill-dark, 128 px) | `mark-dark.png` |
-| `palette-noir` | `mark-light-128.png` (= quill-light, 128 px) | `mark-light.png` |
-| `palette-petrol` | `mark-sand-128.png` (= quill-sand, 128 px) | `mark-sand.png` |
+| `palette-vellum` | `mark-dark-small.svg` | `mark-dark.png` |
+| `palette-noir` | `mark-light-small.svg` | `mark-light.png` |
+| `palette-petrol` | `mark-sand-small.svg` | `mark-sand.png` |
 
 ## Production asset layout
 
@@ -71,10 +71,10 @@ wwwroot/
     ├── mark-dark.png       (= quill-dark.png)
     ├── mark-light.png      (= quill-light.png)
     ├── mark-sand.png       (= quill-sand.png)
-    └── mark-*-128.png      (128 px, for `--brand-mark`)
+    └── mark-*-small.svg    (for `--brand-mark-small`)
 ```
 
-The files `mark-*-128.png` are the same marks scaled down to 128 px (about 3 KB instead of 68 KB). `--brand-mark` points to them, because the mark is shown at 43 px at most there (top bar, seal of the start page); `--hero-mark` (sign-in page, 240 px) keeps the large file. When a mark is redrawn, create the small version with it.
+The files `mark-*-small.svg` are bolder vector drawings of the same marks, about half a KB each. `--brand-mark-small` points to them wherever the mark is shown at 43 px at most (top bars, footer), because the fine lines of the large drawing disappear there. `--brand-mark` and `--hero-mark` (sign-in page, 240 px) keep the large file; the film tool reads `--brand-mark`. When a mark is redrawn, adapt the small drawing with it.
 
 ## TODOs
 

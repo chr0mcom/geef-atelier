@@ -4319,14 +4319,21 @@ night atelier was chosen, with the motion of the draft "Paper in motion" added.
    the envelope at the end show the same made-up email as the section "A made-up example". They follow the same feature
    switches as the texts and are hidden from screen readers, because the text beside them says it all.
 3. **The steps follow the scroll.** On wide screens the block stays in place and scrolling turns step after step; back works
-   the same way. There it replaces the single pass, which narrow screens keep.
+   the same way. On narrow and low screens the bench stands above the list and plays the example by itself while it is in view.
 4. **The end state stands in the markup.** The script takes it away and plays it. Without a script and with
    `prefers-reduced-motion` every scene is complete, and no text depends on a motion.
 5. **The top bar stays opaque.** It only changes its palette while it lies over a night scene.
-6. **Pictures are generated, not photographed,** and show no text. Three motifs in two sizes (WebP, about 500 KB together);
-   only the first loads at once.
+6. **Pictures are generated, not photographed,** and show no text. Ten motifs in two sizes (WebP): hero, two picture bands, the
+   leather of the bench, the drawer beside "Where your words go" and one picture for each of the five audiences. Only the
+   first loads at once.
 7. **Fixed along the way:** a missing space in the introduction, no menu on narrow screens (now a popover without a script),
-   the brand mark of the top bar (68 KB for 22 px, now 3 KB), the fonts of the start page are preloaded.
+   the brand mark of the top bar (68 KB for 22 px, now a bolder vector drawing of half a KB, `--brand-mark-small`), the fonts
+   of the start page are preloaded, the colour of "Loading…" (too pale on the light palette).
+8. **The film stands in the dark.** The hero fades into the film section, which carries `.lp-night` as well; the torn edge to the
+   page follows after the film.
+9. **The film tool stays untouched.** It reads colours and brand mark from `atelier.css` and finds a palette by the line
+   `html.palette-… {`. The classes `.lp-night` and `.lp-day` therefore stand on a line of their own before it, and `--brand-mark`
+   keeps its picture. Otherwise both films would have to be rendered again without looking any different.
 
 **Consequences.** The rule "only one orchestrated motion besides the press and the film" no longer holds; item 4 takes its
 place. The illustration of the press (`HeroPress`) is gone. `--lp-nav-h` has to match the height of the top bar, otherwise the

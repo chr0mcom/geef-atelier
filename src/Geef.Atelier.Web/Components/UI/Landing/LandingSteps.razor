@@ -24,7 +24,8 @@
     <div class="lp-container">
 
         @* On a wide screen with motion allowed the script pins this block: the steps change with the scroll and the bench
-           beside them plays the example. Everywhere else the two wrappers do nothing and the bench is not shown. *@
+           beside them plays the example. On other screens the bench stands above the list and plays by itself while it is
+           in view. Without a script, or with less motion asked for, the wrappers do nothing and the bench is not shown. *@
         <div class="lp-flow@(StepCount > 5 ? " lp-flow--many" : "")" style="--steps: @StepCount; --retry-from: @RetryFrom; --retry-to: @RetryTo" data-testid="landing-flow">
             <div class="lp-flow-stick">
             <div class="lp-flow-main">
@@ -125,8 +126,10 @@
             </div>
             <div class="lp-flow-bench" aria-hidden="true" data-testid="landing-flow-bench">
                 <span class="lp-flow-pill">@RetryLabel</span>
-                <div class="lp-bench">
-                    <div class="lp-live" data-phase="read">
+                <div class="lp-bench lp-night">
+                    <img class="lp-bench-img" src="img/landing/bench-700.webp" srcset="img/landing/bench-700.webp 700w, img/landing/bench.webp 1200w"
+                         sizes="(max-width: 640px) 100vw, 640px" width="1200" height="1200" alt="" loading="lazy" decoding="async" />
+                    <div class="lp-live lp-day" data-phase="read">
                         <div class="live-req">
                             <span class="lp-tag">You write</span>
                             <p class="live-typed"><span data-typed>@LandingExample.Request</span><i class="caret"></i></p>
