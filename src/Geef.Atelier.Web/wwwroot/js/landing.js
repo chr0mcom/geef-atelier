@@ -6,9 +6,28 @@
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) document.body.setAttribute('data-static', '1');
 
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // "Pause motion": the hero and the bench repeat themselves beside text, so a reader can stop them. A scene that is
+  // under way stops at its next beat and goes on from there. The two buttons (hero, bench) always say the same.
+  var paused = false, waiting = [], onMotion = [];
+  function wait(ms) {
+    return new Promise(function (r) { setTimeout(function () { if (paused) waiting.push(r); else r(); }, ms); });
+  }
+  function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function all(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
+
+  var motionButtons = all(document, '.lp-motion');
+  function setPaused(on) {
+    paused = on;
+    document.body.classList.toggle('lp-paused', on);
+    motionButtons.forEach(function (b) { b.textContent = on ? 'Play motion' : 'Pause motion'; });
+    if (!on) waiting.splice(0).forEach(function (r) { r(); });
+    onMotion.forEach(function (f) { f(); });
+  }
+  if (!reduced) motionButtons.forEach(function (b) {
+    b.hidden = false;
+    b.addEventListener('click', function () { setPaused(!paused); });
+  });
 
   // Scroll reveals — add .in when element crosses threshold
   var revealObs = new IntersectionObserver(function (entries) {
@@ -125,6 +144,8 @@
     if (!canvas || reduced) return;
     var ctx = canvas.getContext('2d'), motes = [], W = 0, H = 0, on = false, raf = 0;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function restart() { cancelAnimationFrame(raf); if (on && !paused) frame(); }
+    onMotion.push(restart);
     function size() {
       var r = canvas.getBoundingClientRect(); W = r.width; H = r.height;
       canvas.width = Math.max(1, W * dpr); canvas.height = Math.max(1, H * dpr);
@@ -155,7 +176,7 @@
     size(); window.addEventListener('resize', size);
     for (var i = 0; i < 80; i++) { var m = spawn({}); m.life = Math.random() * m.max; motes.push(m); }
     new IntersectionObserver(function (es) {
-      on = es[0].isIntersecting; cancelAnimationFrame(raf); if (on) frame();
+      on = es[0].isIntersecting; restart();
     }).observe(canvas);
   }
 
@@ -216,7 +237,7 @@
       moving = (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) ? requestAnimationFrame(follow) : 0;
     }
     hero.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || paused) return;
       var r = hero.getBoundingClientRect();
       tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5;
       if (!moving) moving = requestAnimationFrame(follow);
@@ -225,8 +246,8 @@
   }
 
   // ---------------------------------------------------------------------------------------------------------------
-  // The top bar carries the night palette while it lies over a night scene (hero, film, the dark band, closing) and the palette of the page
-  // everywhere else. The markup starts it in the night palette, as the page starts with the hero.
+  // The top bar carries the night palette while it lies over a night scene (hero, film, the dark band, closing) and the
+  // palette of the page everywhere else. The markup starts it in the night palette, as the page starts with the hero.
   var nav = document.querySelector('.lp-nav');
   var closing = document.querySelector('.lp-close');
   var nights = all(document, '.lp-hero, .lp-film.lp-night, .lp-band--dark');
@@ -303,7 +324,6 @@
     var rows = canPin ? all(live, '.live-sheet .row') : [];
     var benchTyped = canPin ? live.querySelector('[data-typed]') : null;
     var benchRequest = benchTyped ? benchTyped.textContent : '';
-    var words = canPin ? live.querySelector('[data-words]') : null;
     var pill = flow.querySelector('.lp-flow-pill');
     var pips = all(flow, '.lp-flow-rail i');
     var railPhase = { ask: 'ask', questions: 'ask', write: 'write', check: 'check', polish: 'check', result: 'read' };
@@ -340,7 +360,6 @@
       live.style.setProperty('--scan', clamp(c * 1.2, 0, 1).toFixed(3));
       if (pill) pill.classList.toggle('on', name === 'check' && t > 0.45);
       live.classList.toggle('pre-polish', has('polish') && !(po > 0.05));
-      if (words) words.textContent = String(78 - Math.round(7 * clamp(po * 1.5, 0, 1)));
       live.classList.toggle('sweep', name === 'polish' && t > 0.05 && t < 0.9);
       live.classList.toggle('pre-seal', !(re > 0.18));
       live.classList.toggle('pre-dl', !(re > 0.45));
@@ -373,7 +392,7 @@
     var clock = 0, last = 0, seen = false, frameId = 0;
     var tick = function (now) {
       frameId = 0;
-      if (!seen || pinned) { last = 0; return; }
+      if (!seen || pinned || paused) { last = 0; return; }
       if (last) clock += Math.min(now - last, 100);
       last = now;
       if (clock > whole + rest) clock = 0;
@@ -382,12 +401,14 @@
       render(i < lengths.length ? i + left / lengths[i] : lengths.length);
       frameId = requestAnimationFrame(tick);
     };
+    var resume = function () { if (seen && !pinned && !paused && !frameId) frameId = requestAnimationFrame(tick); };
+    onMotion.push(function () { if (canPin) resume(); });
     var play = function () {
       flow.classList.add('is-played');
       live.classList.add('is-scrub');
       render(0);
       clock = 0;
-      if (seen && !frameId) frameId = requestAnimationFrame(tick);
+      resume();
     };
 
     var pin = function () {
@@ -424,7 +445,7 @@
       if (canPin) {
         new IntersectionObserver(function (es) {
           seen = es[0].isIntersecting;
-          if (seen && !pinned && !frameId) frameId = requestAnimationFrame(tick);
+          resume();
         }, { threshold: 0.2 }).observe(flow.querySelector('.lp-bench'));
         pinWhen.addEventListener('change', function () {
           if (pinWhen.matches && !pinned) pin(); else if (!pinWhen.matches && pinned) unpin();
@@ -457,18 +478,35 @@
       env.classList.remove('s1', 's2', 's3', 's4', 's5');
       closing.classList.remove('is-done', 'is-static');
       closing.classList.add('is-armed');
+      // Plays once and is never held back by "Pause motion", because the way to start is part of it.
+      var finish = function () {
+        env.classList.add('s1', 's2', 's3', 's4', 's5');
+        closing.classList.remove('is-armed');
+        closing.classList.add('is-done', 'is-static');
+      };
       var seal = async function () {
-        closing.classList.add('is-lit'); await wait(700);
-        env.classList.add('s1'); await wait(1250);   // fold
-        env.classList.add('s2'); await wait(520);    // lift above the envelope
-        env.classList.add('s3'); await wait(760);    // slide into it
-        env.classList.add('s4'); await wait(680);    // flap
-        env.classList.add('s5'); await wait(420);    // seal
+        if (paused) { finish(); return; }
+        closing.classList.add('is-lit'); await pause(700);
+        env.classList.add('s1'); await pause(1250);   // fold
+        env.classList.add('s2'); await pause(520);    // lift above the envelope
+        env.classList.add('s3'); await pause(760);    // slide into it
+        env.classList.add('s4'); await pause(680);    // flap
+        env.classList.add('s5'); await pause(420);    // seal
         closing.classList.add('is-done');
       };
-      new IntersectionObserver(function (es, o) {
-        if (es[0].isIntersecting) { o.disconnect(); seal(); }
-      }, { threshold: 0.4 }).observe(closing);
+      // The envelope is watched, not the section: on a low screen the section never shows a large enough share of itself.
+      // Whoever jumps to the end of the page and sees the buttons without the envelope gets the end state at once.
+      var stage = closing.querySelector('.lp-env-stage'), actions = closing.querySelector('.actions');
+      var sealObs = new IntersectionObserver(function (es) {
+        var inView = es.filter(function (e) { return e.isIntersecting; }).map(function (e) { return e.target; });
+        if (!inView.length) return;
+        sealObs.disconnect();
+        if (inView.indexOf(stage) >= 0) seal(); else finish();
+      }, { threshold: 0.6 });
+      sealObs.observe(stage);
+      if (actions) sealObs.observe(actions);
+      // Nobody waits with the keyboard on a button that is not there yet.
+      closing.addEventListener('focusin', function () { sealObs.disconnect(); if (!closing.classList.contains('is-static')) finish(); });
     }
   }
 })();

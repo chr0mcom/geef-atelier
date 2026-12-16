@@ -224,6 +224,104 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
     }
 
     [Theory]
+    [InlineData(844, 340)]
+    [InlineData(1280, 560)]
+    public async Task On_a_low_screen_the_closing_shows_the_way_to_start_as_well(int width, int height)
+    {
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        var context = await ContextAsync(host, "vellum", width, height, ReducedMotion.NoPreference);
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync($"{host.BaseUrl}/");
+            await page.Locator("[data-testid='landing']").WaitForAsync(new LocatorWaitForOptions { Timeout = 15_000 });
+            await page.EvaluateAsync("document.querySelector('.lp-env-stage').scrollIntoView({ block: 'center' })");
+            await page.WaitForFunctionAsync(
+                "() => getComputedStyle(document.querySelector('.lp-close .actions')).opacity === '1'",
+                null, new PageWaitForFunctionOptions { Timeout = 15_000 });
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task The_keyboard_reaches_a_visible_button_in_the_closing_at_once()
+    {
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        var context = await ContextAsync(host, "vellum", 1280, 900, ReducedMotion.NoPreference);
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync($"{host.BaseUrl}/");
+            await page.Locator("[data-testid='landing']").WaitForAsync(new LocatorWaitForOptions { Timeout = 15_000 });
+            await page.Locator("[data-testid='landing-closing-start']").FocusAsync();
+            Assert.Equal("1", await page.EvaluateAsync<string>("getComputedStyle(document.querySelector('.lp-close .actions')).opacity"));
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(1280, 900, "landing-motion")]
+    [InlineData(390, 844, "landing-motion-bench")]
+    public async Task The_scenes_that_repeat_themselves_can_be_paused_and_played_again(int width, int height, string button)
+    {
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        var context = await ContextAsync(host, "vellum", width, height, ReducedMotion.NoPreference);
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync($"{host.BaseUrl}/");
+            var pause = page.Locator($"[data-testid='{button}']");
+            await pause.ScrollIntoViewIfNeededAsync();
+            await page.WaitForTimeoutAsync(2500);
+            await pause.ClickAsync();
+            Assert.Equal("Play motion", await pause.TextContentAsync());
+            await page.WaitForTimeoutAsync(400);
+
+            const string State = "() => document.querySelector('.lp-scene').innerHTML + document.querySelector('.lp-live').outerHTML";
+            var before = await page.EvaluateAsync<string>(State);
+            await page.WaitForTimeoutAsync(2000);
+            Assert.Equal(before, await page.EvaluateAsync<string>(State));
+
+            await pause.ClickAsync();
+            Assert.Equal("Pause motion", await pause.TextContentAsync());
+            await page.WaitForFunctionAsync($"before => ({State})() !== before", before, new PageWaitForFunctionOptions { Timeout = 15_000 });
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task The_scenes_play_as_well_when_the_start_page_is_reached_by_a_link()
+    {
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        var context = await ContextAsync(host, "vellum", 1280, 900, ReducedMotion.NoPreference);
+        var page = await context.NewPageAsync();
+        try
+        {
+            foreach (var path in new[] { "/", "/self-host" })
+            {
+                await page.GotoAsync($"{host.BaseUrl}{path}");
+                await page.EvaluateAsync("window.before = true");
+                await page.Locator(".lp-nav a.brand").ClickAsync();
+                await page.WaitForFunctionAsync("() => !window.before && !!document.querySelector('.lp-scene.is-live') && !!document.querySelector('.lp-flow.is-pinned')",
+                    null, new PageWaitForFunctionOptions { Timeout = 15_000 });
+            }
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    [Theory]
     [InlineData("vellum", 390, 844)]
     [InlineData("noir", 390, 844)]
     [InlineData("vellum", 820, 1100)]

@@ -48,7 +48,8 @@
     }
 </head>
 
-<body class="@BodyClass">
+@* The public pages are always loaded in full: exchanging only the content would take the start page its scenes. *@
+<body class="@BodyClass" data-enhance-nav="@(UsesLandingChrome ? "false" : null)">
     <Routes />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>

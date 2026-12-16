@@ -143,7 +143,7 @@ public sealed class LandingScenesTests : TestContext
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void The_bench_counts_words_only_where_the_wording_is_edited(bool styleEdit)
+    public void The_bench_speaks_of_edited_wording_only_where_that_step_exists(bool styleEdit)
     {
         var steps = RenderComponent<LandingSteps>(p => p.Add(c => c.Features, Features(styleEdit: styleEdit)));
 

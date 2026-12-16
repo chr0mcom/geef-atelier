@@ -1695,6 +1695,29 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   .lp-close-light, .lp-env { animation: none !important; }
 }
 
+/* "Pause motion": a quiet button at the scenes that repeat themselves (hero, self-playing bench). */
+.lp-motion {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  min-height: 32px; padding: 6px 12px; cursor: pointer;
+  color: var(--ink-2); background: color-mix(in oklch, var(--bg) 72%, transparent);
+  border: 1px solid var(--hairline-strong); border-radius: 99px;
+}
+.lp-motion:hover { color: var(--ink); border-color: var(--ink-3); }
+.lp-motion:focus-visible { outline: 2px solid var(--hero); outline-offset: 3px; }
+.lp-motion[hidden] { display: none; }
+.lp-hero > .lp-motion { position: absolute; right: 32px; bottom: 28px; z-index: 3; }
+.lp-flow .lp-motion { display: none; }
+.lp-flow.is-played .lp-motion:not([hidden]) { display: block; order: -1; margin: -32px auto 40px; }
+@media (max-width: 600px) { .lp-hero > .lp-motion { right: 20px; bottom: 20px; } }
+.lp-paused .lp-scene *, .lp-paused .lp-bench * { animation-play-state: paused; }
+
+/* On paper every section is there, whether it was scrolled to or not. */
+@media print {
+  .rv, .lp-reveal { opacity: 1 !important; transform: none !important; }
+  .lp-close.is-armed :is(.fc, .lp-close-sub, .actions, .lp-close-note) { opacity: 1 !important; animation: none !important; }
+  .lp-motion, .lp-env-stage, .lp-flow .lp-flow-bench { display: none !important; }
+}
+
 /* ============================================================
    Scroll reveals — only when in view
    ============================================================ */

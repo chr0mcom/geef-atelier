@@ -182,7 +182,13 @@ Inline-SVGs in `LandingIllustrations.razor` über `Name`.
   für Buchstabe (`aria-label` trägt den ganzen Satz). Einmal, wenn der Abschnitt in den Blick kommt.
 - **Regel:** Das Markup steht im Endzustand. Das Skript nimmt ihn weg und spielt ihn vor; ohne Skript und mit
   `prefers-reduced-motion` ist jede Szene sofort vollständig. Die Szenen folgen den Funktionsschaltern wie die Texte: ohne
-  Rückfragen keine Frage, ohne Faktenprüfung keine Wellenlinie, ohne Abschluss-Lektorat kein Wortzähler.
+  Rückfragen keine Frage, ohne Faktenprüfung keine Wellenlinie, ohne Abschluss-Lektorat kein
+  „wording edited“.
+- **Bewegung anhalten:** Seitenkopf und selbst laufende Werkbank wiederholen sich und tragen einen Knopf, der beide anhält
+  (`.lp-motion`, `body.lp-paused`). Der Schluss spielt einmal, wird vom Umschlag ausgelöst und zeigt sofort sein Ende, wenn die
+  Tastatur dort ankommt.
+- **Volles Laden:** Der Body der öffentlichen Seiten und der Link der Marke tragen `data-enhance-nav="false"`. Tauschte Blazor nur
+  den Inhalt aus, liefen die Szenen der Startseite nicht an.
 - **Film:** Auch dieser Abschnitt steht in der Nacht; der Seitenkopf geht in ihn über, die gerissene Kante folgt danach.
 - **Bilder:** `wwwroot/img/landing/`, KI-erzeugt, ohne Text, `alt=""`. Seitenkopf und Bänder `<name>.webp` (2200 px) und
   `<name>-1100.webp`; Werkbank und Schublade mit einer Fassung `-700`, die fünf Zielgruppen (`aud-*`) 960 px mit einer Fassung

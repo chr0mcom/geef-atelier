@@ -181,7 +181,11 @@ via `Name`.
   (`aria-label` carries the whole sentence). Once, when the section comes into view.
 - **Rule:** the markup stands in its end state. The script takes it away and plays it; without a script and with
   `prefers-reduced-motion` every scene is complete at once. The scenes follow the feature switches like the texts: no question
-  without questions, no wavy line without the fact check, no word count without the style edit.
+  without questions, no wavy line without the fact check, no "wording edited" without the style edit.
+- **Pause motion:** hero and self-playing bench repeat themselves and carry a button that stops both (`.lp-motion`,
+  `body.lp-paused`). The closing plays once, is triggered by the envelope and shows its end at once when the keyboard gets there.
+- **Full page loads:** the body of the public pages and the brand link carry `data-enhance-nav="false"`. If Blazor exchanged only
+  the content, the scenes of the start page would not start.
 - **Film:** the section stands in the night as well; the hero fades into it, the torn edge follows after it.
 - **Pictures:** `wwwroot/img/landing/`, AI-generated, without text, `alt=""`. Hero and bands `<name>.webp` (2200 px) and
   `<name>-1100.webp`; bench and drawer with a `-700` version, the five audiences (`aud-*`) 960 px with a `-480` version. Only the
