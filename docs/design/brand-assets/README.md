@@ -49,9 +49,9 @@ Directly addressed sizes (without a prefix); except for `favicon-192.png`, which
 
 | Palette | brand-mark | hero-mark |
 |---|---|---|
-| `palette-vellum` | `mark-dark.png` (= quill-dark) | `mark-dark.png` |
-| `palette-noir` | `mark-light.png` (= quill-light) | `mark-light.png` |
-| `palette-petrol` | `mark-sand.png` (= quill-sand) | `mark-sand.png` |
+| `palette-vellum` | `mark-dark-128.png` (= quill-dark, 128 px) | `mark-dark.png` |
+| `palette-noir` | `mark-light-128.png` (= quill-light, 128 px) | `mark-light.png` |
+| `palette-petrol` | `mark-sand-128.png` (= quill-sand, 128 px) | `mark-sand.png` |
 
 ## Production asset layout
 
@@ -70,8 +70,11 @@ wwwroot/
 └── img/brand/
     ├── mark-dark.png       (= quill-dark.png)
     ├── mark-light.png      (= quill-light.png)
-    └── mark-sand.png       (= quill-sand.png)
+    ├── mark-sand.png       (= quill-sand.png)
+    └── mark-*-128.png      (128 px, for `--brand-mark`)
 ```
+
+The files `mark-*-128.png` are the same marks scaled down to 128 px (about 3 KB instead of 68 KB). `--brand-mark` points to them, because the mark is shown at 43 px at most there (top bar, seal of the start page); `--hero-mark` (sign-in page, 240 px) keeps the large file. When a mark is redrawn, create the small version with it.
 
 ## TODOs
 

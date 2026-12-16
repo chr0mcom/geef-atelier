@@ -93,7 +93,7 @@
   --grain-opacity:  0.18;
 
   /* Brand marks */
-  --brand-mark:     url('/img/brand/mark-light.png');
+  --brand-mark:     url('/img/brand/mark-light-128.png');
   --hero-mark:      url('/img/brand/mark-light.png');
 }
 
@@ -139,7 +139,7 @@ html.palette-vellum {
   --grain-opacity:  0.10;
 
   /* Brand marks */
-  --brand-mark:     url('/img/brand/mark-dark.png');
+  --brand-mark:     url('/img/brand/mark-dark-128.png');
   --hero-mark:      url('/img/brand/mark-dark.png');
 }
 
@@ -185,7 +185,7 @@ html.palette-petrol {
   --grain-opacity:  0.15;
 
   /* Brand marks */
-  --brand-mark:     url('/img/brand/mark-sand.png');
+  --brand-mark:     url('/img/brand/mark-sand-128.png');
   --hero-mark:      url('/img/brand/mark-sand.png');
 }
 

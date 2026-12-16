@@ -95,6 +95,22 @@ public sealed class LandingPageTests : TestContext
         Assert.DoesNotContain(midLinks, a => a.TextContent.Contains("crew", StringComparison.OrdinalIgnoreCase) || a.TextContent.Contains("Manuscript", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void LandingNav_OffersTheThreeLinksAsAMenuThatNeedsNoScript()
+    {
+        var cut = RenderComponent<LandingNav>();
+
+        // The button names the links as its popover, so a narrow screen opens them without a script.
+        var links = cut.Find(".midnav");
+        var button = cut.Find("[data-testid='landing-nav-menu']");
+        Assert.True(links.HasAttribute("popover"));
+        Assert.Equal(links.Id, button.GetAttribute("popovertarget"));
+        Assert.Equal("button", button.GetAttribute("type"));
+        Assert.Equal("Menu", button.GetAttribute("aria-label"));
+        Assert.Equal("", button.TextContent.Trim());
+        Assert.Equal(3, cut.FindAll(".midnav a").Count);
+    }
+
     // ── Hero ─────────────────────────────────────────────────────────────
 
     private static HowItWorksFeatures Everyone(bool signedIn = false) => new(
@@ -108,6 +124,23 @@ public sealed class LandingPageTests : TestContext
         var cut = RenderComponent<LandingHero>(p => p.Add(c => c.Features, Everyone()));
         Assert.Equal("A finished text, and what you still need to check.", cut.Find("h1").TextContent.Trim());
         Assert.Equal("Writes your letters, emails and notices", cut.Find(".colophon-row").TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void LandingHero_KeepsASpaceBetweenTheSentencesOfTheIntroduction(bool questions, bool reviewed)
+    {
+        var cut = RenderComponent<LandingHero>(p => p.Add(c => c.Features, Everyone() with { Questions = questions, Reviewed = reviewed }));
+
+        var text = System.Text.RegularExpressions.Regex.Replace(cut.Find("[data-testid='landing-hero-sub']").TextContent, @"\s+", " ").Trim();
+
+        // The sentences come from separate blocks; two of them once ran together ("open.Several").
+        Assert.DoesNotMatch(@"[.!?][A-Za-z]", text);
+        Assert.Equal(reviewed, text.Contains(". Several separate checks read it", StringComparison.Ordinal));
+        Assert.EndsWith(". You decide what to send.", text, StringComparison.Ordinal);
     }
 
     [Fact]

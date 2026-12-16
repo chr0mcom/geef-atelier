@@ -136,6 +136,80 @@ public sealed class LandingFlowTests(PlaywrightFixture pw, PostgresFixture pg)
     }
 
     [Theory]
+    [InlineData("vellum")]
+    [InlineData("noir")]
+    public async Task On_a_phone_the_three_links_of_the_top_bar_open_as_a_menu(string palette)
+    {
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        var context = await ContextAsync(host, palette, 360, 740, ReducedMotion.Reduce);
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync($"{host.BaseUrl}/");
+            await page.Locator("[data-testid='landing']").WaitForAsync(new LocatorWaitForOptions { Timeout = 15_000 });
+
+            var menu = page.Locator("[data-testid='landing-nav-menu']");
+            var forWhom = page.Locator("[data-testid='landing-nav-for-whom']");
+            Assert.True(await menu.IsVisibleAsync());
+            Assert.False(await forWhom.IsVisibleAsync());
+            var button = await menu.BoundingBoxAsync();
+            Assert.True(button!.Width >= 36 && button.Height >= 36, $"The menu button is too small to tap ({button.Width} x {button.Height} px).");
+
+            await menu.ClickAsync();
+            Assert.True(await forWhom.IsVisibleAsync());
+            Assert.True(await page.Locator("[data-testid='landing-how-it-works']").IsVisibleAsync());
+            await page.AssertContrastAsync($"menu-{palette}-360", "[data-testid='landing-nav-links']");
+            await AssertFitsAsync(page, $"menu-{palette}-360");
+
+            // A link to a section of this page closes the menu and jumps there.
+            await forWhom.ClickAsync();
+            await page.WaitForFunctionAsync("() => !document.querySelector('.lp-nav .midnav').matches(':popover-open')");
+            Assert.EndsWith("/#for-whom", page.Url, StringComparison.Ordinal);
+
+            // The keyboard opens it as well, and Escape closes it.
+            await page.Locator("[data-testid='landing-nav-enter']").FocusAsync();
+            await page.Keyboard.PressAsync("Tab");
+            Assert.Equal("landing-nav-menu", await page.EvaluateAsync<string?>("document.activeElement?.getAttribute('data-testid')"));
+            Assert.NotEqual("none", await page.EvaluateAsync<string>("getComputedStyle(document.activeElement).outlineStyle"));
+            await page.Keyboard.PressAsync("Enter");
+            Assert.True(await forWhom.IsVisibleAsync());
+            await page.Keyboard.PressAsync("Escape");
+            Assert.False(await forWhom.IsVisibleAsync());
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    [Fact]
+    public async Task On_a_wide_screen_the_three_links_stand_in_the_top_bar_and_there_is_no_menu_button()
+    {
+        await using var host = await WebTestHost.StartAsync(pg, authenticated: false, configureServices: Shipped);
+        var context = await ContextAsync(host, "vellum", 1280, 900, ReducedMotion.Reduce);
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.GotoAsync($"{host.BaseUrl}/");
+            await page.Locator("[data-testid='landing']").WaitForAsync(new LocatorWaitForOptions { Timeout = 15_000 });
+
+            Assert.False(await page.Locator("[data-testid='landing-nav-menu']").IsVisibleAsync());
+            var bar = await page.Locator(".lp-nav").BoundingBoxAsync();
+            foreach (var id in new[] { "landing-how-it-works", "landing-nav-for-whom" })
+            {
+                var link = page.Locator($"[data-testid='{id}']");
+                Assert.True(await link.IsVisibleAsync());
+                var box = await link.BoundingBoxAsync();
+                Assert.True(box!.Y >= bar!.Y && box.Y + box.Height <= bar.Y + bar.Height, $"{id} stands outside the top bar.");
+            }
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
+    [Theory]
     [InlineData(1280, 900)]
     [InlineData(360, 740)]
     public async Task A_signed_in_person_is_led_to_a_new_text(int width, int height)

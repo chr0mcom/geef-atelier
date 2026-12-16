@@ -49,9 +49,9 @@ Direkt adressierte Größen (ohne Prefix); bis auf `favicon-192.png`, das dort k
 
 | Palette | brand-mark | hero-mark |
 |---|---|---|
-| `palette-vellum` | `mark-dark.png` (= quill-dark) | `mark-dark.png` |
-| `palette-noir` | `mark-light.png` (= quill-light) | `mark-light.png` |
-| `palette-petrol` | `mark-sand.png` (= quill-sand) | `mark-sand.png` |
+| `palette-vellum` | `mark-dark-128.png` (= quill-dark, 128 px) | `mark-dark.png` |
+| `palette-noir` | `mark-light-128.png` (= quill-light, 128 px) | `mark-light.png` |
+| `palette-petrol` | `mark-sand-128.png` (= quill-sand, 128 px) | `mark-sand.png` |
 
 ## Production-Asset-Ablage
 
@@ -70,8 +70,11 @@ wwwroot/
 └── img/brand/
     ├── mark-dark.png       (= quill-dark.png)
     ├── mark-light.png      (= quill-light.png)
-    └── mark-sand.png       (= quill-sand.png)
+    ├── mark-sand.png       (= quill-sand.png)
+    └── mark-*-128.png      (128 px, für `--brand-mark`)
 ```
+
+Die Dateien `mark-*-128.png` sind dieselben Marken auf 128 px verkleinert (rund 3 KB statt 68 KB). `--brand-mark` zeigt auf sie, weil die Marke dort höchstens 43 px groß erscheint (Kopfzeile, Siegel der Startseite); `--hero-mark` (Anmeldeseite, 240 px) bleibt bei der großen Datei. Wird eine Marke neu gezeichnet, die kleine Fassung mit erzeugen.
 
 ## TODOs
 
