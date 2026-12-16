@@ -1,4 +1,4 @@
-<nav class="lp-nav" aria-label="Main">
+<nav class="lp-nav@(OverNight ? " lp-night" : "")" aria-label="Main">
     <a class="brand" href="/" aria-label="Geef.Atelier, start page">
         <div class="crest" aria-hidden="true"></div>
         <div class="wordmark" aria-hidden="true">
@@ -30,6 +30,12 @@
 </nav>
 
 @code {
+    /// <summary>
+    /// The page begins with a night scene (the start page): the bar starts in the night palette, and the script of that page
+    /// gives it the palette of the page while it lies over a light section.
+    /// </summary>
+    [Parameter] public bool OverNight { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     bool _signedIn;

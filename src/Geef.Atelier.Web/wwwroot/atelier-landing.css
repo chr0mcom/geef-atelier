@@ -152,6 +152,11 @@ html.palette-vellum body.landing-body {
   font-size: 14px;
 }
 
+/* Over a night scene of the start page the bar carries .lp-night. It stays opaque. */
+.lp-nav { transition: background-color .45s, border-color .45s; }
+.lp-nav.lp-night { background: var(--lp-night); }
+.lp-nav.lp-night .midnav:popover-open { background: var(--surface); }
+
 /* The menu button of narrow screens: three hairlines, no words. */
 .lp-menu-btn {
   display: none;
@@ -277,23 +282,29 @@ html.palette-vellum body.landing-body {
 /* ============================================================
    HERO
    ============================================================ */
-.lp-hero {
+/* The hero is a night scene whatever the palette of the page: the element carries .lp-night (the noir tokens). The text
+   keeps to a column on the left; the picture of the atelier lies behind it, bottom right. */
+.lp-night { --lp-night: color-mix(in oklch, var(--bg-deep) 62%, black); color: var(--ink); }
+/* --lp-nav-h is the height of the top bar at each width (its padding changes at 900 and 520 px). */
+.landing { --lp-page-bg: var(--bg); --lp-nav-h: 76px; }
+@media (max-width: 900px) { .landing { --lp-nav-h: 68px; } }
+@media (max-width: 520px) { .landing { --lp-nav-h: 64px; } }
+.lp-section.intro.lp-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 56px;
-  align-items: center;
-  min-height: calc(100vh - 80px);
-  padding: 56px 48px 80px;
-  max-width: 1280px;
-  margin: 0 auto;
+  grid-template-columns: minmax(0, 580px);
+  align-content: center;
+  min-height: min(calc(100vh - var(--lp-nav-h)), 1040px);
+  padding: 60px max(48px, calc((100vw - 1280px) / 2 + 48px)) 96px;
+  background: var(--lp-night);
 }
-.lp-section.intro.lp-hero { padding: 56px 48px 80px; }
 @media (max-width: 1080px) {
-  .lp-hero { grid-template-columns: 1fr; min-height: auto; gap: 40px; }
-  .lp-section.intro.lp-hero { padding: 40px 48px 60px; }
+  .lp-section.intro.lp-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 40px 48px 0; }
 }
 @media (max-width: 760px) {
-  .lp-section.intro.lp-hero { padding: 32px 22px 56px; }
+  .lp-section.intro.lp-hero { padding: 28px 22px 0; }
 }
 .lp-hero .lede-col { position: relative; z-index: 2; }
 .lp-hero .colophon-row {
@@ -364,101 +375,181 @@ html.palette-vellum body.landing-body {
   margin-top: 4px;
 }
 
-/* Hero visual — animated printing press */
-.hero-visual {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1.12;
-  max-width: 560px;
-  justify-self: end;
-}
-@media (max-width: 1080px) {
-  .hero-visual { justify-self: stretch; max-width: 100%; }
-}
-.hero-visual .frame {
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--hairline-soft);
-  border-radius: 2px;
-  background: var(--surface);
+/* ---------- The night atelier: picture, sheet, light ---------- */
+.lp-hero h1 { font-size: clamp(44px, 5.2vw, 80px); text-shadow: 0 2px 30px color-mix(in oklch, black 50%, transparent); }
+.lp-scene {
+  position: absolute; inset: 0; z-index: 0;
   overflow: hidden;
-}
-.hero-visual .frame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    repeating-linear-gradient(0deg, color-mix(in oklch, var(--hairline-soft) 60%, transparent) 0, color-mix(in oklch, var(--hairline-soft) 60%, transparent) 1px, transparent 1px, transparent 28px),
-    repeating-linear-gradient(90deg, color-mix(in oklch, var(--hairline-soft) 60%, transparent) 0, color-mix(in oklch, var(--hairline-soft) 60%, transparent) 1px, transparent 1px, transparent 28px);
-  opacity: 0.35;
+  container-type: size;
   pointer-events: none;
 }
-.hero-visual .frame::after {
-  content: "";
-  position: absolute;
-  inset: 14px;
-  border: 1px dashed color-mix(in oklch, var(--hero) 28%, transparent);
+/* The picture stands bottom right, as large as the space right of the text allows, at least 72 % of the height. All of
+   it is measured in units of the scene, so it needs no script. 1673 of the 2688 px of the picture lie right of the
+   left corner of the sheet; 600 px = width of the text column plus a gap. */
+.lp-scene-plate {
+  --free: calc(100cqw - max(48px, (100cqw - 1280px) / 2 + 48px) - 600px);
+  --ph: max(min(72cqh, var(--free)), min(max(100cqh, 56.55cqw), var(--free) * 0.9086));
+  position: absolute; right: 0; bottom: 0;
+  height: var(--ph); width: calc(var(--ph) * 1.76842);
+  container-type: size;
+  translate: calc(var(--mx, 0) * -16px) calc(var(--my, 0) * -9px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 3%, black 30%), linear-gradient(to bottom, transparent 0%, black 22%);
+  mask-image: linear-gradient(90deg, transparent 3%, black 30%), linear-gradient(to bottom, transparent 0%, black 22%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.lp-scene-kb { position: absolute; inset: 0; transform-origin: 72% 70%; animation: lp-kb 28s ease-in-out infinite alternate; }
+@keyframes lp-kb { from { transform: scale(1); } to { transform: scale(1.07); } }
+.lp-scene-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The email lies on the sheet of the picture. Inside this box one unit is one pixel of the picture (2688 x 1520); the
+   box is scaled to the plate with the ratio of two lengths, tan(atan2()), and the letter is mapped onto the four corners
+   of the photographed sheet. Browsers without that function show the picture without the email. */
+.lp-scene-sheet { display: none; }
+@supports (transform: scale(tan(atan2(1px, 1px)))) {
+  .lp-scene-sheet {
+    display: block;
+    position: absolute; left: 0; top: 0; width: 2688px; height: 1520px;
+    transform-origin: 0 0;
+    transform: scale(tan(atan2(100cqh, 1520px)));
+  }
+}
+.lp-letter {
+  position: absolute; left: 0; top: 0; width: 900px; height: 700px;
+  box-sizing: border-box; padding: 66px 76px;
+  transform-origin: 0 0;
+  transform: matrix3d(1.1866221, -0.030894677, 0, 7.2725162e-05, -0.15165951, 0.16839764, 0, -0.00041026516, 0, 0, 1, 0, 1015, 910, 0, 1);
+  font-family: var(--font-display); font-size: 33px; line-height: 1.4;
+  color: color-mix(in oklch, var(--paper-ink) 70%, var(--hero-deep));
+  mix-blend-mode: multiply; opacity: .92;
+  transition: opacity 1.2s;
+}
+.lp-letter.is-out { opacity: 0; }
+.lp-letter .ln { margin: 0 0 9px; }
+.lp-letter .subj { font-weight: 600; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 2px solid color-mix(in oklch, var(--paper-ink) 40%, transparent); }
+.lp-letter mark { background: color-mix(in oklch, var(--sv-minor) 60%, transparent); color: inherit; padding: 0 6px; border-radius: 3px; }
+.lp-letter .wavy { text-decoration: underline wavy var(--sv-critical); text-decoration-thickness: 3px; text-underline-offset: 8px; }
+/* With the script the lines are written one after the other, then the gaps and the doubtful sentence are marked. */
+.lp-scene.is-live .lp-letter .ln { clip-path: inset(-10% 100% -10% 0); transition: clip-path 1.2s linear; }
+.lp-scene.is-live .lp-letter .row.w .ln { clip-path: inset(-10% -2% -10% 0); }
+.lp-scene.is-live .lp-letter mark { background: transparent; transition: background .7s; }
+.lp-scene.is-live .lp-letter .row.c mark { background: color-mix(in oklch, var(--sv-minor) 60%, transparent); }
+.lp-scene.is-live .lp-letter .wavy { text-decoration-color: transparent; transition: text-decoration-color .7s; }
+.lp-scene.is-live .lp-letter .row.c .wavy { text-decoration-color: var(--sv-critical); }
+
+.lp-scene-glow {
+  position: absolute; inset: 0; mix-blend-mode: screen;
+  background: radial-gradient(ellipse 34% 46% at 76% 34%, color-mix(in oklch, var(--hero) 26%, transparent), transparent 70%);
+  translate: calc(var(--mx, 0) * 22px) calc(var(--my, 0) * 12px);
+  animation: lp-flicker 9s ease-in-out infinite;
+}
+@keyframes lp-flicker { 0%, 100% { opacity: .75; } 22% { opacity: 1; } 27% { opacity: .82; } 31% { opacity: 1; } 64% { opacity: .9; } 70% { opacity: 1; } }
+.lp-dust { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; pointer-events: none; color: var(--hero); }
+.lp-scene-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in oklch, var(--lp-night) 55%, transparent) 0%, transparent 46%); }
+
+/* The torn paper edge where a night scene meets the page. */
+.lp-deckle { position: absolute; left: 0; bottom: -1px; width: 100%; height: 26px; z-index: 4; display: block; pointer-events: none; }
+.lp-deckle--up { bottom: auto; top: -1px; }
+.lp-deckle path { fill: var(--lp-page-bg); }
+
+/* ---------- Paper in depth: the request and the question float before the scene ---------- */
+.lp-tag {
+  display: block;
+  font-family: var(--font-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3);
+}
+.lp-floats {
+  --col-r: calc(max(48px, (100cqw - 1280px) / 2 + 48px) + 580px);
+  position: absolute; inset: 0;
+  perspective: 1500px; perspective-origin: 70% 30%;
+  color: var(--paper-ink);
+}
+.lp-float { position: absolute; transform-style: preserve-3d; }
+.lp-float--req {
+  left: calc(var(--col-r) + 76px); top: 8cqh; width: 318px;
+  transform: translate3d(calc(var(--mx, 0) * 34px), calc(var(--my, 0) * 22px), 60px) rotateY(calc(-13deg + var(--mx, 0) * 12deg)) rotateX(calc(6deg + var(--my, 0) * -9deg)) rotate(-3deg);
+  --d: .5s; --bob: 7s;
+}
+.lp-float--q {
+  left: calc(var(--col-r) + 296px); top: 27cqh; width: 262px;
+  transform: translate3d(calc(var(--mx, 0) * 58px), calc(var(--my, 0) * 36px), 170px) rotateY(calc(-17deg + var(--mx, 0) * 14deg)) rotateX(calc(5deg + var(--my, 0) * -10deg)) rotate(2.5deg);
+  --d: .8s; --bob: 8.5s;
+}
+.lp-float-card {
+  position: relative;
+  padding: 15px 18px 17px;
+  background: var(--surface-2);
   border-radius: 2px;
-  pointer-events: none;
-  opacity: 0.35;
+  box-shadow: 0 1px 0 var(--paper-2), 0 2px 0 var(--paper), 0 34px 50px -22px color-mix(in oklch, black 75%, transparent), 0 0 60px -10px color-mix(in oklch, var(--sv-major) 30%, transparent);
+  animation: lp-float-in 1.4s cubic-bezier(.16,.84,.24,1) var(--d, 0s) both, lp-bob var(--bob, 7s) ease-in-out calc(var(--d, 0s) + 1.5s) infinite alternate;
 }
-.hero-visual .colophon {
-  position: absolute;
-  top: 18px; left: 18px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  z-index: 4;
-  display: flex; gap: 14px;
+@keyframes lp-float-in { from { opacity: 0; transform: translate3d(0, 80px, -600px) rotateX(-46deg) rotateZ(8deg); } to { opacity: 1; transform: none; } }
+@keyframes lp-bob { from { translate: 0 0; } to { translate: 0 -9px; } }
+.lp-float-card .lp-tag { font-size: 9.5px; margin-bottom: 8px; }
+.lp-float--req .lp-float-card { border-left: 3px solid var(--hero); }
+.lp-float--req .typed { margin: 0; font-family: var(--font-display); font-size: 17px; line-height: 1.42; min-height: 4.26em; }
+.lp-float .caret { display: none; width: 1.5px; height: 1.05em; margin-left: 2px; background: var(--hero); vertical-align: -0.16em; animation: lp-caret 1s steps(1) infinite; }
+@keyframes lp-caret { 50% { opacity: 0; } }
+.lp-scene.is-typing .lp-float .caret { display: inline-block; }
+.lp-float--q p { margin: 0 0 11px; font-family: var(--font-ui); font-weight: 600; font-size: 14.5px; line-height: 1.35; color: var(--ink); }
+.lp-float .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.lp-float .chip {
+  font-family: var(--font-ui); font-size: 12px; padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--hairline-strong); color: var(--ink-2);
+  transition: background .4s, color .4s, border-color .4s;
 }
-.hero-visual .colophon b { color: var(--hero); font-weight: 500; }
-.hero-visual .stage-floor {
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--hairline-strong) 30%, var(--hairline-strong) 70%, transparent);
-  opacity: 0.6;
-}
-.hero-visual svg { position: relative; z-index: 2; display: block; width: 100%; height: 100%; }
+.lp-float .chip.pick { background: var(--ink); color: var(--surface-2); border-color: var(--ink); }
+/* With the script the question waits until the request is typed, and its answer until a moment later. */
+.lp-scene.is-live .lp-float--q { opacity: 0; transition: opacity .7s; }
+.lp-scene.is-live.is-asked .lp-float--q { opacity: 1; }
+.lp-scene.is-live:not(.is-picked) .lp-float .chip.pick { background: transparent; color: var(--ink-2); border-color: var(--hairline-strong); }
 
-/* press animation tokens */
-.press-anim .paper-in,
-.press-anim .paper-out,
-.press-anim .platen,
-.press-anim .stamp-glow {
-  transform-origin: center;
-}
+/* The text of the hero rises once. */
+.lp-hero .lede-col > * { animation: lp-rise 1.1s cubic-bezier(.2,.7,.2,1) both; }
+.lp-hero .lede-col > :nth-child(2) { animation-delay: .15s; }
+.lp-hero .lede-col > :nth-child(3) { animation-delay: .4s; }
+.lp-hero .lede-col > :nth-child(4) { animation-delay: .55s; }
+.lp-hero .lede-col > :nth-child(n+5) { animation-delay: .7s; }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.lp-scene { animation: lp-scene-open 2.4s ease-out both; }
+@keyframes lp-scene-open { from { opacity: 0; filter: brightness(.3); } to { opacity: 1; filter: none; } }
 
+/* Narrow screens: the text comes first, so that the way to start stays on the first screen; the scene follows below
+   it across the whole width and shows the sheet. The floating cards need the room of a wide screen. */
+@container (max-width: 1239px) { .lp-float--q { display: none; } }
+@media (max-width: 1080px) {
+  .lp-scene { position: relative; inset: auto; height: 82vw; max-height: 620px; margin: 36px -48px 0; }
+  .lp-scene-plate {
+    --ph: max(100cqh, 94.25cqw);
+    right: auto; left: clamp(100cqw - var(--ph) * 1.76842, 50cqw - var(--ph) * 1.1777, 0px);
+    translate: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 26%); mask-image: linear-gradient(to bottom, transparent 0%, black 26%);
+    -webkit-mask-composite: source-over; mask-composite: add;
+  }
+  /* The picture grows out of the night ground above it instead of beginning with an edge. */
+  .lp-scene-scrim { background: linear-gradient(to bottom, var(--lp-night) 0%, transparent 24%); }
+  .lp-scene-glow { background: radial-gradient(ellipse 60% 50% at 70% 30%, color-mix(in oklch, var(--hero) 22%, transparent), transparent 70%); translate: none; }
+  .lp-floats { display: none; }
+}
+/* On narrow screens the scene lies below the text. So that the first screen is not bare, the lamp of the same picture
+   glows behind the headline, faint enough for the text to keep its contrast on the night ground. */
+@media (max-width: 1080px) {
+  .lp-section.intro.lp-hero::before {
+    content: ""; position: absolute; z-index: 0; top: 0; right: 0;
+    width: min(100%, 760px); height: min(560px, 150vw);
+    background: url('/img/landing/night-atelier-1100.webp') 92% 34% / 235% auto no-repeat;
+    opacity: .42;
+    -webkit-mask-image: radial-gradient(ellipse 78% 72% at 88% 22%, black 0%, transparent 74%);
+    mask-image: radial-gradient(ellipse 78% 72% at 88% 22%, black 0%, transparent 74%);
+    pointer-events: none;
+  }
+}
+@media (max-width: 760px) {
+  .lp-scene { margin: 30px -22px 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .press-anim * { animation: none !important; }
+  .lp-scene, .lp-scene-kb, .lp-scene-glow, .lp-float-card, .lp-hero .lede-col > * { animation: none; }
+  .lp-float .caret { display: none !important; }
 }
-body[data-static="1"] .press-anim * { animation: none !important; }
-
-/* press SVG animation keyframes */
-@keyframes paper-feed {
-  0%   { transform: translateY(-12px); opacity: 0; }
-  18%  { opacity: 1; }
-  45%  { transform: translateY(38px); opacity: 1; }
-  55%  { transform: translateY(38px); opacity: 1; }
-  100% { transform: translateY(58px); opacity: 0; }
-}
-@keyframes platen-press {
-  0%, 35% { transform: translateY(0); }
-  48%     { transform: translateY(10px); }
-  62%     { transform: translateY(0); }
-  100%    { transform: translateY(0); }
-}
-@keyframes stamp-glow {
-  0%, 40% { opacity: 0; }
-  50%     { opacity: 1; }
-  90%     { opacity: 0; }
-  100%    { opacity: 0; }
-}
-.press-anim .paper-in   { animation: paper-feed 5.5s ease-in-out infinite; }
-.press-anim .platen     { animation: platen-press 5.5s ease-in-out infinite; }
-.press-anim .stamp-glow { animation: stamp-glow 5.5s ease-in-out infinite; }
+body[data-static="1"] .lp-scene, body[data-static="1"] .lp-scene-kb, body[data-static="1"] .lp-scene-glow,
+body[data-static="1"] .lp-float-card, body[data-static="1"] .lp-hero .lede-col > * { animation: none; }
 
 /* ============================================================
    FILM — framed player of the film below the hero
@@ -848,6 +939,9 @@ body[data-static="1"] .press-anim * { animation: none !important; }
   border-bottom: 1px solid var(--hairline-soft);
   padding: 64px 0 48px;
 }
+/* The two wrappers and the bench only matter while the script pins the block (.is-pinned, further down). */
+.lp-flow-stick, .lp-flow-main { display: contents; }
+.lp-flow-rail, .lp-flow-bench { display: none; }
 .lp-flow-list {
   list-style: none;
   margin: 0;
@@ -1149,22 +1243,6 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   color: var(--ink-2);
 }
 .lp-close-note { margin: 22px 0 0; font-size: 14px; color: var(--ink-2); }
-.lp-close .stamp {
-  width: 86px; height: 86px;
-  border: 1px solid var(--hero);
-  border-radius: 50%;
-  margin: 0 auto 36px;
-  position: relative;
-  background:
-    var(--brand-mark) center / 50% no-repeat,
-    radial-gradient(circle at 32% 28%, color-mix(in oklch, var(--hero) 18%, transparent), transparent 64%);
-}
-.lp-close .stamp::after {
-  content: "";
-  position: absolute; inset: 6px;
-  border: 1px dashed color-mix(in oklch, var(--hero) 55%, transparent);
-  border-radius: 50%;
-}
 .lp-close .actions {
   margin-top: 40px;
   display: inline-flex; gap: 18px; align-items: center; flex-wrap: wrap;
@@ -1224,6 +1302,320 @@ body[data-static="1"] .lp-flow .retry-path { animation: none !important; }
   flex-wrap: wrap;
 }
 .lp-footer .colophon b { color: var(--hero); font-weight: 500; }
+
+/* ============================================================
+   PICTURE BANDS — the head of two sections lies on a picture
+   ============================================================ */
+.lp-section.has-band { padding-top: 0; }
+.lp-band { position: relative; overflow: hidden; margin-bottom: 72px; padding: 150px 0 140px; }
+.lp-band--dark { background: var(--lp-night); }
+.lp-band--light { background: var(--bg-deep); color: var(--ink); }
+.lp-band-img { position: absolute; left: 0; right: 0; top: -90px; bottom: -90px; transform: translateY(var(--par, 0px)); will-change: transform; }
+.lp-band-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lp-band--light .lp-band-img img { object-position: 78% 50%; }
+.lp-band-scrim { position: absolute; inset: 0; }
+.lp-band--dark .lp-band-scrim {
+  background: linear-gradient(90deg, color-mix(in oklch, var(--lp-night) 88%, transparent) 0%, color-mix(in oklch, var(--lp-night) 58%, transparent) 50%, color-mix(in oklch, var(--lp-night) 38%, transparent) 100%);
+}
+.lp-band--light .lp-band-scrim {
+  background: linear-gradient(90deg, color-mix(in oklch, var(--bg) 84%, transparent) 0%, color-mix(in oklch, var(--bg) 52%, transparent) 34%, transparent 52%);
+}
+.lp-band .lp-container { position: relative; z-index: 2; }
+.lp-band .lp-split-head { margin-bottom: 0; }
+.lp-band--dark .lp-h2 { text-shadow: 0 2px 30px color-mix(in oklch, black 50%, transparent); }
+.lp-band--dark .lp-lede { color: var(--ink); }
+.lp-band--light .lp-split-head { grid-template-columns: minmax(0, 1fr); max-width: 500px; gap: 22px; }
+@media (max-width: 760px) {
+  .lp-band { padding: 96px 0 90px; margin-bottom: 44px; }
+  .lp-band--light .lp-band-scrim { background: color-mix(in oklch, var(--bg) 82%, transparent); }
+}
+
+/* ============================================================
+   STEPS, PINNED — on a wide screen the scroll plays the steps
+   ============================================================ */
+.lp-flow.is-pinned {
+  padding: 0;
+  height: calc(100vh - var(--lp-nav-h) + var(--steps) * 66vh);
+}
+.lp-flow.is-pinned .lp-flow-stick {
+  position: sticky; top: var(--lp-nav-h);
+  height: calc(100vh - var(--lp-nav-h));
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 56px; align-items: center;
+}
+.lp-flow.is-pinned .lp-flow-main { display: block; }
+.lp-flow.is-pinned .lp-flow-ribbon, .lp-flow.is-pinned .lp-flow-retry { display: none; }
+.lp-flow.is-pinned .lp-flow-list { display: block; position: relative; height: min(540px, 64vh); }
+.lp-flow.is-pinned .lp-flow-step {
+  position: absolute; inset: 0;
+  border: 0; padding: 0;
+  justify-content: center; gap: 14px;
+  opacity: 0; transform: translateY(46px);
+  transition: opacity .45s, transform .65s cubic-bezier(.2,.7,.2,1);
+  pointer-events: none;
+}
+.lp-flow.is-pinned .lp-flow-step.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.lp-flow.is-pinned .lp-flow-step.is-above { transform: translateY(-46px); }
+.lp-flow.is-pinned .lp-flow-step .ico { display: none; }
+.lp-flow.is-pinned .lp-flow-step .ord {
+  display: block; position: static; width: auto; height: auto; border: 0; background: none;
+  font-family: var(--font-display); font-style: italic; font-weight: 200;
+  font-size: clamp(84px, 10vw, 150px); line-height: 0.9; letter-spacing: 0;
+  color: var(--hero);
+}
+.lp-flow.is-pinned .lp-flow-step .name { margin: 12px 0 2px; font-weight: 300; font-size: clamp(30px, 3.3vw, 46px); line-height: 1.05; letter-spacing: -0.022em; }
+.lp-flow.is-pinned .lp-flow-step .copy { max-width: 48ch; font-size: 16.5px; line-height: 1.55; }
+.lp-flow.is-pinned .lp-flow-step .pip-row { margin-top: 6px; }
+.lp-flow.is-pinned .lp-flow-rail { position: relative; display: flex; justify-content: space-between; max-width: 400px; margin-top: 26px; }
+.lp-flow-rail::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--hairline); }
+.lp-flow-rail .ink { position: absolute; left: 0; top: 50%; height: 2px; margin-top: -1px; max-width: 100%; width: calc(var(--p, 0) * var(--steps) / (var(--steps) - 1) * 100%); background: var(--hero); }
+.lp-flow-rail i {
+  position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--hairline-strong); background: var(--bg);
+  font-style: normal; font-family: var(--font-mono); font-size: 10px; color: var(--ink-3);
+  transition: background .3s, color .3s, border-color .3s, transform .3s;
+}
+.lp-flow-rail i.done { background: var(--hero); border-color: var(--hero); color: var(--on-hero); }
+.lp-flow-rail i.on { border-color: var(--hero); color: var(--hero); transform: scale(1.22); }
+.lp-flow.is-pinned .lp-flow-bench { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.lp-flow-pill {
+  font-family: var(--font-ui); font-size: 12px; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--hero); color: var(--hero); background: var(--bg);
+  opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .35s;
+}
+.lp-flow-pill.on { opacity: 1; transform: none; }
+.lp-bench {
+  --bh: min(100vh - var(--lp-nav-h) - 110px, 720px);
+  position: relative; height: var(--bh); width: calc(var(--bh) / 1.12); max-width: 100%; flex: none;
+  container-type: inline-size; overflow: hidden; border-radius: 2px;
+  border: 1px solid var(--hairline-soft);
+  background:
+    repeating-linear-gradient(0deg, color-mix(in oklch, var(--hairline-soft) 22%, transparent) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, color-mix(in oklch, var(--hairline-soft) 22%, transparent) 0 1px, transparent 1px 28px),
+    var(--surface);
+  box-shadow: 0 50px 100px -70px color-mix(in oklch, var(--hero) 60%, transparent);
+}
+
+/* The bench: request, question, the sheet with its notes, the seal. Its markup stands in the end state; the classes
+   the script sets while the scroll passes take parts away again (.at-…) or play them. All sizes follow its width. */
+.lp-live { position: absolute; inset: 0; color: var(--paper-ink); }
+.lp-live .lp-tag { margin-bottom: 1.3cqw; font-size: 1.65cqw; }
+.lp-live .live-req, .lp-live .live-q { position: absolute; transition: transform .85s cubic-bezier(.65,0,.2,1), opacity .6s; }
+.lp-live .live-req {
+  left: 6cqw; top: 12cqw; width: 70cqw;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline-soft); border-left: 0.5cqw solid var(--hero);
+  padding: 3cqw 3.4cqw 3.2cqw;
+  transform-origin: top left; transform: scale(0.68);
+  box-shadow: 0 2.4cqw 5cqw -3.4cqw color-mix(in oklch, black 45%, transparent);
+}
+.lp-live .live-typed { margin: 0; font-family: var(--font-display); font-size: 3.15cqw; line-height: 1.42; min-height: 13.4cqw; color: var(--ink); }
+.lp-live .caret { display: none; width: 0.3cqw; height: 3.3cqw; margin-left: 0.3cqw; background: var(--hero); vertical-align: -0.5cqw; animation: lp-caret 1s steps(1) infinite; }
+.lp-live.pre-sheet .caret { display: inline-block; }
+.lp-live .live-q {
+  right: 6cqw; top: 40cqw; width: 56cqw;
+  background: var(--surface-2);
+  border: 1px solid var(--hairline-soft);
+  padding: 3cqw 3.4cqw 3.4cqw;
+  transform-origin: top right; transform: translateY(-28cqw) scale(0.68);
+  box-shadow: 0 2.4cqw 5cqw -3.4cqw color-mix(in oklch, black 45%, transparent);
+}
+.lp-live .live-q p { margin: 0 0 2cqw; font-family: var(--font-ui); font-weight: 600; font-size: 2.75cqw; line-height: 1.35; color: var(--ink); }
+.lp-live .chips { display: flex; flex-wrap: wrap; gap: 1.4cqw; }
+.lp-live .chip {
+  font-family: var(--font-ui); font-size: 2.2cqw; padding: 1cqw 2.2cqw; border-radius: 99cqw;
+  border: 1px solid var(--hairline-strong); color: var(--ink-2); background: transparent;
+  transition: background .3s, color .3s, border-color .3s, transform .3s;
+}
+.lp-live .chip.pick { background: var(--ink); color: var(--surface-2); border-color: var(--ink); transform: scale(1.04); }
+.lp-live.pre-pick .chip.pick { background: transparent; color: var(--ink-2); border-color: var(--hairline-strong); transform: none; }
+.lp-live.pre-sheet .live-req { transform: none; }
+.lp-live.pre-sheet .live-q { transform: none; }
+.lp-live.pre-q .live-q { opacity: 0; transform: translateY(5cqw); }
+
+.lp-live .live-sheet {
+  position: absolute; left: 6cqw; right: 6cqw; top: 33cqw; bottom: 12.5cqw;
+  background: var(--paper);
+  padding: 3.4cqw 0 0 4.2cqw;
+  display: grid; align-content: start; gap: 1.05cqw;
+  transition: transform 1s cubic-bezier(.2,.8,.2,1), opacity .5s;
+  box-shadow: 0 1px 0 var(--paper-2), 0 2px 0 var(--paper), 0 3px 0 var(--paper-2), 0 5cqw 9cqw -6cqw color-mix(in oklch, black 50%, transparent);
+}
+.lp-live.pre-sheet .live-sheet { opacity: 0; transform: translateY(40cqw) rotate(1.4deg); }
+.lp-live .live-sheet .lp-tag { color: var(--paper-ink-2); }
+.lp-live .row { display: grid; grid-template-columns: minmax(0, 1fr) 19cqw; gap: 0 2.4cqw; align-items: baseline; }
+.lp-live .row.full { grid-template-columns: minmax(0, 1fr); padding-right: 4.2cqw; }
+.lp-live .ln { margin: 0; font-family: var(--font-display); font-size: 2.55cqw; line-height: 1.42; }
+.lp-live .ln.subj { font-weight: 500; padding-bottom: 1.1cqw; margin-bottom: 0.4cqw; border-bottom: 1px solid var(--paper-rule); }
+.lp-live mark { background: color-mix(in oklch, var(--sv-minor) 45%, transparent); color: inherit; padding: 0 0.4cqw; border-radius: 0.3cqw; }
+.lp-live .wavy { text-decoration: underline wavy color-mix(in oklch, var(--sv-critical) 85%, transparent); text-decoration-thickness: 0.22cqw; text-underline-offset: 0.6cqw; }
+.lp-live .nt {
+  position: relative; font-style: normal; font-family: var(--font-ui); font-size: 1.85cqw; line-height: 1.3; color: var(--paper-ink-2);
+  padding-left: 2.2cqw; border-left: 1px dashed var(--paper-rule);
+}
+.lp-live .nt::before { content: ""; position: absolute; left: -2.6cqw; top: 0.62em; width: 2.2cqw; height: 1px; background: var(--hero-deep); }
+.lp-live .nt.flag { color: var(--paper-ink); font-weight: 600; }
+.lp-live .nt.flag::before { background: var(--sv-critical); }
+/* While the scroll plays: a line is hidden until it is written (.w), its marks and note until it is checked (.c). */
+.lp-live.is-scrub .ln { clip-path: inset(-10% 100% -10% 0); transition: clip-path .55s linear; }
+.lp-live.is-scrub .row.w .ln { clip-path: inset(-10% -2% -10% 0); }
+.lp-live.is-scrub mark { background: transparent; transition: background .5s; }
+.lp-live.is-scrub .row.c mark { background: color-mix(in oklch, var(--sv-minor) 45%, transparent); }
+.lp-live.is-scrub .wavy { text-decoration-color: transparent; transition: text-decoration-color .5s; }
+.lp-live.is-scrub .row.c .wavy { text-decoration-color: color-mix(in oklch, var(--sv-critical) 85%, transparent); }
+.lp-live.is-scrub .nt { opacity: 0; transform: translateX(-1.4cqw); transition: opacity .45s, transform .45s; }
+.lp-live.is-scrub .row.c .nt { opacity: 1; transform: none; }
+.lp-live .scan {
+  position: absolute; left: 0; right: 0; top: calc(var(--scan, 0) * (100% - 9cqw)); height: 9cqw; pointer-events: none; opacity: 0;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklch, var(--hero) 12%, transparent));
+  border-bottom: 1px solid var(--hero);
+  transition: opacity .3s;
+}
+.lp-live.scanning .scan { opacity: 1; }
+.lp-live .live-sheet::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: linear-gradient(100deg, transparent 38%, color-mix(in oklch, var(--sv-minor) 30%, transparent) 50%, transparent 62%) 0 0 / 260% 100%;
+}
+.lp-live.sweep .live-sheet::before { opacity: 1; animation: lp-sweep 1.7s linear infinite; }
+@keyframes lp-sweep { from { background-position: 130% 0; } to { background-position: -60% 0; } }
+.lp-live .wc {
+  position: absolute; right: 3cqw; top: 3cqw; font-family: var(--font-mono); font-size: 1.6cqw; letter-spacing: 0.08em;
+  padding: 0.7cqw 1.6cqw; border: 1px solid var(--paper-rule); border-radius: 99cqw; color: var(--paper-ink-2); background: var(--paper);
+  transition: opacity .4s, transform .4s;
+}
+.lp-live.pre-polish .wc { opacity: 0; transform: translateY(-1cqw); }
+.lp-live .dls { position: absolute; left: 4.2cqw; bottom: 3cqw; display: flex; gap: 1.2cqw; }
+.lp-live .dls span {
+  font-family: var(--font-ui); font-weight: 500; font-size: 1.9cqw; padding: 0.9cqw 2cqw; border-radius: 0.8cqw;
+  background: var(--hero); color: var(--on-hero); transition: opacity .4s, transform .4s;
+}
+.lp-live .dls span:nth-child(2) { transition-delay: .1s; } .lp-live .dls span:nth-child(3) { transition-delay: .2s; }
+.lp-live.pre-dl .dls span { opacity: 0; transform: translateY(1.4cqw); transition-delay: 0s; }
+.lp-live .seal, .lp-env .env-seal {
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, color-mix(in oklch, var(--hero) 82%, white), var(--hero) 46%, var(--hero-deep));
+}
+.lp-live .seal b, .lp-env .env-seal b { position: absolute; inset: 0; background: url('/img/brand/mark-light-128.png') center / 52% no-repeat; }
+.lp-live .seal {
+  position: absolute; right: 27cqw; bottom: 2.6cqw; width: 14cqw; height: 14cqw;
+  transform: rotate(-9deg);
+  transition: transform .42s cubic-bezier(.5,0,.6,1.5), opacity .15s;
+  box-shadow: 0 1.2cqw 2.4cqw -1cqw color-mix(in oklch, black 60%, transparent), inset 0 0 0 0.25cqw color-mix(in oklch, var(--hero-deep) 70%, transparent);
+}
+.lp-live .seal::after { content: ""; position: absolute; inset: 1.1cqw; border-radius: 50%; border: 1px dashed color-mix(in oklch, var(--on-hero) 65%, transparent); }
+.lp-live .seal .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--hero); opacity: 0; }
+.lp-live.pre-seal .seal { opacity: 0; transform: scale(2.6) rotate(-30deg); transition: none; }
+.lp-live.is-scrub:not(.pre-seal) .seal .ring { animation: lp-ripple 1.2s ease-out .32s both; }
+.lp-live.is-scrub:not(.pre-seal) .seal .ring.r2 { animation-delay: .5s; }
+@keyframes lp-ripple { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
+.lp-live .live-rail {
+  position: absolute; left: 6cqw; right: 6cqw; bottom: 4.6cqw; margin: 0; padding: 0; list-style: none;
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 1.55cqw; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-3);
+}
+.lp-live .live-rail::before, .lp-live .live-rail::after { content: ""; position: absolute; left: 0; top: -1.6cqw; height: 1px; }
+.lp-live .live-rail::before { right: 0; background: var(--hairline); }
+.lp-live .live-rail::after { width: 0; background: var(--hero); height: 2px; top: calc(-1.6cqw - 0.5px); transition: width .9s cubic-bezier(.6,0,.2,1); }
+.lp-live[data-phase="write"] .live-rail::after { width: 36%; }
+.lp-live[data-phase="check"] .live-rail::after { width: 68%; }
+.lp-live[data-phase="read"] .live-rail::after { width: 100%; }
+.lp-live .live-rail li { transition: color .4s; }
+.lp-live .live-rail li.on, .lp-live .live-rail li.done { color: var(--hero); }
+.lp-live .live-rail li.on { font-weight: 600; }
+
+/* ============================================================
+   CLOSING IN THE NIGHT ATELIER — the letter goes into its envelope
+   ============================================================ */
+.lp-close.lp-night { background: var(--lp-night); overflow: hidden; padding-top: 110px; }
+.lp-close .lp-container { position: relative; z-index: 3; }
+.lp-close-light {
+  position: absolute; left: 50%; top: -6%; width: min(1200px, 150vw); aspect-ratio: 1; transform: translateX(-50%);
+  background: radial-gradient(circle, color-mix(in oklch, var(--hero) 24%, transparent) 0%, color-mix(in oklch, var(--hero) 7%, transparent) 34%, transparent 62%);
+  mix-blend-mode: screen; pointer-events: none;
+  transition: opacity 2.2s ease-out, transform 2.6s cubic-bezier(.2,.7,.2,1);
+}
+.lp-close.is-armed .lp-close-light { opacity: 0; transform: translateX(-50%) scale(.5); }
+.lp-close.is-armed.is-lit .lp-close-light { opacity: 1; transform: translateX(-50%); }
+.lp-close.is-done:not(.is-static) .lp-close-light { animation: lp-flicker 9s ease-in-out 2.4s infinite; }
+.lp-close h2 { text-shadow: 0 2px 40px color-mix(in oklch, black 60%, transparent); }
+
+.lp-env-stage { --u: 1px; position: relative; width: calc(380 * var(--u)); height: calc(440 * var(--u)); margin: 0 auto calc(-46 * var(--u)); color: var(--paper-ink); }
+@media (max-width: 600px) { .lp-env-stage { --u: 0.8px; } }
+.lp-env { position: absolute; inset: 0; transition: transform 1.1s cubic-bezier(.3,.7,.2,1); }
+.lp-env .env-back, .lp-env .env-front { position: absolute; left: calc(10 * var(--u)); width: calc(360 * var(--u)); top: calc(190 * var(--u)); height: calc(230 * var(--u)); border-radius: calc(4 * var(--u)); }
+.lp-env .env-back { z-index: 1; background: color-mix(in oklch, var(--paper-2) 78%, var(--hero-deep)); box-shadow: inset 0 0 0 1px var(--paper-rule), 0 calc(26 * var(--u)) calc(40 * var(--u)) calc(-26 * var(--u)) color-mix(in oklch, black 70%, transparent); }
+.lp-env .env-front {
+  z-index: 4; clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(to top left, transparent calc(50% - 0.6px), var(--paper-rule) 50%, transparent calc(50% + 0.6px)) left bottom / 50% 45% no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.6px), var(--paper-rule) 50%, transparent calc(50% + 0.6px)) right bottom / 50% 45% no-repeat,
+    linear-gradient(to bottom, var(--paper-2), var(--paper) 60%);
+}
+.lp-env .env-flap {
+  position: absolute; z-index: 0; left: calc(10 * var(--u)); width: calc(360 * var(--u)); top: calc(190 * var(--u)); height: calc(130 * var(--u));
+  transform-origin: top center; transform: perspective(calc(900 * var(--u))) rotateX(180deg);
+  transition: transform .68s cubic-bezier(.5,0,.3,1);
+}
+.lp-env .env-flap i { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); background: color-mix(in oklch, var(--paper-2) 84%, var(--hero-deep)); transition: background .2s linear .3s; }
+.lp-env.s4 .env-flap { z-index: 5; transform: perspective(calc(900 * var(--u))) rotateX(0deg); filter: drop-shadow(0 2px 3px color-mix(in oklch, black 30%, transparent)); }
+.lp-env.s4 .env-flap i { background: linear-gradient(to bottom, var(--paper), var(--paper-2)); }
+.lp-env .env-letter {
+  position: absolute; z-index: 6; left: calc(40 * var(--u)); width: calc(300 * var(--u)); top: 0; height: calc(420 * var(--u));
+  transform-style: preserve-3d; transform: perspective(calc(1000 * var(--u))) translateY(0);
+  transition: transform .55s cubic-bezier(.4,0,.3,1);
+}
+.lp-env .fold { position: absolute; left: 0; width: 100%; height: calc(140 * var(--u)); transform-style: preserve-3d; transition: transform 1s cubic-bezier(.6,0,.25,1); }
+.lp-env .fold.top { top: 0; transform-origin: bottom center; }
+.lp-env .fold.mid { top: calc(140 * var(--u)); }
+.lp-env .fold.bot { top: calc(280 * var(--u)); transform-origin: top center; transition-delay: .22s; }
+.lp-env .fold i { position: absolute; inset: 0; backface-visibility: hidden; background: var(--paper); box-shadow: inset 0 0 0 1px var(--paper-rule); }
+.lp-env .fold i.b { transform: rotateX(180deg); background: color-mix(in oklch, var(--paper) 60%, var(--paper-2)); }
+.lp-env .fold i.f { padding: calc(20 * var(--u)) calc(28 * var(--u)) 0; display: grid; align-content: start; gap: calc(16 * var(--u)); }
+.lp-env .fold i.f em { display: block; height: calc(4 * var(--u)); border-radius: 2px; background: var(--paper-ink-2); opacity: .42; }
+.lp-env .fold i.f em:nth-child(2) { width: 82%; } .lp-env .fold i.f em:nth-child(3) { width: 93%; } .lp-env .fold i.f em:nth-child(4) { width: 58%; }
+.lp-env .fold.top i.f em:nth-child(1) { width: 70%; height: calc(5 * var(--u)); opacity: .6; }
+.lp-env .fold.top i.f em:nth-child(3), .lp-env .fold.bot i.f em:nth-child(4) { background: linear-gradient(90deg, var(--paper-ink-2) 0 40%, var(--sv-minor) 40% 66%, var(--paper-ink-2) 66%); opacity: .45; }
+.lp-env .fold.mid i.f em:nth-child(2) { background: var(--sv-critical); opacity: .45; }
+.lp-env.s1 .fold.top { transform: rotateX(-179deg); }
+.lp-env.s1 .fold.bot { transform: translateZ(1px) rotateX(178deg); }
+.lp-env.s2 .env-letter { transform: perspective(calc(1000 * var(--u))) translateY(calc(-150 * var(--u))) scale(.96); }
+.lp-env.s3 .env-letter { z-index: 2; transform: perspective(calc(1000 * var(--u))) translateY(calc(78 * var(--u))) scale(.96); transition-duration: .75s; }
+.lp-env .env-seal {
+  position: absolute; z-index: 7; left: 50%; top: calc(282 * var(--u)); width: calc(72 * var(--u)); height: calc(72 * var(--u)); margin-left: calc(-36 * var(--u));
+  opacity: 0; transform: scale(2.8) rotate(-32deg);
+  box-shadow: 0 6px 10px -5px color-mix(in oklch, black 60%, transparent), inset 0 0 0 2px color-mix(in oklch, var(--hero-deep) 70%, transparent);
+}
+.lp-env .env-seal::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px dashed color-mix(in oklch, var(--on-hero) 60%, transparent); }
+.lp-env .env-seal .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--hero); opacity: 0; }
+.lp-env.s5 .env-seal { opacity: 1; transform: rotate(-8deg); transition: transform .4s cubic-bezier(.5,0,.6,1.6), opacity .12s; }
+.lp-close:not(.is-static) .lp-env.s5 .env-seal .ring { animation: lp-ripple 1.3s ease-out .3s both; }
+.lp-close:not(.is-static) .lp-env.s5 .env-seal .ring.r2 { animation-delay: .5s; }
+.lp-env .env-shadow { position: absolute; z-index: 0; left: 16%; right: 16%; top: calc(418 * var(--u)); height: calc(22 * var(--u)); background: radial-gradient(ellipse, color-mix(in oklch, black 55%, transparent), transparent 70%); opacity: 0; transition: opacity .8s; }
+.lp-close.is-done .env-shadow { opacity: 1; }
+.lp-close.is-done .lp-env { transform: translateY(calc(-78 * var(--u))) rotate(-3deg); }
+.lp-close.is-done:not(.is-static) .lp-env { animation: lp-env-float 5s ease-in-out 1.1s infinite alternate; }
+@keyframes lp-env-float { from { transform: translateY(calc(-78 * var(--u))) rotate(-3deg); } to { transform: translateY(calc(-90 * var(--u))) rotate(-1deg); } }
+/* The headline is written in ink, letter by letter (the script wraps the letters), then the rest rises. */
+.lp-close .fw { display: inline-block; white-space: nowrap; }
+.lp-close .fc { display: inline-block; }
+.lp-close.is-armed .fc, .lp-close.is-armed .lp-close-sub, .lp-close.is-armed .actions, .lp-close.is-armed .lp-close-note { opacity: 0; }
+.lp-close.is-armed.is-done .fc { animation: lp-ink .75s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(.15s + var(--i) * 42ms); }
+@keyframes lp-ink { from { opacity: 0; filter: blur(9px); transform: translateY(.16em); } to { opacity: 1; filter: blur(0); transform: none; } }
+.lp-close.is-armed.is-done .lp-close-sub { animation: lp-rise .8s ease-out 1.2s both; }
+.lp-close.is-armed.is-done .actions { animation: lp-rise .8s ease-out 1.45s both; }
+.lp-close.is-armed.is-done .lp-close-note { animation: lp-rise .8s ease-out 1.7s both; }
+.lp-close.is-static *, .lp-close.is-static .lp-close-light { transition: none !important; }
+.lp-footer.lp-night { background: var(--lp-night); }
+@media (max-width: 760px) { .lp-close.lp-night { padding-top: 84px; } }
+
+/* ============================================================
+   Section reveals — the script marks the blocks (.rv), so without it nothing is hidden
+   ============================================================ */
+.rv { opacity: 0; transform: translateY(26px); transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); transition-delay: var(--rv-d, 0ms); }
+.rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rv { opacity: 1; transform: none; transition: none; }
+  .lp-close-light, .lp-env { animation: none !important; }
+}
 
 /* ============================================================
    Scroll reveals — only when in view

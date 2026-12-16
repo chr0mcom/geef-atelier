@@ -161,11 +161,12 @@ public sealed class LandingPageTests : TestContext
     }
 
     [Fact]
-    public void LandingHero_RendersHeroPressIllustrationHiddenFromScreenReaders()
+    public void LandingHero_RendersTheNightAtelierHiddenFromScreenReaders()
     {
         var cut = RenderComponent<LandingHero>(p => p.Add(c => c.Features, Everyone()));
-        Assert.Equal("true", cut.Find(".hero-visual").GetAttribute("aria-hidden"));
-        cut.Find(".press-anim");
+        Assert.Equal("true", cut.Find(".lp-scene").GetAttribute("aria-hidden"));
+        Assert.Equal("", cut.Find(".lp-scene img").GetAttribute("alt"));
+        Assert.Contains("lp-night", cut.Find("section").ClassList);
     }
 
     // ── Steps ────────────────────────────────────────────────────────────

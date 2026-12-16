@@ -2,7 +2,7 @@
 
 *[Deutsch](07-design-system_de.md) · **English***
 
-*Last updated: 2026-11-29 (D-095: recordings and films are not part of the repository; before that on the same day: D-094: the new film below the hero, its project and its files; before that 2026-11-28: D-093: components of the review rounds; before that 2026-11-27: D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
+*Last updated: 2026-12-16 (D-099: scenes of the start page, palettes as a scope, menu on narrow screens; before that 2026-11-29: D-095: recordings and films are not part of the repository; before that on the same day: D-094: the new film below the hero, its project and its files; before that 2026-11-28: D-093: components of the review rounds; before that 2026-11-27: D-091: parts removed with the cleanup taken out, names of removed setups; before that 2026-05-17, mock-stub status brought up to the feature state of that time; tokens/themes/typography unchanged since the PS-3 design translation)*
 
 The Atelier design system was ported from an HTML mockup into the Blazor Server app (PS-3); the mockup is no longer part of the repository. This guide describes tokens, themes, typography, the component inventory and the mock stubs for future development.
 
@@ -144,7 +144,7 @@ implemented (cost display, accounts, connected clients) or removed with their pa
 - **Bootstrap:** fully removed in PS-3
 - **No inline styling** in components (except minimally in pages)
 
-## Landing page (D-053, reworked in D-084)
+## Landing page (D-053, reworked in D-084 and D-099)
 
 **Route:** `/` — `Landing.razor`, `[AllowAnonymous]`, Static SSR (no `@rendermode`), `LandingLayout.razor`. It reads the same
 settings as "How it works" through `HowItWorksFeatures` (`FeaturesFor(viewer)`) and passes the result to the sections, so asking,
@@ -157,6 +157,32 @@ viewer, and every number comes from the settings.
 with review rounds and "one more try, at most" without them), `LandingCapabilities` (six points and "What Atelier does not do"),
 `LandingAudiences` (#for-whom), `LandingPrivacy`, `LandingClosing`, `LandingFooter`. Inline SVGs in `LandingIllustrations.razor`
 via `Name`.
+
+**Scenes (D-099).** The page begins and ends in the night atelier; in between it wears the palette of the viewer.
+
+- **Palettes as a scope:** `.lp-night` sets the tokens of noir on an element, `.lp-day` those of vellum (`atelier.css`, the same
+  rules as `html.palette-*`). Hero, closing, footer and the dark picture band carry `.lp-night`; cards and the envelope, which lie
+  as paper on the night, carry `.lp-day`. The top bar carries `.lp-night` while it lies over the hero or the closing
+  (`landing.js`); it stays opaque.
+- **Hero:** `.lp-scene` (hidden from screen readers) shows the picture of the atelier. The email of the example lies on its sheet
+  (`LandingSheet`, laid onto the four corners of the photographed sheet with `matrix3d`) and writes itself line by line. Two cards
+  float above it (the request from `LandingExample.Request`, with questions also the question) and follow the pointer. Up to
+  1080 px the scene lies below the text, so that "Enter the Atelier" stays on the first screen.
+- **Picture bands:** the heads of `LandingSteps` (dark, type case) and `LandingCapabilities` (light, proof sheet) stand on a
+  picture with a torn edge (`DeckleUp`/`DeckleDown`).
+- **Steps as a scroll scene:** from 1081 × 620 px the block stays below the top bar (`.lp-flow.is-pinned`), scrolling turns the
+  steps and drives the bench on the right (`.lp-flow-bench`, hidden from screen readers): request, question, sheet, check, seal,
+  download. Scrolling back takes everything back. Narrower, lower, without a script or with `prefers-reduced-motion` the list
+  stays as it was.
+- **Closing:** a sheet folds, slides into the envelope, the seal closes it; then the headline arrives letter by letter
+  (`aria-label` carries the whole sentence). Once, when the section comes into view.
+- **Rule:** the markup stands in its end state. The script takes it away and plays it; without a script and with
+  `prefers-reduced-motion` every scene is complete at once. The scenes follow the feature switches like the texts: no question
+  without questions, no wavy line without the fact check, no word count without the style edit.
+- **Pictures:** `wwwroot/img/landing/<name>.webp` (2200 px) and `<name>-1100.webp`, AI-generated, without text, `alt=""`. Only
+  the picture of the hero loads at once, the bands `loading="lazy"`.
+- **Narrow screens:** the three links of the top bar are a popover (`popover`/`popovertarget`), up to 900 px behind a menu
+  button; it needs no script. `--lp-nav-h` states the height of the top bar at each width (76/68/64 px) and has to match it.
 
 **The film (D-094).** Directly below the hero: `LandingFilm` shows in about 50 seconds what happens to one sentence, with the made-up
 example of the page. It starts on a click, with sound, never on its own; EN/DE switches film, still picture and captions
@@ -174,15 +200,21 @@ switches: it shows questions, review rounds, the fact check and the final style 
 - **Words:** every text of the film is data (`tools/film/content/`). The interface lines stay English in both versions (D-062).
 
 **CSS:** `wwwroot/atelier-landing.css`, tokens of the three palettes only. Prefixes: `lp-*`, `ex-*`/`proof-*` (example),
-`lp-flow*` (steps), `cap`, `aud`. Only one orchestrated motion (the steps) besides the press and the film.
+`lp-flow*` (steps), `lp-scene*`/`lp-float*`/`lp-letter` (hero), `lp-band*`, `lp-bench`/`lp-live`/`live-*` (bench),
+`lp-env*`/`env-*` (envelope), `cap`, `aud`. Motion exists only in the scenes above and in the film; text never moves in a way
+that makes it wander while it is read, and no section shifts the layout while loading.
 
-**JS:** `wwwroot/js/landing.js` — plain IIFE. Steps: one pass over `.lp-flow-step` (`is-active`/`has-passed`), the arc
-`.lp-flow-retry` shows while the check step is active. `prefers-reduced-motion` marks every step at once. Scroll reveal only for
-the film. Film: the click starts it with sound; the language buttons replace source, still picture and the caption track.
+**JS:** `wwwroot/js/landing.js` — plain IIFE. Steps: pinned, the state follows the scroll (`is-shown`/`is-above`,
+`is-active`/`has-passed`, the bench through `pre-*` and `data-phase`), otherwise one pass over `.lp-flow-step`; the arc
+`.lp-flow-retry` shows while the check step is active. `prefers-reduced-motion` marks every step at once. Besides: hero (writing,
+cards, dust), colour of the top bar, reveal of the sections (`.rv`), closing. `wwwroot/js/landing-nav.js` closes the menu after
+a click on a link. Film: the click starts it with sound; the language buttons replace source, still picture and the caption track.
 
 **Tests:** `Web/HowItWorks/LandingWordsTests` (words, names, promises), `LandingSwitchesTests` (switch states, numbers, heading
 order), `LandingLinksTests` (every link resolves), `Web/E2E/LandingFlowTests` (light/dark × desktop/phone: no sideways scrolling,
-no layout shift, contrast of every text, keyboard, steps), `Web/E2E/LandingFilmFlowTests` (the film below the hero, language
+no layout shift, contrast of every text, keyboard, steps, scroll scene, closing, colour of the top bar, place of the email on
+the sheet, page without a script, menu), `Web/Components/LandingScenesTests` (scenes hidden from screen readers, pictures
+present, scenes follow the switches), `Web/E2E/LandingFilmFlowTests` (the film below the hero, language
 switch, files and their content types), `Web/Film/FilmConsistencyTests` (the film's fixed sentences, check names and length
 against the application; the shipped files against what they were rendered from).
 

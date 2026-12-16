@@ -1,4 +1,4 @@
-<section class="lp-section intro lp-hero" aria-labelledby="lp-hero-title" data-testid="landing-hero">
+<section class="lp-section intro lp-hero lp-night" aria-labelledby="lp-hero-title" data-testid="landing-hero">
     <div class="lede-col">
         <p class="colophon-row">
             <span class="pip" aria-hidden="true"></span>
@@ -52,16 +52,40 @@
         </dl>
     </div>
 
-    <div class="hero-visual" aria-hidden="true">
-        <div class="frame">
-            <div class="colophon">
-                <span>Folio I</span>
-                <span><b>Press at work</b></span>
+    @* The night atelier. Decoration only: the picture, the email that writes itself onto the sheet in it and the two
+       floating cards repeat what the example section says in words. Without a script the scene stands still and complete. *@
+    <div class="lp-scene" aria-hidden="true" data-testid="landing-hero-scene">
+        <div class="lp-scene-plate">
+            <div class="lp-scene-kb">
+                <img class="lp-scene-img" src="img/landing/night-atelier.webp"
+                     srcset="img/landing/night-atelier-1100.webp 1100w, img/landing/night-atelier.webp 2200w"
+                     sizes="(max-width: 1080px) 180vw, 90vw" width="2200" height="1244" alt="" fetchpriority="high" decoding="async" />
+                <div class="lp-scene-sheet"><div class="lp-letter"><LandingSheet Features="Features" /></div></div>
             </div>
-            <LandingIllustrations Name="HeroPress" />
-            <div class="stage-floor"></div>
+        </div>
+        <div class="lp-scene-glow"></div>
+        <canvas class="lp-dust"></canvas>
+        <div class="lp-scene-scrim"></div>
+        <div class="lp-floats lp-day">
+            <div class="lp-float lp-float--req">
+                <div class="lp-float-card">
+                    <span class="lp-tag">You write</span>
+                    <p class="typed"><span data-typed>@LandingExample.Request</span><i class="caret"></i></p>
+                </div>
+            </div>
+            @if (Features.Questions)
+            {
+                <div class="lp-float lp-float--q">
+                    <div class="lp-float-card">
+                        <span class="lp-tag">Atelier asks first</span>
+                        <p>Is this the first time the heating has failed?</p>
+                        <div class="chips"><span class="chip">Yes, the first time</span><span class="chip pick">No, it happened before</span></div>
+                    </div>
+                </div>
+            }
         </div>
     </div>
+    <LandingIllustrations Name="DeckleDown" />
 </section>
 
 @code {

@@ -14,7 +14,7 @@
         <ol class="ex-flow@(Features.Questions ? "" : " ex-flow--no-question")">
             <li class="ex-stage ex-request">
                 <p class="ex-label"><span class="ex-step" aria-hidden="true">1</span> You write</p>
-                <blockquote class="ex-slip">Write an email to my landlord. The heating in my flat has not worked since Monday. I want it repaired this week.</blockquote>
+                <blockquote class="ex-slip">@Request</blockquote>
             </li>
 
             @if (Features.Questions)
@@ -111,6 +111,9 @@
 </section>
 
 @code {
+    /// <summary>The request of the made-up example, as this section and the scenes of the start page show it.</summary>
+    public const string Request = "Write an email to my landlord. The heating in my flat has not worked since Monday. I want it repaired this week.";
+
     /// <summary>What the start page may call available for the viewer.</summary>
     [Parameter, EditorRequired] public HowItWorksFeatures Features { get; set; } = null!;
 

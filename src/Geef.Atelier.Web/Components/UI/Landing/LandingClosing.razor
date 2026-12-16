@@ -1,6 +1,24 @@
-<section class="lp-section lp-close" aria-labelledby="lp-close-title" data-testid="landing-closing">
+@* The closing in the night atelier. The markup stands in its end state (folded, in the envelope, sealed), so that it is
+   complete without a script and for people who asked for less motion; the script takes the classes away and plays it once. *@
+<section class="lp-section lp-close lp-night is-done is-static" aria-labelledby="lp-close-title" data-testid="landing-closing">
+    <LandingIllustrations Name="DeckleUp" />
+    <div class="lp-close-light" aria-hidden="true"></div>
+    <canvas class="lp-dust" aria-hidden="true"></canvas>
     <div class="lp-container">
-        <div class="stamp" aria-hidden="true"></div>
+        <div class="lp-env-stage lp-day" aria-hidden="true">
+            <div class="lp-env s1 s2 s3 s4 s5">
+                <i class="env-shadow"></i>
+                <div class="env-flap"><i></i></div>
+                <div class="env-back"></div>
+                <div class="env-letter">
+                    <div class="fold mid"><i class="f"><em></em><em></em><em></em><em></em></i><i class="b"></i></div>
+                    <div class="fold top"><i class="f"><em></em><em></em><em></em><em></em></i><i class="b"></i></div>
+                    <div class="fold bot"><i class="f"><em></em><em></em><em></em><em></em></i><i class="b"></i></div>
+                </div>
+                <div class="env-front"></div>
+                <div class="env-seal"><i class="ring"></i><i class="ring r2"></i><b></b></div>
+            </div>
+        </div>
         <h2 id="lp-close-title">Start with one sentence.</h2>
         <p class="lp-close-sub">Say what you need. Read what comes back, fill in the gaps, and send it when you are happy with it.</p>
         <div class="actions">

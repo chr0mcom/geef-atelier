@@ -40,7 +40,8 @@
    ============================================================ */
 
 /* ---------- Tokens: Atelier Noir (default, dark) ---------- */
-:root, html.palette-noir {
+/* .lp-night: the same palette on one part of a page (the night scenes of the start page). */
+:root, html.palette-noir, .lp-night {
   /* Surfaces — warm anthracite with subtle warm chroma */
   --bg-deep:        oklch(0.145 0.008 60);
   --bg:             oklch(0.182 0.008 60);
@@ -98,7 +99,8 @@
 }
 
 /* ---------- Palette: Vellum (light warm parchment) ---------- */
-html.palette-vellum {
+/* .lp-day: the same palette on one part of a page (paper in the night scenes of the start page). */
+html.palette-vellum, .lp-day {
   --bg-deep:        oklch(0.90 0.018 85);
   --bg:             oklch(0.945 0.014 85);
   --surface:        oklch(0.97 0.012 85);

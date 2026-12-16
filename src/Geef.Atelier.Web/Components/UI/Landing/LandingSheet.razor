@@ -1,0 +1,34 @@
+@* The made-up email of the example as the lines of a sheet, for the scenes of the start page. It is decoration:
+   every scene that shows it is hidden from screen readers, and the example section states the same text for everyone.
+   It follows the same switches as that section, so that no scene shows a step this Atelier does not take. *@
+<div class="row full"><p class="ln subj"><span>Heating not working since Monday: please repair it this week</span></p></div>
+<div class="row"><p class="ln"><span>Dear <mark>[landlord's name]</mark>,</span></p>@Note("Fill in")</div>
+<div class="row"><p class="ln"><span>the heating in my flat at <mark>[address]</mark> has not worked since Monday.</span></p>@Note("Fill in")</div>
+@if (Features.Questions)
+{
+    <div class="row"><p class="ln"><span>This is not the first time it has failed.</span></p>@Note("From your answer", "ans")</div>
+}
+@if (ShowsFactCheck)
+{
+    <div class="row"><p class="ln"><span><u class="wavy">I already reported it by phone on Tuesday.</u></span></p>@Note("May not be backed", "flag")</div>
+}
+else
+{
+    <div class="row"><p class="ln"><span>I already reported it by phone on Tuesday.</span></p></div>
+}
+<div class="row"><p class="ln"><span>Please arrange a repair this week.</span></p></div>
+<div class="row"><p class="ln"><span>Kind regards, <mark>[Your name]</mark></span></p>@Note("Fill in")</div>
+
+@code {
+    /// <summary>What the start page may call available for the viewer.</summary>
+    [Parameter, EditorRequired] public HowItWorksFeatures Features { get; set; } = null!;
+
+    /// <summary>Whether each line carries its note in the margin, as on the result page.</summary>
+    [Parameter] public bool Notes { get; set; }
+
+    bool ShowsFactCheck => Features.FactCheck != FactCheckOffer.NotShown;
+
+    RenderFragment? Note(string text, string kind = "") => Notes
+        ? @<em class="nt @kind">@text</em>
+        : null;
+}
