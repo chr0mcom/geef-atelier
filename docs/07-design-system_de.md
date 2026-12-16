@@ -223,15 +223,16 @@ nicht: Er zeigt Rückfragen, Prüfrunden, Faktenprüfung und Abschluss-Lektorat.
 er während des Lesens wandert, und kein Abschnitt verschiebt beim Laden das Layout.
 
 **JS:** `wwwroot/js/landing.js` — reines IIFE. Schritte: angeheftet folgt der Stand dem Scrollen (`is-shown`/`is-above`,
-`is-active`/`has-passed`, Werkbank über `pre-*` und `data-phase`), sonst ein Durchlauf über `.lp-flow-step`; der Bogen
+`is-active`/`has-passed`, Werkbank über `pre-*` und `data-phase`), sonst ein Durchlauf über `.lp-flow-step`, während die Werkbank nach der Uhr spielt (`tick`); der Bogen
 `.lp-flow-retry` erscheint, solange der Prüfschritt aktiv ist. `prefers-reduced-motion` markiert alle Schritte sofort. Dazu:
 Seitenkopf (Schreiben, Karten, Staub), Farbe der Kopfleiste, Einblenden der Abschnitte (`.rv`), Schluss.
-`wwwroot/js/landing-nav.js` schließt das Menü nach einem Klick auf einen Link. Film: Der Klick startet ihn mit Ton; die Sprachknöpfe tauschen Quelle, Standbild und die Untertitelspur.
+`wwwroot/js/landing-nav.js` schließt das Menü nach einem Klick auf einen Link und sobald der Bildschirm breiter als 900 px wird. Film: Der Klick startet ihn mit Ton; die Sprachknöpfe tauschen Quelle, Standbild und die Untertitelspur.
 
 **Tests:** `Web/HowItWorks/LandingWordsTests` (Wörter, Namen, Versprechen), `LandingSwitchesTests` (Schalterzustände, Zahlen,
 Überschriftenfolge), `LandingLinksTests` (jeder Link löst auf), `Web/E2E/LandingFlowTests` (hell/dunkel × Desktop/Telefon: kein
 seitliches Scrollen, kein Layoutsprung, Kontrast jedes Textes, Tastatur, Schritte, Scroll-Szene, Schluss, Farbe der Kopfleiste,
-Lage der E-Mail auf dem Bogen, Seite ohne Skript, Menü), `Web/Components/LandingScenesTests` (Szenen verborgen für Vorlesehilfen,
+Lage der E-Mail auf dem Bogen, Seite ohne Skript, Menü, selbst laufende Werkbank, Anhalten, niedrige Bildschirme, Ankunft über
+einen Link), `Web/Components/LandingScenesTests` (Szenen verborgen für Vorlesehilfen,
 Bilder vorhanden, Szenen folgen den Schaltern), `Web/E2E/LandingFilmFlowTests` (Film unter dem Seitenkopf, Sprachwechsel, Dateien und ihre Content-Types),
 `Web/Film/FilmConsistencyTests` (feste Sätze, Prüfnamen und Länge des Films gegen die Anwendung; die ausgelieferten Dateien gegen
 das, woraus sie gerendert wurden).

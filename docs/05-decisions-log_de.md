@@ -4481,7 +4481,8 @@ standen zur Wahl; gewählt wurde das Nachtatelier, ergänzt um die Bewegungen de
 
 1. **Anfang und Ende in der Nacht, die Mitte in der Palette der Person.** Seitenkopf, Schluss und Fußzeile tragen die Tokens von
    noir, gleich welche Palette gewählt ist (`.lp-night`); was als Papier darauf liegt, die von vellum (`.lp-day`). Dafür wurden
-   keine Farben erfunden: Beide Klassen sind zusätzliche Selektoren der vorhandenen Palettenregeln.
+   keine Farben erfunden: Beide Klassen sind zusätzliche Selektoren der vorhandenen Palettenregeln. Einziger Zusatz ist das Gelb
+   markierter Stellen auf Papier (`--lp-marker`), in jeder Palette gleich.
 2. **Szenen zeigen das Beispiel der Seite, nichts Neues.** Der Bogen im Bild des Seitenkopfs, die Werkbank neben den Schritten
    und der Umschlag am Schluss zeigen dieselbe erfundene E-Mail wie der Abschnitt „A made-up example“. Sie folgen denselben
    Funktionsschaltern wie die Texte und sind für Vorlesehilfen verborgen, weil der Text daneben alles sagt.
@@ -4502,6 +4503,14 @@ standen zur Wahl; gewählt wurde das Nachtatelier, ergänzt um die Bewegungen de
 9. **Das Filmwerkzeug bleibt unberührt.** Es liest Farben und Bildmarke aus `atelier.css` und findet eine Palette an der Zeile
    `html.palette-… {`. Die Klassen `.lp-night` und `.lp-day` stehen deshalb in einer eigenen Zeile davor, und `--brand-mark`
    behält ihr Bild. Sonst müssten beide Filme neu gerendert werden, ohne anders auszusehen.
+10. **Was sich wiederholt, lässt sich anhalten.** Seitenkopf und selbst laufende Werkbank tragen den Knopf „Pause motion“. Der
+    Schluss spielt einmal und hält den Weg zum Start nie zurück: Der Umschlag löst ihn aus, damit er auch auf niedrigen
+    Bildschirmen spielt; wer ans Seitenende springt oder mit der Tastatur dort ankommt, sieht sofort den Endzustand.
+11. **Öffentliche Seiten laden vollständig.** Ihr Body und der Link der Marke tragen `data-enhance-nav="false"`. Sonst tauscht
+    Blazor nur den Inhalt aus, und die Szenen liefen nach einem Klick auf das Logo oder beim Wechsel von einer anderen
+    öffentlichen Seite nicht an.
+12. **Die Werkbank zählt keine Wörter.** Sie sagt „wording edited“. Eine Zahl müsste zur gezeigten E-Mail passen, und die ist
+    kürzer als die im Beispielabschnitt.
 
 **Folgen.** Die Regel „neben Presse und Film nur eine orchestrierte Bewegung“ gilt nicht mehr; an ihre Stelle tritt Punkt 4. Die
 Illustration der Presse (`HeroPress`) entfällt. `--lp-nav-h` muss zur Höhe der Kopfleiste passen, sonst sitzt die angeheftete

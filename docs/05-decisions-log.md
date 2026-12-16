@@ -4314,7 +4314,8 @@ night atelier was chosen, with the motion of the draft "Paper in motion" added.
 
 1. **Beginning and end in the night, the middle in the palette of the person.** Hero, closing and footer carry the tokens of
    noir whatever palette is chosen (`.lp-night`); what lies on them as paper carries those of vellum (`.lp-day`). No colours
-   were invented for this: both classes are additional selectors of the existing palette rules.
+   were invented for this: both classes are additional selectors of the existing palette rules. The one addition is the yellow
+   of highlighted passages on paper (`--lp-marker`), the same in every palette.
 2. **Scenes show the example of the page, nothing new.** The sheet in the picture of the hero, the bench beside the steps and
    the envelope at the end show the same made-up email as the section "A made-up example". They follow the same feature
    switches as the texts and are hidden from screen readers, because the text beside them says it all.
@@ -4334,6 +4335,13 @@ night atelier was chosen, with the motion of the draft "Paper in motion" added.
 9. **The film tool stays untouched.** It reads colours and brand mark from `atelier.css` and finds a palette by the line
    `html.palette-… {`. The classes `.lp-night` and `.lp-day` therefore stand on a line of their own before it, and `--brand-mark`
    keeps its picture. Otherwise both films would have to be rendered again without looking any different.
+10. **What repeats itself can be stopped.** Hero and self-playing bench carry the button "Pause motion". The closing plays once and
+    never holds back the way to start: the envelope triggers it, so that it plays on low screens too, and whoever jumps to the end
+    of the page or gets there with the keyboard sees the end state at once.
+11. **Public pages load in full.** Their body and the brand link carry `data-enhance-nav="false"`. Blazor otherwise exchanges only
+    the content, and the scenes did not start after a click on the logo or after a change from another public page.
+12. **The bench counts no words.** It says "wording edited". A number would have to match the email shown, and that is shorter than
+    the one of the example section.
 
 **Consequences.** The rule "only one orchestrated motion besides the press and the film" no longer holds; item 4 takes its
 place. The illustration of the press (`HeroPress`) is gone. `--lp-nav-h` has to match the height of the top bar, otherwise the

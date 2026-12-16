@@ -217,15 +217,15 @@ switches: it shows questions, review rounds, the fact check and the final style 
 that makes it wander while it is read, and no section shifts the layout while loading.
 
 **JS:** `wwwroot/js/landing.js` — plain IIFE. Steps: pinned, the state follows the scroll (`is-shown`/`is-above`,
-`is-active`/`has-passed`, the bench through `pre-*` and `data-phase`), otherwise one pass over `.lp-flow-step`; the arc
+`is-active`/`has-passed`, the bench through `pre-*` and `data-phase`), otherwise one pass over `.lp-flow-step` while the bench plays by the clock (`tick`); the arc
 `.lp-flow-retry` shows while the check step is active. `prefers-reduced-motion` marks every step at once. Besides: hero (writing,
 cards, dust), colour of the top bar, reveal of the sections (`.rv`), closing. `wwwroot/js/landing-nav.js` closes the menu after
-a click on a link. Film: the click starts it with sound; the language buttons replace source, still picture and the caption track.
+a click on a link and when the screen becomes wider than 900 px. Film: the click starts it with sound; the language buttons replace source, still picture and the caption track.
 
 **Tests:** `Web/HowItWorks/LandingWordsTests` (words, names, promises), `LandingSwitchesTests` (switch states, numbers, heading
 order), `LandingLinksTests` (every link resolves), `Web/E2E/LandingFlowTests` (light/dark × desktop/phone: no sideways scrolling,
 no layout shift, contrast of every text, keyboard, steps, scroll scene, closing, colour of the top bar, place of the email on
-the sheet, page without a script, menu), `Web/Components/LandingScenesTests` (scenes hidden from screen readers, pictures
+the sheet, page without a script, menu, self-playing bench, pause, low screens, arrival by a link), `Web/Components/LandingScenesTests` (scenes hidden from screen readers, pictures
 present, scenes follow the switches), `Web/E2E/LandingFilmFlowTests` (the film below the hero, language
 switch, files and their content types), `Web/Film/FilmConsistencyTests` (the film's fixed sentences, check names and length
 against the application; the shipped files against what they were rendered from).

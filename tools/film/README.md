@@ -71,6 +71,9 @@ tests turn red until the film is rendered again after any change of texts, code,
 `render` writes nothing when one of these files is touched while it runs (changed back counts as touched). A change of colours in
 `wwwroot/atelier.css` is not covered: render again by hand after it.
 
+The theme finds a palette by the lines `:root, html.palette-noir {` and `html.palette-vellum {` in that stylesheet. Further selectors
+of the same rule have to stand on lines of their own before them (as `.lp-night` and `.lp-day` do); `npm test` is red otherwise.
+
 ## How it is put together
 
 | Folder | Content |
